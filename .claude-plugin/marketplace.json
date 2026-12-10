@@ -1,0 +1,22 @@
+{
+  "name": "capo",
+  "owner": {
+    "name": "Mahdi Rashidi",
+    "url": "https://github.com/MRdevX"
+  },
+  "description": "Capo: house rules and a ticket-to-PR workflow for Claude Code.",
+  "plugins": [
+    {
+      "name": "capo",
+      "source": "./",
+      "description": "Plan, build test-first, review, open the PR and verify the deploy, with a stop for your approval before anything leaves the machine.",
+      "category": "development",
+      "tags": [
+        "workflow",
+        "code-review",
+        "pull-request",
+        "tdd"
+      ]
+    }
+  ]
+}

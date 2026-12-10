@@ -1,0 +1,8 @@
+{
+  "tracker": "github",
+  "readyLabel": "agent-ready",
+  "doctor": "pnpm install --frozen-lockfile",
+  "bootstrap": "pnpm install --frozen-lockfile --prefer-offline",
+  "cleanup": null,
+  "mainWorkflow": null
+}

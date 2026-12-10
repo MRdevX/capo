@@ -1,0 +1,99 @@
+# Conventions for this repo
+
+How files here are named, placed and shaped. `npm test` runs [`tools/lint/structure.mjs`](../tools/lint/structure.mjs), which fails on every rule marked **checked**. Where a file goes: [HR-0015](decisions/0015-layout-by-destination.md).
+
+## Where a file goes
+
+| The file is | It goes in |
+| --- | --- |
+| A skill | `skills/<name>/SKILL.md`, named with a word that says its job ([HR-0017](decisions/0017-crew-names.md)) |
+| A subagent | `agents/<name>.md`, named for a crew character whose role echoes its job ([HR-0017](decisions/0017-crew-names.md)) |
+| A reference or script one skill uses | that skill's `references/` or `scripts/`; output templates in `assets/`. Nothing else at the skill root (**checked**) |
+| A reference or script two or more skills or agents use | `shared/references/` or `shared/scripts/`, named by subject (`review-posting.md`). A link from one skill into another is an error (**checked**) |
+| Copied into a project by `sync` | `project/`, at the path it has under the project's `.agents/` |
+| Copied into a project by hand at onboarding | `project/templates/` |
+| Set up on a machine by hand | `user/` |
+| The CLI, the lint, their tests | `tools/` |
+| A test | beside the file it tests, named after it (`house-rules.test.mjs`). Fixtures in a `fixtures/` folder. `sync` copies neither |
+| A new source or destination path | [`tools/cli/install-map.mjs`](../tools/cli/install-map.mjs), nowhere else |
+
+## A skill
+
+```markdown
+---
+name: example
+description: >-
+  What it does, in one sentence. Use when <the trigger>.
+argument-hint: "<ticket>"
+---
+
+One paragraph: what the skill is for and what it never does.
+
+## 1. First step
+
+## 2. Second step
+
+## Report
+```
+
+| Rule | Checked |
+| --- | --- |
+| Frontmatter keys in this order: `name`, `description`, `argument-hint`, `model`, `effort`, `context`, `disable-model-invocation`. No others | yes |
+| `name` is the folder name | yes |
+| `description` is a folded `>-` block: what it does, then `Use when ...` | the block style |
+| `argument-hint` is double-quoted | yes |
+| No H1. The frontmatter name is the title | yes |
+| Steps that run in order are `## 1. ...`, `## 2. ...`, consecutive | yes |
+| The section that says what comes back to the user is `## Report` (not Return, Output, Hand back, Hand off) | yes |
+| `SKILL.md` stays under 250 lines; detail moves to `references/` | yes |
+
+## A subagent
+
+| Rule | Checked |
+| --- | --- |
+| Frontmatter keys in this order: `name`, `description`, `tools`, `disallowedTools`, `model`, `effort`, `maxTurns`, `skills`, `color` | yes |
+| `name` is the file name | yes |
+| The section that says what it hands back is `## Return` | yes |
+
+## Citing another file
+
+| Where | Write | Checked |
+| --- | --- | --- |
+| In prose | A relative link: ``[`output.md`](../../shared/references/output.md)`` | it resolves; no "the `x` skill's `references/...`" |
+| A script with arguments | The link, then the arguments: ``[`plan-path.sh`](../../shared/scripts/plan-path.sh) `ABC-123` `` | it resolves |
+| Inside a fenced command | `<shared>/scripts/md2adf.py`, with `<shared>` defined once in that file | no `<skill>/` placeholder |
+| A file that exists only in a project (`.agents/ticket-format.md`, `docs/agent/ticket-loop.md`) | A link relative to the vendored location | skipped |
+
+## A shell script
+
+```bash
+#!/usr/bin/env bash
+# What it does, in one line.
+# Usage: name.sh <arg> [optional]
+set -euo pipefail
+```
+
+| Rule | Checked |
+| --- | --- |
+| `#!/usr/bin/env bash`. The scripts in `user/hooks/` are zsh, the shell they run under | yes |
+| Line 2 is a comment that says what the script does | yes |
+| `set -euo pipefail`. A hook uses `set -uo pipefail` and says "Fails open" in its header: a broken hook must not block the session | the `set` line |
+| kebab-case with the `.sh` suffix | no |
+| Git lookups come from [`shared/scripts/lib/git.sh`](../shared/scripts/lib/git.sh) (`main_root`, `default_owner`) | no |
+| `npm run lint:sh` (shellcheck) is clean | in CI |
+
+## Code
+
+| Rule | Checked |
+| --- | --- |
+| No code file over 400 lines, tests aside; split it by responsibility | yes |
+| Loop scripts take `out`, `fail`, `parseArgs` and the park marker from `project/loop/lib/cli.mjs`; a script's exit codes are listed in its header | no |
+
+## Words
+
+| Rule | Checked |
+| --- | --- |
+| The example ticket id is `ABC-123` (GitHub: `#123`) | yes, in what agents read |
+| "decision record", not "ADR" | yes, in what agents read |
+| The required Project facts are listed in `install-map.mjs`; `house-rules.md` §9 and `project/templates/AGENTS.md` carry the same rows in the same order | yes |
+| Accepted decision records are not edited, apart from link targets a move broke | no |

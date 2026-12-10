@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { agentProblems, linkProblems, repoProblems, scriptProblems, skillProblems, wordingProblems } from './structure.mjs';
+
+function skill(text, extra = []) {
+  const dir = join(mkdtempSync(join(tmpdir(), 'lint-skill-')), 'demo');
+  mkdirSync(dir);
+  writeFileSync(join(dir, 'SKILL.md'), text);
+  for (const name of extra) writeFileSync(join(dir, name), '');
+  return dir;
+}
+
+const good = '---\nname: demo\ndescription: >-\n  Does a thing. Use when asked.\nargument-hint: "<id>"\n---\n\n## 1. Do\n\n## 2. Check\n\n## Report\n';
+
+test('this repo follows its own conventions', () => {
+  assert.deepEqual(repoProblems(), []);
+});
+
+test('a skill in the house shape passes', () => {
+  assert.deepEqual(skillProblems(skill(good)), []);
+});
+
+test('a skill is flagged for key order, description style, an H1, a stray file and a misnamed last section', () => {
+  const bad = '---\ndescription: Does a thing.\nname: demo\nargument-hint: <id>\n---\n\n# Demo\n\n## 1. Do\n\n## 3. Check\n\n## Hand back\n';
+  const problems = skillProblems(skill(bad, ['notes.md'])).join('\n');
+  for (const expected of ['notes.md', 'frontmatter order', 'folded', 'double-quoted', 'H1', 'should be `## Report`', 'not consecutive']) {
+    assert.match(problems, new RegExp(expected));
+  }
+});
+
+test('a heading inside a fenced template is not the skill title', () => {
+  assert.deepEqual(skillProblems(skill(`${good}\n\`\`\`markdown\n# ABC-123 title\n## Output\n\`\`\`\n`)), []);
+});
+
+test('an agent reports under Return and keeps the key order', () => {
+  const file = join(mkdtempSync(join(tmpdir(), 'lint-agent-')), 'demo.md');
+  writeFileSync(file, '---\nname: demo\ndescription: >-\n  Checks.\nmodel: inherit\ntools: Read\n---\n\n## Output\n');
+  const problems = agentProblems(file).join('\n');
+  assert.match(problems, /frontmatter order/);
+  assert.match(problems, /should be `## Return`/);
+});
+
+test('links must resolve and stay out of other skills', () => {
+  const root = mkdtempSync(join(tmpdir(), 'lint-links-'));
+  mkdirSync(join(root, 'skills/fetch-a'), { recursive: true });
+  mkdirSync(join(root, 'skills/fetch-b/references'), { recursive: true });
+  writeFileSync(join(root, 'skills/fetch-b/references/x.md'), '');
+  const file = join(root, 'skills/fetch-a/SKILL.md');
+  const text = "[gone](references/gone.md) [x](../fetch-b/references/x.md) the `fetch-b` skill's `references/x.md` and `[a](skipped.md)`\n```bash\n<fetch-b>/scripts/run.sh\n```\n";
+  const problems = linkProblems(file, text, root).join('\n');
+  assert.match(problems, /gone\.md` does not resolve/);
+  assert.match(problems, /links into the `fetch-b` skill/);
+  assert.doesNotMatch(problems, /skipped/);
+});
+
+test('text agents read never cites in prose, uses a skill placeholder, another example id or the word ADR', () => {
+  const text = "the `fetch-b` skill's `references/x.md`, <fetch-b>/scripts/run.sh, XYZ-12, an ADR";
+  assert.equal(wordingProblems(text).length, 4);
+  assert.deepEqual(wordingProblems('[`x.md`](../../shared/references/x.md), <shared>/scripts/run.sh, ABC-123, HR-0015, DR-0004'), []);
+});
+
+test('a script needs the bash shebang, a purpose line and strict mode', () => {
+  const root = '/repo';
+  assert.deepEqual(scriptProblems('/repo/shared/scripts/a.sh', '#!/usr/bin/env bash\n# Does a.\nset -euo pipefail\n', root), []);
+  assert.deepEqual(scriptProblems('/repo/project/hooks/a.sh', '#!/usr/bin/env bash\n# Hook. Fails open.\nset -uo pipefail\n', root), []);
+  assert.equal(scriptProblems('/repo/shared/scripts/a.sh', '#!/bin/bash\nset -u\n', root).length, 3);
+});

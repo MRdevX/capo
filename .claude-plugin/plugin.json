@@ -1,0 +1,37 @@
+{
+  "name": "capo",
+  "displayName": "Capo",
+  "version": "1.0.0",
+  "description": "House rules and a ticket-to-PR workflow for Claude Code: plan, build test-first, review on four axes, open the PR, verify the deploy. Like a good capo, it runs the crew and does the legwork, then waits for your call before anything leaves the machine.",
+  "author": {
+    "name": "Mahdi Rashidi",
+    "url": "https://github.com/MRdevX"
+  },
+  "homepage": "https://github.com/MRdevX/capo",
+  "repository": "https://github.com/MRdevX/capo",
+  "documentationUrl": "https://github.com/MRdevX/capo#readme",
+  "supportUrl": "https://github.com/MRdevX/capo/issues",
+  "license": "MIT",
+  "keywords": [
+    "workflow",
+    "code-review",
+    "pull-request",
+    "tdd",
+    "tickets",
+    "linear",
+    "jira",
+    "github-issues",
+    "decision-records",
+    "security"
+  ],
+  "network": {
+    "hosts": [
+      "github.com",
+      "api.github.com",
+      "api.linear.app",
+      "*.atlassian.net",
+      "api.atlassian.com",
+      "*.sentry.io"
+    ]
+  }
+}

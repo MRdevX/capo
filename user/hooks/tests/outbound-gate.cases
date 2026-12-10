@@ -1,0 +1,64 @@
+# expected<TAB>command. {TMP} is a repo on branch main, {SEC} one on security/x. \n is a newline.
+# --- ask: leaves the machine
+ask	git push
+ask	git push origin feat/ABC-1-x
+ask	git -C {TMP} push --dry-run
+ask	git -c push.default=current push
+ask	cd {TMP} && git push -u origin HEAD
+ask	git commit -m "fix(x): [ABC-1] y"
+ask	git -C "{TMP}" commit --amend --no-edit
+ask	gh pr create --draft --base master --head feat/ABC-1-x --title t --body-file b.md
+ask	gh pr comment 12 --repo acme/api --body "@dependabot rebase"
+ask	gh pr close 12 --comment "Superseded"
+ask	gh --repo acme/api pr edit 12 --add-reviewer x
+ask	gh release create api@1.0.0
+ask	gh api -X POST repos/o/r/pulls/1/reviews --input review.json
+ask	gh api repos/o/r/pulls/1/comments/2/replies -f body="Fixed"
+ask	gh api --method=DELETE repos/o/r/pulls/1/reviews/3
+ask	gh api graphql -f query='mutation{resolveReviewThread(input:{threadId:"x"}){thread{isResolved}}}'
+ask	acli jira workitem comment create --key ABC-1 --body-file r.json
+ask	acli jira workitem transition --key ABC-1 --status Done
+ask	acli jira workitem create --project ABC --summary x
+ask	acli jira workitem attachment delete --id 1
+# --- deny: Sentry writes in every spelling, secret reads
+deny	sentry api issues/1/ -X PUT -F status=resolved
+deny	sentry api issues/1/ -XPUT -F status=resolved
+deny	sentry api issues/1/ --method=PUT -F status=resolved
+deny	sentry-self api projects/acme/x/ --method DELETE
+deny	sentry api issues/1/ -d '{"status":"resolved"}'
+deny	sentry api issues/1/ --input=body.json
+deny	sentry api issues/1/ \\\n  -X PUT -F status=resolved
+deny	cat .env
+deny	rg SECRET packages/e2e/.env
+deny	jq . secrets/prod.json
+deny	head -5 "packages/backend/x/.env.local"
+deny	grep password cert/README.md
+# --- pass: look-alikes that must stay quiet
+pass	git log --oneline -5
+pass	git status --short
+pass	git stash push -u -m wip
+pass	git commit-graph write
+pass	git -C {TMP} diff master...HEAD
+pass	rg -n "process.env" packages
+pass	rg '\.env' .gitignore
+pass	gh pr view 12 --json title
+pass	gh pr checks 12 --repo acme/api
+pass	gh api "repos/acme/api/dependabot/alerts?state=open&per_page=100" --paginate
+pass	gh api -X GET search/issues -f q=x
+pass	gh api markdown -f mode=gfm -f text="**x**"
+pass	gh api graphql -F n=1 -f query='query($n:Int!){repository(owner:"o",name:"r"){pullRequest(number:$n){id}}}'
+pass	sentry api organizations/ -f per_page=2 --json
+pass	sentry api issues/1/ -X GET
+pass	sentry api issues/1/ --method=GET --dry-run
+pass	sentry api issues/ | grep -i error
+pass	sentry issue view API-1 --json
+pass	acli jira workitem view ABC-1 --fields '*all' --json
+pass	acli jira workitem search --jql 'project = MIND'
+pass	acli jira workitem comment list --key ABC-1 --json
+pass	chmod 600 packages/backend/lib-db/certs/server.key
+pass	yarn workspace @acme/e2e exec playwright test
+# --- pass: the unattended security routine on security/* branches
+pass	git -C {SEC} push -u origin HEAD
+pass	git -C {SEC} commit -m "chore(deps): [ABC-0] bump x"
+pass	git push -u origin security/critical-20261128
+pass	gh pr create --draft --base master --head security/critical-20261128 --title t

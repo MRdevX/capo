@@ -1,0 +1,25 @@
+{
+  "commit_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "event": "REQUEST_CHANGES",
+  "body": "Thanks, naming the template in the reason is a big help. Approving; a few non-blocking suggestions:\n\n1. **The sweep could report a queue it can't clean.** [prune.ts:44]\n2. **Worth checking the reply text.** [call-target.ts:32]",
+  "comments": [
+    {
+      "path": "prune.ts",
+      "line": 44,
+      "side": "RIGHT",
+      "body": "**Suggestion (non-blocking):** if a queue can't be cleaned, it's only logged.\n\nMaybe add `Sentry.captureException(error)` here?"
+    },
+    {
+      "path": "consumer.ts",
+      "line": 120,
+      "side": "RIGHT",
+      "body": "**Suggestion:** my guess for the 429 is `updateSentReminderEmailFlag`, the only uncaught call in that path."
+    },
+    {
+      "path": "list.ts",
+      "line": 58,
+      "side": "RIGHT",
+      "body": "**Should fix:** an empty slot crashes the list. It probably looked right in your local test. Could we skip the empty ones?"
+    }
+  ]
+}

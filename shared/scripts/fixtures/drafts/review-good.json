@@ -1,0 +1,19 @@
+{
+  "commit_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "event": "COMMENT",
+  "body": "Commenting: 1 should-fix, 1 suggestion.",
+  "comments": [
+    {
+      "path": "clean.ts",
+      "line": 42,
+      "side": "RIGHT",
+      "body": "**Should fix:** a queue that can't be cleaned is only logged and the job still completes, so the failure never reaches Sentry.\n\n```suggestion\n      Sentry.captureException(error);\n```"
+    },
+    {
+      "path": "list.ts",
+      "line": 10,
+      "side": "RIGHT",
+      "body": "**Suggestion:** the list loads every job payload but never shows it. Pass `{ excludeData: true }` to fetch only the metadata. Same in `list-commands.ts`."
+    }
+  ]
+}

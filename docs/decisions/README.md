@@ -1,0 +1,30 @@
+# Decision records
+
+Why the house rules are what they are. Each project keeps its own records for its own choices;
+these cover the rules every project shares.
+
+Records are immutable once `accepted`. To change one, write a new record that supersedes it.
+Template: [`project/templates/decision-record.md`](../../project/templates/decision-record.md). Skill:
+`decide`.
+
+| ID | Decision | Status | Date |
+| -- | -------- | ------ | ---- |
+| [HR-0001](0001-own-repo-vendored-into-projects.md) | House rules live in their own repo and are vendored into each project | `accepted` | 2026-10-13 |
+| [HR-0002](0002-no-comments-by-default.md) | Code carries no comments by default | `accepted` | 2026-10-13 |
+| [HR-0003](0003-vertical-slices-with-ddd-inside.md) | Organise by vertical slice, with tactical DDD inside each slice | `accepted` | 2026-10-13 |
+| [HR-0004](0004-pull-request-format.md) | One pull request format | `accepted` | 2026-10-13 |
+| [HR-0005](0005-one-line-commit-messages.md) | Commit messages are one conventional line with no body or attribution | `accepted` | 2026-10-13 |
+| [HR-0006](0006-reuse-local-resources-and-clean-up.md) | Reuse shared local resources and clean up what a change creates | `accepted` | 2026-11-15 |
+| [HR-0007](0007-cloud-sessions.md) | One shared cloud environment, and a vendored session hook in each project | `accepted` | 2026-11-15 |
+| [HR-0008](0008-mr-skills-and-project-scoped-rules.md) | Name owned skills mr-, and load the rules only from each project's vendored copy | `accepted`; naming superseded by HR-0017 | 2026-11-16 |
+| [HR-0009](0009-shared-ticket-loop.md) | Ship the ticket loop from house-rules, configured per project for Linear or GitHub issues | `accepted` | 2026-11-16 |
+| [HR-0010](0010-house-hooks.md) | Ship a Bash guard, format on edit, and post-compaction context as project hooks | `accepted` | 2026-11-19 |
+| [HR-0011](0011-global-install-and-local-facts.md) | Install every skill globally where projects cannot vendor them, and keep owner details in local facts | `accepted` | 2026-11-28 |
+| [HR-0012](0012-two-trackers-routed-by-id-shape.md) | A project may enable Linear and GitHub issues together, and the id's shape routes each call | `accepted` | 2026-12-01 |
+| [HR-0013](0013-file-names-carry-subject-and-role.md) | File names carry their subject and role, and legacy files are renamed only when a task touches them | `accepted` | 2026-12-03 |
+| [HR-0014](0014-security-pass.md) | Every change gets a security scan, and a security read when it touches a security surface | `accepted` | 2026-12-10 |
+| [HR-0015](0015-layout-by-destination.md) | The repo is laid out by where each file lands, shared files have one home, and the installer reads one map | `accepted` | 2026-12-10 |
+| [HR-0016](0016-public-plugin-distribution.md) | Publish the repo as capo, under MIT, as a Claude Code plugin and marketplace beside sync | `accepted` | 2026-12-10 |
+| [HR-0017](0017-crew-names.md) | Skills are named for their jobs, agents for a crew | `accepted` | 2026-12-10 |
+
+Cite these as **HR-NNNN** so they never collide with a project's own **DR-NNNN**.

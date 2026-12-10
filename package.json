@@ -1,0 +1,25 @@
+{
+  "name": "capo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Capo: house rules, skills and subagents for Claude Code, as a plugin or vendored into each project",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MRdevX/capo.git"
+  },
+  "type": "module",
+  "bin": {
+    "house-rules": "bin/house-rules.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test \"{tools,project,user,skills,shared}/**/*.test.mjs\"",
+    "lint:sh": "git ls-files '*.sh' | xargs grep -L '^#!/bin/zsh' | xargs shellcheck -S warning",
+    "selftest": "python3 shared/scripts/md2adf.py --selftest && python3 shared/scripts/draft-lint.py --selftest",
+    "lint": "node tools/lint/structure.mjs",
+    "check": "npm test && npm run lint:sh && npm run selftest"
+  }
+}
