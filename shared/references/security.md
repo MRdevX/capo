@@ -102,4 +102,4 @@ A project adds its own checks without changing this file:
 
 When the code contradicts one of them, believe the code and report the difference.
 
-The finding bar is adapted from the diff-review workflow of Cloudflare's [`security-audit`](https://github.com/cloudflare/security-audit-skill) skill (MIT; see [`NOTICE.md`](../../NOTICE.md)).
+The finding bar is adapted from the diff-review workflow of Cloudflare's [`security-audit`](https://github.com/cloudflare/security-audit-skill) skill (MIT; see [`NOTICE.md`](https://github.com/MRdevX/capo/blob/main/NOTICE.md)).

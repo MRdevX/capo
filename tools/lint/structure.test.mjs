@@ -56,6 +56,17 @@ test('links must resolve and stay out of other skills', () => {
   assert.doesNotMatch(problems, /skipped/);
 });
 
+test('links from skills and shared stay inside what sync copies', () => {
+  const root = mkdtempSync(join(tmpdir(), 'lint-vendored-'));
+  mkdirSync(join(root, 'shared/references'), { recursive: true });
+  writeFileSync(join(root, 'NOTICE.md'), '');
+  writeFileSync(join(root, 'shared/references/y.md'), '');
+  const file = join(root, 'shared/references/x.md');
+  const problems = linkProblems(file, '[n](../../NOTICE.md) [y](y.md)', root).join('\n');
+  assert.match(problems, /`\.\.\/\.\.\/NOTICE\.md` leaves the files sync copies/);
+  assert.doesNotMatch(problems, /y\.md/);
+});
+
 test('text agents read never cites in prose, uses a skill placeholder, another example id or the word ADR', () => {
   const text = "the `fetch-b` skill's `references/x.md`, <fetch-b>/scripts/run.sh, XYZ-12, an ADR";
   assert.equal(wordingProblems(text).length, 4);

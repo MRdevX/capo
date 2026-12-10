@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1 (2026-12-10)
+
+- Fixed: the security reference linked `NOTICE.md` by a relative path that does not exist in
+  vendored projects; it now links the public file. The structure lint flags any link from
+  `skills/` or `shared/` that leaves the files `sync` copies.
+
 ## 1.0.0 (2026-12-10)
 
 First public release.

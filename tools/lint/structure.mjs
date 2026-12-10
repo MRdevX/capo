@@ -85,6 +85,7 @@ export function linkProblems(file, text, root) {
     if (!existsSync(resolved)) problems.push(`link to \`${target}\` does not resolve`);
     const other = /^skills\/([^/]+)\//.exec(relative(root, resolved))?.[1];
     if (owner && other && other !== owner) problems.push(`links into the \`${other}\` skill (\`${target}\`); a file two skills use belongs in shared/`);
+    if (/^(skills|shared)\//.test(from) && !/^(skills|shared)\//.test(relative(root, resolved))) problems.push(`link to \`${target}\` leaves the files sync copies; link the public URL instead`);
   }
   return problems;
 }
