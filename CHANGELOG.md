@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.0.0 (2026-12-11)
+
+- **Renamed:** seven skills now carry the plain word for their job
+  ([HR-0018](docs/decisions/0018-plain-skill-names-and-job-labels.md)): `fetch` → `ticket`,
+  `scout` → `plan`, `probe` → `debug`, `vet` → `review`, `deliver` → `pr`, `rescue` → `ci`,
+  `roundup` → `today`. `install` and `sync` remove the old copies.
+- Every skill and agent description starts with a job label (`Review: ...`,
+  `Security review: ...`), checked by the structure lint and shown as a Job column in the
+  README index.
+- Result tables show each agent with its role: `paulie (skeptic)`.
+- README: the commands are grouped by job, with the crew each one sends.
+
 ## 1.0.1 (2026-12-10)
 
 - Fixed: the security reference linked `NOTICE.md` by a relative path that does not exist in

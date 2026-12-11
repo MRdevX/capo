@@ -1,7 +1,7 @@
 {
   "name": "capo",
   "displayName": "Capo",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "description": "House rules and a ticket-to-PR workflow for Claude Code: plan, build test-first, review on four axes, open the PR, verify the deploy. Like a good capo, it runs the crew and does the legwork, then waits for your call before anything leaves the machine.",
   "author": {
     "name": "Mahdi Rashidi",

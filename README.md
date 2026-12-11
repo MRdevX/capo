@@ -35,59 +35,64 @@ can, but they are sharper with it.
 
 ## Use it
 
-These are all you type. Each name says what it does, so `/capo:handle ABC-123` reads as
-"handle ticket ABC-123". The other skills and the crew are called by these.
+These are all you type, grouped by the job. Each name is the plain word for it, so
+`/capo:review 412` reviews PR 412. The other skills and the crew are called by these.
 
-| Say | It does | It stops for you at |
-| --- | --- | --- |
-| `/capo:today` | Rounds up your day: your tickets, PRs waiting for you, CI, new errors | nothing; read-only |
-| `/capo:ticket ABC-123` | Fetches a ticket: what it says, its PRs, what is actually deployed | nothing; read-only until it posts |
-| `/capo:handle ABC-123` | Handles one ticket from start to PR (small ticket: add `quick`) | the plan, the green build, anything leaving the machine |
-| `/capo:plan ABC-123`, then `/capo:build` | Scouts the code and writes the plan; then builds it test-first | the plan; the green build |
-| `/capo:debug <symptom>` | Probes why something is broken, evidence first | the confirmed cause |
-| `/capo:review <branch or PR>` | Vets a change or a teammate's PR on four axes | posting the review (a teammate's PR only) |
-| `/capo:pr` | Delivers the work: commit, push, open the PR | each command that leaves the machine |
-| `/capo:ci <pr>` | Rescues a red CI build (add `fix` to apply the fix) | the diagnosis, unless asked to fix |
-| `/capo:verify ABC-123` | Verifies a shipped ticket: proves it is live and works, with screenshots | posting the report |
-| `/capo:autopilot [epic]` | Works a queue of tickets unattended | the final PR |
+| Job | Say | It does | Crew it sends | It stops for you at |
+| --- | --- | --- | --- | --- |
+| Day | `/capo:today` | Your tickets, PRs waiting for you, CI, new errors, in one table | | nothing; read-only |
+| Ticket | `/capo:ticket ABC-123` | What a ticket says, its PRs, what is actually deployed; comments on it or files a new one | | nothing; read-only until it posts |
+| Ticket | `/capo:handle ABC-123` | Takes one ticket from start to PR through the steps below (small ticket: add `quick`) | all of them | the plan, the green build, anything leaving the machine |
+| Plan | `/capo:plan ABC-123` | Reads the code, asks you what is open, writes the plan | `silvio`, `paulie` | the plan |
+| Build | `/capo:build` | Builds the plan test-first until the gate is green | `silvio`, `melfi`, `furio`, `paulie` | the green build |
+| Review | `/capo:review <branch or PR>` | Reviews a change or a teammate's PR on four axes | `silvio`, `melfi`, `furio`, `paulie` | posting the review (a teammate's PR only) |
+| PR | `/capo:pr` | Commits, pushes, opens the draft PR, answers reviewers | | each command that leaves the machine |
+| CI | `/capo:ci <pr>` | Finds why CI is red (add `fix` to apply the fix) | | the diagnosis, unless asked to fix |
+| Debug | `/capo:debug <symptom>` | Finds why something is broken, evidence first | `harris`, `paulie` | the confirmed cause |
+| Verify | `/capo:verify ABC-123` | Proves a shipped ticket is live and works, with screenshots | `harris` | posting the report |
+| Queue | `/capo:autopilot [epic]` | Works a queue of tickets unattended | `christopher`, `artie`, `hesh` | the final PR |
 
+Every skill's description starts with its job (`Review: ...`), so the slash menu shows it too.
 Without the plugin (a vendored or global install) the same names work without the prefix:
-`/ticket ABC-123`.
+`/ticket ABC-123`. A built-in command with the same name (`/plan`) wins there; say it in plain
+words instead ("plan ABC-123").
 
 ### The crew
 
 The agents the skills send out, each named for a character whose job it echoes. You never call
-them yourself, and each one's description says its job in plain words.
+them yourself. Wherever one is named in a result, its role is beside it: `paulie (skeptic)`.
 
-| Agent | Why the name | Its job | Sent by |
-| --- | --- | --- | --- |
-| `silvio` | The consigliere, keeper of protocol | Checks a diff or plan against the house rules, decision records and repo standards | `handle`, `review`, `build`, `plan` |
-| `furio` | The bodyguard | Security read of the diff | `review`, `build`, `handle` |
-| `melfi` | "Is that what you really asked for?" | Checks the diff against what was asked: missing, partial, extra | `review`, `handle`, `build` |
-| `paulie` | Trusts nobody | Tries to refute every claim before you see it | `review`, `debug`, `handle`, `plan`, `build` |
-| `harris` | The agent who builds the case | Finds the cheapest evidence for one hypothesis | `debug`, `verify`, `handle`, `review` |
-| `christopher` | Does the jobs | Implements one ticket in the queue | `autopilot` |
-| `artie` | The chef, refines until it is right | Rewrites or splits a ticket until it is ready | `autopilot`, `refine` |
-| `hesh` | Sizes up a deal fast | Quick check: is the ticket ready, too big | `autopilot` |
+| Agent | Role | Its job | Why the name | Sent by |
+| --- | --- | --- | --- | --- |
+| `silvio` | Standards review | Checks a diff or plan against the house rules, decision records and repo standards | The consigliere, keeper of protocol | `handle`, `review`, `build`, `plan` |
+| `melfi` | Spec review | Checks the diff against what was asked: missing, partial, extra | "Is that what you really asked for?" | `review`, `handle`, `build` |
+| `furio` | Security review | Security read of the diff | The bodyguard | `review`, `build`, `handle` |
+| `paulie` | Skeptic | Tries to refute every claim before you see it | Trusts nobody | `review`, `debug`, `handle`, `plan`, `build` |
+| `harris` | Evidence | Finds the cheapest evidence for one hypothesis | The agent who builds the case | `debug`, `verify`, `handle`, `review` |
+| `christopher` | Implementer | Implements one ticket in the queue | Does the jobs | `autopilot` |
+| `artie` | Ticket refiner | Rewrites or splits a ticket until it is ready | The chef, refines until it is right | `autopilot`, `refine` |
+| `hesh` | Ticket sizer | Quick check: is the ticket ready, too big | Sizes up a deal fast | `autopilot` |
 
-### Coming from the `mr-` names
+### Coming from earlier names
 
-| Was | Now | Was | Now |
-| --- | --- | --- | --- |
-| `mr-triage` | `today` | `mr-tdd` | `tdd` |
-| `mr-ticket` | `ticket` | `mr-ticket-loop` | `autopilot` |
-| `mr-work` | `handle` | `mr-ticket-refine` | `refine` |
-| `mr-plan` | `plan` | `mr-errors` | `errors` |
-| `mr-build` | `build` | `mr-grill` | `grill` |
-| `mr-investigate` | `debug` | `mr-cleanup` | `cleanup` |
-| `mr-review` | `review` | `mr-comments` | `omerta` |
-| `mr-pr` | `pr` | `mr-decision` | `decide` |
-| `mr-fix-ci` | `ci` | `mr-onboard-project` | `onboard` |
-| `mr-verify` | `verify` | `mr-retro` | `retro` |
+Seven skills were renamed in 2.0 ([HR-0018](docs/decisions/0018-plain-skill-names-and-job-labels.md)).
+The rest dropped only the `mr-` prefix: `handle` was `mr-work`, `autopilot` was `mr-ticket-loop`,
+`refine` was `mr-ticket-refine`, `omerta` was `mr-comments`, `decide` was `mr-decision`, `onboard`
+was `mr-onboard-project`.
+
+| Now | In 1.0 | Before that |
+| --- | --- | --- |
+| `today` | `roundup` | `mr-triage` |
+| `ticket` | `fetch` | `mr-ticket` |
+| `plan` | `scout` | `mr-plan` |
+| `debug` | `probe` | `mr-investigate` |
+| `review` | `vet` | `mr-review` |
+| `pr` | `deliver` | `mr-pr` |
+| `ci` | `rescue` | `mr-fix-ci` |
 
 Agents: `mr-standards` → `silvio`, `mr-sec` → `furio`, `mr-spec` → `melfi`, `mr-skeptic` →
 `paulie`, `mr-evidence` → `harris`, `mr-ticket-implementer` → `christopher`, `mr-ticket-refiner` →
-`artie`, `mr-ticket-triage` → `hesh`. The next `sync` removes the old copies from a project.
+`artie`, `mr-ticket-triage` → `hesh`. The next `sync` or `install` removes the old copies.
 
 ## What you see and what you control
 
