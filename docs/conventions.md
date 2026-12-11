@@ -6,7 +6,7 @@ How files here are named, placed and shaped. `npm test` runs [`tools/lint/struct
 
 | The file is | It goes in |
 | --- | --- |
-| A skill | `skills/<name>/SKILL.md`, named with a word that says its job ([HR-0017](decisions/0017-crew-names.md)) |
+| A skill | `skills/<name>/SKILL.md`, named with the plain word for its job ([HR-0018](decisions/0018-plain-skill-names-and-job-labels.md)) |
 | A subagent | `agents/<name>.md`, named for a crew character whose role echoes its job ([HR-0017](decisions/0017-crew-names.md)) |
 | A reference or script one skill uses | that skill's `references/` or `scripts/`; output templates in `assets/`. Nothing else at the skill root (**checked**) |
 | A reference or script two or more skills or agents use | `shared/references/` or `shared/scripts/`, named by subject (`review-posting.md`). A link from one skill into another is an error (**checked**) |

@@ -25,6 +25,7 @@ Template: [`project/templates/decision-record.md`](../../project/templates/decis
 | [HR-0014](0014-security-pass.md) | Every change gets a security scan, and a security read when it touches a security surface | `accepted` | 2026-12-10 |
 | [HR-0015](0015-layout-by-destination.md) | The repo is laid out by where each file lands, shared files have one home, and the installer reads one map | `accepted` | 2026-12-10 |
 | [HR-0016](0016-public-plugin-distribution.md) | Publish the repo as capo, under MIT, as a Claude Code plugin and marketplace beside sync | `accepted` | 2026-12-10 |
-| [HR-0017](0017-crew-names.md) | Skills are named for their jobs, agents for a crew | `accepted` | 2026-12-10 |
+| [HR-0017](0017-crew-names.md) | Skills are named for their jobs, agents for a crew | `accepted`; skill names superseded by HR-0018 | 2026-12-10 |
+| [HR-0018](0018-plain-skill-names-and-job-labels.md) | Typed skills get the plain word for their job, and every description starts with a job label | `accepted` | 2026-12-11 |
 
 Cite these as **HR-NNNN** so they never collide with a project's own **DR-NNNN**.
