@@ -35,6 +35,10 @@ export const projectPaths = {
 // these names are still ours, so install and sync remove them.
 export const legacyPrefixes = ['mr-', 'house-'];
 
+// Skill names from before the plain names (HR-0018). install removes links with these names.
+// sync needs no list: it removes what the project's lock file says it copied.
+export const legacyNames = ['fetch', 'scout', 'probe', 'vet', 'deliver', 'rescue', 'roundup'];
+
 export const isTestFile = (path) => /\.test\.[a-z]+$/.test(path) || /(^|\/)(tests|fixtures)\//.test(path);
 
 export const projectFacts = [

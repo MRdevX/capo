@@ -63,12 +63,14 @@ test('plain install after --global goes back to the global-only skill and keeps 
   assert.deepEqual(existsSync(join(home, '.claude/agents')) ? readdirSync(join(home, '.claude/agents')) : [], []);
 });
 
-test('install and sync remove copies and links left from the mr- names', () => {
+test('install and sync remove copies and links left from earlier names', () => {
   const home = mkdtempSync(join(tmpdir(), 'house-rules-home-'));
   mkdirSync(join(home, '.claude/skills'), { recursive: true });
   symlinkSync(join(source, 'skills/mr-work'), join(home, '.claude/skills/mr-work'));
+  symlinkSync(join(source, 'skills/vet'), join(home, '.claude/skills/vet'));
   install(home, '--global');
   assert.equal(existsSync(join(home, '.claude/skills/mr-work')) || isLink(join(home, '.claude/skills/mr-work')), false);
+  assert.equal(isLink(join(home, '.claude/skills/vet')), false);
 
   const project = mkdtempSync(join(tmpdir(), 'house-rules-project-'));
   execFileSync('git', ['init', '--quiet'], { cwd: project });
@@ -76,9 +78,16 @@ test('install and sync remove copies and links left from the mr- names', () => {
   writeFileSync(join(project, '.agents/skills/mr-review/SKILL.md'), 'old\n');
   mkdirSync(join(project, '.claude/agents'), { recursive: true });
   writeFileSync(join(project, '.claude/agents/mr-sec.md'), 'old\n');
+  for (const name of ['vet', 'fetch']) {
+    mkdirSync(join(project, `.agents/skills/${name}`), { recursive: true });
+    writeFileSync(join(project, `.agents/skills/${name}/SKILL.md`), 'old\n');
+  }
+  writeFileSync(join(project, '.agents/house-rules.lock.json'), JSON.stringify({ files: { '.agents/skills/vet/SKILL.md': 'x' } }));
   execFileSync('node', [join(source, 'bin/house-rules.mjs'), 'sync', `--project=${project}`], { stdio: 'pipe' });
   assert.equal(existsSync(join(project, '.agents/skills/mr-review')), false);
   assert.equal(existsSync(join(project, '.claude/agents/mr-sec.md')), false);
+  assert.equal(existsSync(join(project, '.agents/skills/vet')), false);
+  assert.ok(existsSync(join(project, '.agents/skills/fetch/SKILL.md')), 'a skill the project owns is kept');
   assert.ok(existsSync(join(project, '.agents/skills/review/SKILL.md')));
   assert.ok(existsSync(join(project, '.claude/agents/furio.md')));
 });

@@ -81,8 +81,8 @@ areas: [tooling]
 
 - `skills/{ticket,plan,debug,review,pr,ci,today}/`, references rewritten across `skills/`,
   `agents/`, `shared/`, `project/`, `evals/`
-- `tools/cli/install-map.mjs` (`legacyNames`), `tools/cli/house-rules.mjs` (`ownedName`,
-  `removeStale`)
+- `tools/cli/install-map.mjs` (`legacyNames`), `tools/cli/house-rules.mjs` (`pruneSkillLinks`;
+  `sync` already removes what the lock file lists)
 - `tools/cli/index.mjs` (Job column), `tools/lint/structure.mjs` (label rule),
   `docs/conventions.md`
 - `shared/references/output.md` (role beside the agent name), `README.md`

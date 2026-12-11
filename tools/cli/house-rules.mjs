@@ -16,7 +16,7 @@ import {
 } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
-import { isTestFile, legacyPrefixes, projectFacts, projectPaths, source, sourcePaths } from './install-map.mjs';
+import { isTestFile, legacyNames, legacyPrefixes, projectFacts, projectPaths, source, sourcePaths } from './install-map.mjs';
 import { mergeHouseHooks, missingHouseHooks } from './settings-hooks.mjs';
 
 const { rules: rulesFile, skills: skillsDir, agents: agentsDir, hooks: hooksDir, loop: loopDir, shared: sharedDir } = sourcePaths;
@@ -81,9 +81,10 @@ function pruneSkillLinks(dir, keep) {
   if (!existsSync(dir)) return;
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
-    if (!ownedName(name) || !isSymlink(path) || keep.includes(name) || !linksIntoSource(path)) continue;
+    const renamed = legacyNames.includes(name) || legacyPrefixes.some((prefix) => name.startsWith(prefix));
+    if (!(ownedName(name) || renamed) || !isSymlink(path) || keep.includes(name) || !linksIntoSource(path)) continue;
     if (!dryRun) unlinkSync(path);
-    report('removed', path, legacyPrefixes.some((prefix) => name.startsWith(prefix)) ? 'renamed (HR-0017)' : 'projects vendor this skill');
+    report('removed', path, renamed ? 'renamed' : 'projects vendor this skill');
   }
 }
 
