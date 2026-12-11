@@ -1,12 +1,12 @@
 ---
-name: fetch
+name: ticket
 description: >-
   Context and deploy state of a tracker ticket (Jira, Linear or GitHub issue) - pull its description
   and comments, find the PRs behind it, prove what is actually deployed in each environment - then
   post a comment back, or file a new ticket with a correctly formatted body. Use when the user asks
   what a ticket says, what is live for it, to comment on or follow up on a ticket, or to create,
   file, draft or raise a bug or ticket. Working a ticket end to end is /handle, debugging is
-  /probe, verifying a deploy is /verify, reviewing code is /vet.
+  /debug, verifying a deploy is /verify, reviewing code is /review.
 argument-hint: "<ticket>"
 ---
 
@@ -46,7 +46,7 @@ State plainly, per environment, whether the change is present. When it is not, s
 
 ## 4. Branch
 
-From here the work goes to `/verify` (a shipped fix), `/probe` (a bug), `/vet` (a change; the acceptance criteria are its Spec axis) or `/scout` (a change to make). Each reuses steps 1 to 3. Inside `/handle` the lead picks; do not route again.
+From here the work goes to `/verify` (a shipped fix), `/debug` (a bug), `/review` (a change; the acceptance criteria are its Spec axis) or `/plan` (a change to make). Each reuses steps 1 to 3. Inside `/handle` the lead picks; do not route again.
 
 **File a new ticket.** [`ticket-creating.md`](../../shared/references/ticket-creating.md): story panel, acceptance criteria in a success panel, locale copy tables, verified after it lands. Reformatting touches only tickets the user reported.
 

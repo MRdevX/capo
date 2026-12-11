@@ -1,5 +1,5 @@
 ---
-name: scout
+name: plan
 description: >-
   Plan a ticket (ABC-123) before any code is written - pull the ticket, read the code it touches,
   interview the user round by round until nothing is assumed, then write docs/plans/<ticket>.md. Use
@@ -11,9 +11,9 @@ A plan is done when every acceptance criterion has a proof and every change name
 
 ## 1. Facts from the ticket
 
-Run the `fetch` skill's ticket-context step for `ABC-123` into a scratch folder ([`ticket-context.sh`](../../shared/scripts/ticket-context.sh) `ABC-123 <scratchdir>` for the tracker in the **Tracker** Project fact).
+Run the `ticket` skill's ticket-context step for `ABC-123` into a scratch folder ([`ticket-context.sh`](../../shared/scripts/ticket-context.sh) `ABC-123 <scratchdir>` for the tracker in the **Tracker** Project fact).
 
-Then the PR title search from `/fetch` step 2. Run [`shipped.sh`](../../shared/scripts/shipped.sh) only when the ticket follows up on shipped work.
+Then the PR title search from `/ticket` step 2. Run [`shipped.sh`](../../shared/scripts/shipped.sh) only when the ticket follows up on shipped work.
 
 Done when every acceptance criterion is a numbered line in your notes and every ticket or PR in `ABC-123.urls.txt` has been read.
 

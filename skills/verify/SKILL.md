@@ -16,7 +16,7 @@ Environments, their URLs, how to tell which release is live, and which ones are 
 
 ## 1. Ground
 
-Run `/fetch` steps 1 to 3: the acceptance criteria, the merged PRs and their diffs, and which release reached which environment. Per environment, the change is either live (the version query in [`logs.md`](../../shared/references/logs.md) shows the new release on every touched service) or not. An environment without the change gets ⏳ on every row and nothing else is checked there.
+Run `/ticket` steps 1 to 3: the acceptance criteria, the merged PRs and their diffs, and which release reached which environment. Per environment, the change is either live (the version query in [`logs.md`](../../shared/references/logs.md) shows the new release on every touched service) or not. An environment without the change gets ⏳ on every row and nothing else is checked there.
 
 The diff names the observables: the route, status code, log message, event name, UI text. Use those, not a guess at what the ticket meant.
 
@@ -33,7 +33,7 @@ Pick the cheapest observation that settles each criterion: a read-only HTTP requ
 
 Evidence lives next to the plan in `docs/plans/<ticket>-evidence/<env>/`, with an `INDEX.md` listing each file and the criterion it proves. Saved outputs are trimmed to the fields that matter; auth headers, tokens, and anything about a real person (users, patients, customers) stay out.
 
-**Health of the release** (every live environment, one `harris` per environment in one message): new error-tracker issues for the release, error and 5xx lines on the touched services and routes since the rollout, and the diff's own log signal firing. Commands and traps: [`logs.md`](../../shared/references/logs.md) and `references/error-tracker.md`. An error-tracker issue or 5xx tied to the change is ❌ and goes to `/probe`; verifying stops for that criterion rather than debugging here.
+**Health of the release** (every live environment, one `harris` per environment in one message): new error-tracker issues for the release, error and 5xx lines on the touched services and routes since the rollout, and the diff's own log signal firing. Commands and traps: [`logs.md`](../../shared/references/logs.md) and `references/error-tracker.md`. An error-tracker issue or 5xx tied to the change is ❌ and goes to `/debug`; verifying stops for that criterion rather than debugging here.
 
 **Repro** (no organic traffic exercised the change since rollout, or the criterion is UI-visible): when the project has an end-to-end suite (the **Stack doc** or **Environments** fact names it), reuse its page objects, login and fixtures. Write a throwaway spec at `tests/_verify/<ticket>.spec.ts` built from those pieces, with `test.use({ channel: 'chrome', video: 'on', screenshot: 'on', trace: 'on' })` and a `page.screenshot` at each criterion's checkpoint, named `ac1-<what>.png`. `channel: 'chrome'` drives the installed Google Chrome, so no Playwright browser download is needed. Backend criteria are driven through the API with the suite's request helper, and the proof is the request's trace in the logs, not a screenshot.
 
@@ -58,7 +58,7 @@ Every row ends with one of:
 - ✅ verified, with the evidence file
 - ⏳ not on this environment yet
 - ❓ unverifiable: name the access or data that would settle it
-- ❌ failed: hand to `/probe` with the evidence
+- ❌ failed: hand to `/debug` with the evidence
 
 The step is done when no row is blank. Update the plan's Status (`Phase: 7 Verify`, and which environments are still ⏳).
 

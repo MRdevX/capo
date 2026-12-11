@@ -1,6 +1,6 @@
 # Security pass
 
-One place for when a change gets a security pass, what the scan runs, and what counts as a finding. `/scout`, `/build`, `/vet` and the `furio` agent all point here.
+One place for when a change gets a security pass, what the scan runs, and what counts as a finding. `/plan`, `/build`, `/review` and the `furio` agent all point here.
 
 The pass has two halves. The scan is deterministic and cheap, so it always runs. The read is an agent, so it runs when the diff touches a security surface.
 
@@ -78,7 +78,7 @@ A quiet result on a safe change is a correct result.
 
 ## Severity
 
-Use the labels `/vet` already has; security adds no scale of its own.
+Use the labels `/review` already has; security adds no scale of its own.
 
 | Label | Security meaning |
 | --- | --- |

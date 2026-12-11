@@ -4,7 +4,7 @@ description: >-
   Check a diff or a docs/plans/<ticket>.md plan against the house rules, the project's accepted
   decision records and its documented standards (AGENTS.md, CLAUDE.md, CLAUDE.local.md, path-scoped
   .claude/rules, reviewer lessons, a review checklist) plus a fixed code-smell baseline. Read-only,
-  findings only. Use before pushing or opening a PR, for the Standards axis of /vet, and at
+  findings only. Use before pushing or opening a PR, for the Standards axis of /review, and at
   the /handle plan and build gates.
 tools: Read, Grep, Glob, Bash, Skill
 disallowedTools: Edit, Write, NotebookEdit, Agent
@@ -32,7 +32,7 @@ Skip anything tooling already enforces (lint, formatter, commitlint, types).
 
 ## Smell baseline
 
-Three smells only (`/vet calibrate` decides what comes back). Applies even where the repo documents nothing. Each is a judgement call ("possible Duplicated Code"), never a hard violation, and a documented repo standard that endorses the shape suppresses it.
+Three smells only (`/review calibrate` decides what comes back). Applies even where the repo documents nothing. Each is a judgement call ("possible Duplicated Code"), never a hard violation, and a documented repo standard that endorses the shape suppresses it.
 
 - **Mysterious Name**: name doesn't reveal what it does or holds → rename; no honest name means murky design.
 - **Duplicated Code**: same logic shape in more than one hunk or file → extract and share.

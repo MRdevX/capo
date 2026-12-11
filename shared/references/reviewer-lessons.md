@@ -2,7 +2,7 @@
 
 Lessons from real reviews that hold in any project. `silvio` applies them as written
 standards. A lesson about one project's code or conventions belongs in that project's rules, not
-here (see [`references/calibration.md`](../../skills/vet/references/calibration.md)).
+here (see [`references/calibration.md`](../../skills/review/references/calibration.md)).
 
 From human reviewers' changes-requested comments:
 

@@ -1,5 +1,5 @@
 ---
-name: rescue
+name: ci
 description: >-
   Finds why CI failed on a PR or branch - the failing job or step, the error, and the file:line to
   fix - and, when asked, reproduces it locally, fixes it, pushes, and watches the rerun. Diagnosis

@@ -3,7 +3,7 @@ name: harris
 description: >-
   Settle one hypothesis about a production or staging problem with the cheapest evidence - the error
   tracker, then logs, then code history - and return the query, what it showed, and a verdict. Use
-  from /probe (one per competing hypothesis, in parallel), /verify release health
+  from /debug (one per competing hypothesis, in parallel), /verify release health
   checks, and /handle whenever a claim about live behaviour needs proof.
 tools: Read, Grep, Glob, Bash, WebFetch, WebSearch
 disallowedTools: Edit, Write, NotebookEdit, Agent

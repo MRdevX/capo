@@ -83,4 +83,4 @@ is a link into a dotfiles repo, commit it in the repo its `realpath` points to.
 - `node "$HR/bin/house-rules.mjs" status` lists the project with no drift.
 - The gate passes.
 - One commit per concern (`docs(agents): …`, `chore(agents): vendor house rules`), and a PR in
-  the `deliver` format.
+  the `pr` format.

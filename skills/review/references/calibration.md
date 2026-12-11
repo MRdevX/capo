@@ -1,6 +1,6 @@
 # Review calibration
 
-`/vet calibrate <since>` (a date, usually the sprint start). Chat only: nothing is posted.
+`/review calibrate <since>` (a date, usually the sprint start). Chat only: nothing is posted.
 
 Run [`review-outcomes.sh`](../scripts/review-outcomes.sh) `<sprint-start> [owner]` and classify each thread:
 

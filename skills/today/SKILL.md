@@ -1,5 +1,5 @@
 ---
-name: roundup
+name: today
 description: >-
   Morning digest for the user - their open tickets in the current sprint or cycle and their status,
   PRs waiting for their review, CI and review state of their own open PRs, and new or regressed

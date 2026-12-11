@@ -79,7 +79,7 @@ test('install and sync remove copies and links left from the mr- names', () => {
   execFileSync('node', [join(source, 'bin/house-rules.mjs'), 'sync', `--project=${project}`], { stdio: 'pipe' });
   assert.equal(existsSync(join(project, '.agents/skills/mr-review')), false);
   assert.equal(existsSync(join(project, '.claude/agents/mr-sec.md')), false);
-  assert.ok(existsSync(join(project, '.agents/skills/vet/SKILL.md')));
+  assert.ok(existsSync(join(project, '.agents/skills/review/SKILL.md')));
   assert.ok(existsSync(join(project, '.claude/agents/furio.md')));
 });
 
