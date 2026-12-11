@@ -1,7 +1,7 @@
 ---
 name: hesh
 description: >-
-  Judges one ticket against the definition of ready and returns a small JSON verdict (ready, too
+  Ticket sizer: Judges one ticket against the definition of ready and returns a small JSON verdict (ready, too
   big, gaps, surfaces, model tier). Read-only, cheap, runs before any implementer is spent on a
   ticket.
 tools: Read, Grep, Glob

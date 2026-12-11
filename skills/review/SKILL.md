@@ -1,7 +1,7 @@
 ---
 name: review
 description: >-
-  Reviews the changes since a fixed point (commit, branch, tag, or merge-base) on Standards, Spec,
+  Review: Reviews the changes since a fixed point (commit, branch, tag, or merge-base) on Standards, Spec,
   Security and Contracts, verifies every finding, and for a teammate's PR builds a plain-words review doc
   and posts the review with its verdict. Also reviews related PRs together (a stack, a ticket
   split into parts, a backend + UI pair). Use when reviewing a PR or a list of PR links, a

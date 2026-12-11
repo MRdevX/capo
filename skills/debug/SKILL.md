@@ -1,7 +1,7 @@
 ---
 name: debug
 description: >-
-  Evidence loop for a production or staging problem - a bug, an error-tracker alert, a failing
+  Debug: Evidence loop for a production or staging problem - a bug, an error-tracker alert, a failing
   flow. Pulls the ticket and what is deployed, then iterates hypothesis → cheapest
   evidence (error tracker, logs, code) → confirmed or refuted until a cause is pinned to code or
   config. Use when the user asks to investigate, debug, find out why, check an alert or error, or

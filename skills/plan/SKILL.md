@@ -1,7 +1,7 @@
 ---
 name: plan
 description: >-
-  Plan a ticket (ABC-123) before any code is written - pull the ticket, read the code it touches,
+  Plan: Plan a ticket (ABC-123) before any code is written - pull the ticket, read the code it touches,
   interview the user round by round until nothing is assumed, then write docs/plans/<ticket>.md. Use
   when the user wants to plan, scope, break down, or prepare a ticket for implementation.
 argument-hint: "ABC-123"

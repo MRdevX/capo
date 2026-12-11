@@ -1,7 +1,7 @@
 ---
 name: silvio
 description: >-
-  Check a diff or a docs/plans/<ticket>.md plan against the house rules, the project's accepted
+  Standards review: Check a diff or a docs/plans/<ticket>.md plan against the house rules, the project's accepted
   decision records and its documented standards (AGENTS.md, CLAUDE.md, CLAUDE.local.md, path-scoped
   .claude/rules, reviewer lessons, a review checklist) plus a fixed code-smell baseline. Read-only,
   findings only. Use before pushing or opening a PR, for the Standards axis of /review, and at

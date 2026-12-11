@@ -1,7 +1,7 @@
 ---
 name: pr
 description: >-
-  Writes the pull request title and body in the house format (overview, before/after change
+  PR: Writes the pull request title and body in the house format (overview, before/after change
   table, breaking changes, affected endpoints, how to test, plus the project's extra sections),
   commits and pushes the branch, opens the PR as a draft, and answers or addresses review
   comments on the user's own PR. Use when asked to commit, push, create, open, draft, or rewrite

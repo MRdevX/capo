@@ -1,7 +1,7 @@
 ---
 name: build
 description: >-
-  Implement a planned ticket from docs/plans/<ticket>.md in a loop - test first at the plan's seams,
+  Build: Implement a planned ticket from docs/plans/<ticket>.md in a loop - test first at the plan's seams,
   then the project's gate and the consumer-impact check, fixing until everything is green - and stop
   before committing. Use when the user says build, implement, or code a planned ticket, or after
   /plan hands off.

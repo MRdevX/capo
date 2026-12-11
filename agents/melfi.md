@@ -1,7 +1,7 @@
 ---
 name: melfi
 description: >-
-  Check a diff against what was asked - the ticket's acceptance criteria and the Decisions in its
+  Spec review: Check a diff against what was asked - the ticket's acceptance criteria and the Decisions in its
   plan file - reporting missing or partial requirements, scope creep, and requirements implemented
   wrongly, each quoted. Read-only. Use for the Spec axis of /review and the /handle build gate.
 tools: Read, Grep, Glob, Bash

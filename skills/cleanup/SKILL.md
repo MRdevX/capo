@@ -1,7 +1,7 @@
 ---
 name: cleanup
 description: >-
-  Boy-scout refactoring to the house rules: dead code, unused dependencies, comments,
+  Build: Boy-scout refactoring to the house rules: dead code, unused dependencies, comments,
   duplication, naming, layer leaks. Use when cleaning up, refactoring, removing dead
   code, or tidying files a change already touches.
 ---

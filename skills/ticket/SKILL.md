@@ -1,7 +1,7 @@
 ---
 name: ticket
 description: >-
-  Context and deploy state of a tracker ticket (Jira, Linear or GitHub issue) - pull its description
+  Ticket: Context and deploy state of a tracker ticket (Jira, Linear or GitHub issue) - pull its description
   and comments, find the PRs behind it, prove what is actually deployed in each environment - then
   post a comment back, or file a new ticket with a correctly formatted body. Use when the user asks
   what a ticket says, what is live for it, to comment on or follow up on a ticket, or to create,

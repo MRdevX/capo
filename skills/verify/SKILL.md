@@ -1,7 +1,7 @@
 ---
 name: verify
 description: >-
-  Verify a shipped ticket on its environments - prove the release is live, check the error
+  Verify: Verify a shipped ticket on its environments - prove the release is live, check the error
   tracker and logs for it, reproduce the acceptance criteria in a browser with screenshots and
   video, collect the evidence in one folder, and post a short plain-language report with the
   screenshots embedded in the ticket comment. Use when a ticket has been deployed, or the user

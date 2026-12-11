@@ -1,7 +1,7 @@
 ---
 name: handle
 description: >-
-  Lead a ticket (ABC-123) end to end in this session - detect where it stands, run ticket →
+  Ticket: Lead a ticket (ABC-123) end to end in this session - detect where it stands, run ticket →
   investigate → plan → build → review → PR → verify through capo's skills, delegate recon,
   evidence and review to capo's agents, verify their claims, stop at gates for rules checks and the
   user's decisions, and end each phase with a short result, its proof and the user's next call. Use

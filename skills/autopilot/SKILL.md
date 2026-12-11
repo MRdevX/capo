@@ -1,7 +1,7 @@
 ---
 name: autopilot
 description: >-
-  Drains an epic, a Linear project, or the agent-ready queue unattended: implements tickets in
+  Queue: Drains an epic, a Linear project, or the agent-ready queue unattended: implements tickets in
   dependency order, merges each into one local epic branch, splits the ones too big, refines what
   the code can settle, and opens one PR to main at the end; without a scope, one PR per ticket.
   Works with Linear or GitHub issues. Use when told to work the queue, drain an epic or project,

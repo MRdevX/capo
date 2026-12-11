@@ -116,36 +116,36 @@ Search everything: `rg <words> skills agents shared project user house-rules.md`
 Generated from the files by `node tools/cli/index.mjs --write`; `npm test` fails when it is stale.
 
 <!-- index:start -->
-| Name | Kind | What it does | Mentioned by | Bundled |
-| --- | --- | --- | --- | --- |
-| [`autopilot`](skills/autopilot/SKILL.md) | skill | Drains an epic, a Linear project, or the agent-ready queue unattended | onboard, refine |  |
-| [`build`](skills/build/SKILL.md) | skill | Implement a planned ticket from docs/plans/&lt;ticket>.md in a loop | handle, plan, review, furio |  |
-| [`ci`](skills/ci/SKILL.md) | skill | Finds why CI failed on a PR or branch | handle |  |
-| [`cleanup`](skills/cleanup/SKILL.md) | skill | Boy-scout refactoring to the house rules | autopilot, christopher |  |
-| [`debug`](skills/debug/SKILL.md) | skill | Evidence loop for a production or staging problem | handle, ticket, verify, harris, paulie |  |
-| [`decide`](skills/decide/SKILL.md) | skill | Reads and writes decision records (DR-NNNN) in docs/decisions |  |  |
-| [`errors`](skills/errors/SKILL.md) | skill | Triages production errors | today |  |
-| [`grill`](skills/grill/SKILL.md) | skill | Grill the user relentlessly about a plan, decision, or idea | handle, plan |  |
-| [`handle`](skills/handle/SKILL.md) | skill | Lead a ticket (ABC-123) end to end in this session | build, review, ticket, harris, melfi, paulie, silvio |  |
-| [`omerta`](skills/omerta/SKILL.md) | skill | The house comment bar | cleanup, review |  |
-| [`onboard`](skills/onboard/SKILL.md) | skill | Sets up a new or existing repo for the house rules | autopilot |  |
-| [`plan`](skills/plan/SKILL.md) | skill | Plan a ticket (ABC-123) before any code is written | build, debug, handle, ticket |  |
-| [`pr`](skills/pr/SKILL.md) | skill | Writes the pull request title and body in the house format (overview, before/after change table, breaking changes, affected endpoints, how to test, plus the project's extra sections), commits and pushes the branch, opens the PR as a draft, and answers or addresses review comments on the user's own PR | autopilot, build, handle, onboard, review, christopher | 1 references |
-| [`refine`](skills/refine/SKILL.md) | skill | Brings a ticket up to the definition of ready from what the code, decision records, epic and siblings already settle, splits one past the size line into ready backlog sub-issues, and un-parks loop parks | autopilot |  |
-| [`retro`](skills/retro/SKILL.md) | skill | Monthly upkeep of capo's skills, agents and hooks |  | 2 scripts |
-| [`review`](skills/review/SKILL.md) | skill | Reviews the changes since a fixed point (commit, branch, tag, or merge-base) on Standards, Spec, Security and Contracts, verifies every finding, and for a teammate's PR builds a plain-words review doc and posts the review with its verdict | build, handle, pr, retro, ticket, christopher, furio, melfi, paulie, silvio | 2 references, 1 scripts |
-| [`tdd`](skills/tdd/SKILL.md) | skill | Test-driven development | build | 2 references |
-| [`ticket`](skills/ticket/SKILL.md) | skill | Context and deploy state of a tracker ticket (Jira, Linear or GitHub issue) | debug, handle, plan, verify, christopher, melfi | 1 references |
-| [`today`](skills/today/SKILL.md) | skill | Morning digest for the user | handle |  |
-| [`verify`](skills/verify/SKILL.md) | skill | Verify a shipped ticket on its environments | debug, handle, ticket, harris |  |
-| [`artie`](agents/artie.md) | agent | Decides whether a parked, under-specified or oversized ticket can be made ready from the code, decision records, epic and siblings, and returns the rewrite as patch operations or a split into pieces that each fit the definition of ready | autopilot, refine |  |
-| [`christopher`](agents/christopher.md) | agent | Implements one ticket in the worktree it is given and commits it for the loop's local epic branch, or opens its PR in workspace mode, or finishes an epic branch into one PR | autopilot |  |
-| [`furio`](agents/furio.md) | agent | Read a diff for security defects it introduces, reopens or exposes | build, handle, review |  |
-| [`harris`](agents/harris.md) | agent | Settle one hypothesis about a production or staging problem with the cheapest evidence | debug, handle, review, verify, paulie |  |
-| [`hesh`](agents/hesh.md) | agent | Judges one ticket against the definition of ready and returns a small JSON verdict (ready, too big, gaps, surfaces, model tier) | autopilot |  |
-| [`melfi`](agents/melfi.md) | agent | Check a diff against what was asked | build, handle, review |  |
-| [`paulie`](agents/paulie.md) | agent | Adversarially verify one claim before it reaches the user or a teammate's PR | build, debug, handle, plan, review, furio |  |
-| [`silvio`](agents/silvio.md) | agent | Check a diff or a docs/plans/&lt;ticket>.md plan against the house rules, the project's accepted decision records and its documented standards (AGENTS.md, CLAUDE.md, CLAUDE.local.md, path-scoped .claude/rules, reviewer lessons, a review checklist) plus a fixed code-smell baseline | build, handle, plan, review |  |
+| Name | Kind | Job | What it does | Mentioned by | Bundled |
+| --- | --- | --- | --- | --- | --- |
+| [`autopilot`](skills/autopilot/SKILL.md) | skill | Queue | Drains an epic, a Linear project, or the agent-ready queue unattended | onboard, refine |  |
+| [`build`](skills/build/SKILL.md) | skill | Build | Implement a planned ticket from docs/plans/&lt;ticket>.md in a loop | handle, plan, review, furio |  |
+| [`ci`](skills/ci/SKILL.md) | skill | CI | Finds why CI failed on a PR or branch | handle |  |
+| [`cleanup`](skills/cleanup/SKILL.md) | skill | Build | Boy-scout refactoring to the house rules | autopilot, christopher |  |
+| [`debug`](skills/debug/SKILL.md) | skill | Debug | Evidence loop for a production or staging problem | handle, ticket, verify, harris, paulie |  |
+| [`decide`](skills/decide/SKILL.md) | skill | Plan | Reads and writes decision records (DR-NNNN) in docs/decisions |  |  |
+| [`errors`](skills/errors/SKILL.md) | skill | Debug | Triages production errors | today |  |
+| [`grill`](skills/grill/SKILL.md) | skill | Plan | Grill the user relentlessly about a plan, decision, or idea | handle, plan |  |
+| [`handle`](skills/handle/SKILL.md) | skill | Ticket | Lead a ticket (ABC-123) end to end in this session | build, review, ticket, harris, melfi, paulie, silvio |  |
+| [`omerta`](skills/omerta/SKILL.md) | skill | Build | The house comment bar | cleanup, review |  |
+| [`onboard`](skills/onboard/SKILL.md) | skill | Setup | Sets up a new or existing repo for the house rules | autopilot |  |
+| [`plan`](skills/plan/SKILL.md) | skill | Plan | Plan a ticket (ABC-123) before any code is written | build, debug, handle, ticket |  |
+| [`pr`](skills/pr/SKILL.md) | skill | PR | Writes the pull request title and body in the house format (overview, before/after change table, breaking changes, affected endpoints, how to test, plus the project's extra sections), commits and pushes the branch, opens the PR as a draft, and answers or addresses review comments on the user's own PR | autopilot, build, handle, onboard, review, christopher | 1 references |
+| [`refine`](skills/refine/SKILL.md) | skill | Ticket | Brings a ticket up to the definition of ready from what the code, decision records, epic and siblings already settle, splits one past the size line into ready backlog sub-issues, and un-parks loop parks | autopilot |  |
+| [`retro`](skills/retro/SKILL.md) | skill | Setup | Monthly upkeep of capo's skills, agents and hooks |  | 2 scripts |
+| [`review`](skills/review/SKILL.md) | skill | Review | Reviews the changes since a fixed point (commit, branch, tag, or merge-base) on Standards, Spec, Security and Contracts, verifies every finding, and for a teammate's PR builds a plain-words review doc and posts the review with its verdict | build, handle, pr, retro, ticket, christopher, furio, melfi, paulie, silvio | 2 references, 1 scripts |
+| [`tdd`](skills/tdd/SKILL.md) | skill | Build | Test-driven development | build | 2 references |
+| [`ticket`](skills/ticket/SKILL.md) | skill | Ticket | Context and deploy state of a tracker ticket (Jira, Linear or GitHub issue) | debug, handle, plan, verify, christopher, melfi | 1 references |
+| [`today`](skills/today/SKILL.md) | skill | Day | Morning digest for the user | handle |  |
+| [`verify`](skills/verify/SKILL.md) | skill | Verify | Verify a shipped ticket on its environments | debug, handle, ticket, harris |  |
+| [`artie`](agents/artie.md) | agent | Ticket refiner | Decides whether a parked, under-specified or oversized ticket can be made ready from the code, decision records, epic and siblings, and returns the rewrite as patch operations or a split into pieces that each fit the definition of ready | autopilot, refine |  |
+| [`christopher`](agents/christopher.md) | agent | Implementer | Implements one ticket in the worktree it is given and commits it for the loop's local epic branch, or opens its PR in workspace mode, or finishes an epic branch into one PR | autopilot |  |
+| [`furio`](agents/furio.md) | agent | Security review | Read a diff for security defects it introduces, reopens or exposes | build, handle, review |  |
+| [`harris`](agents/harris.md) | agent | Evidence | Settle one hypothesis about a production or staging problem with the cheapest evidence | debug, handle, review, verify, paulie |  |
+| [`hesh`](agents/hesh.md) | agent | Ticket sizer | Judges one ticket against the definition of ready and returns a small JSON verdict (ready, too big, gaps, surfaces, model tier) | autopilot |  |
+| [`melfi`](agents/melfi.md) | agent | Spec review | Check a diff against what was asked | build, handle, review |  |
+| [`paulie`](agents/paulie.md) | agent | Skeptic | Adversarially verify one claim before it reaches the user or a teammate's PR | build, debug, handle, plan, review, furio |  |
+| [`silvio`](agents/silvio.md) | agent | Standards review | Check a diff or a docs/plans/&lt;ticket>.md plan against the house rules, the project's accepted decision records and its documented standards (AGENTS.md, CLAUDE.md, CLAUDE.local.md, path-scoped .claude/rules, reviewer lessons, a review checklist) plus a fixed code-smell baseline | build, handle, plan, review |  |
 <!-- index:end -->
 
 ## Where a file goes

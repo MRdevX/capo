@@ -1,7 +1,7 @@
 ---
 name: omerta
 description: >-
-  The house comment bar: code carries no comment unless it says something the code
+  Build: The house comment bar: code carries no comment unless it says something the code
   cannot. Use when writing or reviewing code, and when adding, stripping, or judging
   comments and doc blocks.
 ---

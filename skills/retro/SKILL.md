@@ -1,7 +1,7 @@
 ---
 name: retro
 description: >-
-  Monthly upkeep of capo's skills, agents and hooks - mine the user's Claude Code transcripts
+  Setup: Monthly upkeep of capo's skills, agents and hooks - mine the user's Claude Code transcripts
   for which skills ran, which never did, and where the user corrected the agent, then propose
   concrete edits to skills, rules or hooks and apply only the ones the user approves. Use when the
   user asks for a retro of the skills, what to improve in the workflow, which skills are unused,

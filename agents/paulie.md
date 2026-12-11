@@ -1,7 +1,7 @@
 ---
 name: paulie
 description: >-
-  Adversarially verify one claim before it reaches the user or a teammate's PR - a review finding, a
+  Skeptic: Adversarially verify one claim before it reaches the user or a teammate's PR - a review finding, a
   root cause, a log or error-tracker conclusion, or a plan assumption - by trying to refute it
   against code, the base branch, callers and evidence. Returns CONFIRMED, REFUTED or UNPROVEN with
   the deciding line. Use from /review, /debug and the /handle gates, one call per
