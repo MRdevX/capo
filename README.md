@@ -1,124 +1,109 @@
-# capo
+<p align="center"><img src=".claude-plugin/icon.png" width="96" alt="capo"></p>
 
-*Your crew for Claude Code. Gabagool not included.*
+<h1 align="center">capo</h1>
 
-Your house rules and a ticket-to-PR workflow for Claude Code, as 20 skills and 8 subagents.
-A capo runs the crew and answers to you: it does the legwork and waits for your word. Give it
-a ticket and it plans, builds test-first, reviews the change on four separate axes (standards,
-spec, security, contracts), writes the pull request and checks the deploy. It stops for your
-call at each gate, and nothing leaves your machine (a push, a PR, a ticket comment) until you
-have seen the exact text.
+<p align="center"><em>Your crew for Claude Code. Gabagool not included.</em></p>
 
-Works with Linear, Jira or GitHub issues. The same files are read by Claude Code, Codex and
-Cursor when vendored into a project.
+capo takes a ticket from first read to pull request in Claude Code: it plans, builds test-first,
+reviews the change on four axes, opens the PR and checks the deploy. It does the legwork, then
+**stops for your call at every gate**, and nothing leaves your machine until you have seen the
+exact text. 20 skills, 8 agents. Works with Linear, Jira or GitHub issues.
+
+## How it works
+
+```mermaid
+flowchart TB
+    subgraph one [1 · Plan]
+        direction LR
+        T([Ticket]) --> P[Read the code,<br>ask what is open] --> G1{{✋ you approve the plan}}
+    end
+    subgraph two [2 · Build and review]
+        direction LR
+        B[Build test-first] --> R[Review: standards, spec,<br>security, contracts] --> G2{{✋ you approve the green build}}
+    end
+    subgraph three [3 · Ship]
+        direction LR
+        PR[Write commit and PR] --> G3{{✋ you approve what leaves the machine}} --> V([Verify the deploy])
+    end
+    one --> two --> three
+
+    classDef gate fill:#7A2121,stroke:#7A2121,color:#F3EBDD
+    class G1,G2,G3 gate
+```
+
+Before you see any finding or root cause, `paulie` tries to refute it. Every phase ends with the
+result, the proof (a link or `path:line` beside each claim) and the call that is yours to make.
 
 ## Install
 
-In Claude Code (2.1.275 or later):
+In Claude Code 2.1.275 or later:
 
 ```text
 /plugin install capo --marketplace MRdevX/capo
 ```
 
-Or in two steps: `/plugin marketplace add MRdevX/capo`, then
-`/plugin install capo@capo`. Skills appear as `/capo:handle`, `/capo:review`
-and so on.
+Then, once per project, run `/capo:onboard`. It writes your gate command, tracker and PR
+conventions into `AGENTS.md` so every session knows them.
 
-**Needs:** `git`, [`gh`](https://cli.github.com) signed in, `jq`, `python3`, Node 20 or later.
-**Optional:** `semgrep` (security scan), `LINEAR_API_KEY` or the Linear MCP for Linear, Atlassian's
-`acli` for Jira, and an error tracker or logs CLI for production checks.
+**Needs:** `git`, [`gh`](https://cli.github.com) signed in, `jq`, `python3`, Node 20+.
+**Optional:** `semgrep`, Linear (`LINEAR_API_KEY` or its MCP), Atlassian `acli` for Jira, an error tracker CLI.
+Vendoring into a project or installing from a clone: see the [reference](docs/reference.md#other-ways-to-install).
 
-**Then, once per project:** run `/capo:onboard`. It writes a **Project facts**
-table into `AGENTS.md` (your gate command, tracker, PR conventions, where slices live) and
-copies the rules file so every session loads it. Skills work without it, inferring what they
-can, but they are sharper with it.
+## What you type
 
-## Use it
-
-These are all you type, grouped by the job. Each name is the plain word for it, so
-`/capo:review 412` reviews PR 412. The other skills and the crew are called by these.
-
-| Job | Say | It does | Crew it sends | It stops for you at |
-| --- | --- | --- | --- | --- |
-| Day | `/capo:today` | Your tickets, PRs waiting for you, CI, new errors, in one table | | nothing; read-only |
-| Ticket | `/capo:ticket ABC-123` | What a ticket says, its PRs, what is actually deployed; comments on it or files a new one | | nothing; read-only until it posts |
-| Ticket | `/capo:handle ABC-123` | Takes one ticket from start to PR through the steps below (small ticket: add `quick`) | all of them | the plan, the green build, anything leaving the machine |
-| Plan | `/capo:plan ABC-123` | Reads the code, asks you what is open, writes the plan | `silvio`, `paulie` | the plan |
-| Build | `/capo:build` | Builds the plan test-first until the gate is green | `silvio`, `melfi`, `furio`, `paulie` | the green build |
-| Review | `/capo:review <branch or PR>` | Reviews a change or a teammate's PR on four axes | `silvio`, `melfi`, `furio`, `paulie` | posting the review (a teammate's PR only) |
-| PR | `/capo:pr` | Commits, pushes, opens the draft PR, answers reviewers | | each command that leaves the machine |
-| CI | `/capo:ci <pr>` | Finds why CI is red (add `fix` to apply the fix) | | the diagnosis, unless asked to fix |
-| Debug | `/capo:debug <symptom>` | Finds why something is broken, evidence first | `harris`, `paulie` | the confirmed cause |
-| Verify | `/capo:verify ABC-123` | Proves a shipped ticket is live and works, with screenshots | `harris` | posting the report |
-| Queue | `/capo:autopilot [epic]` | Works a queue of tickets unattended | `christopher`, `artie`, `hesh` | the final PR |
-
-Every skill's description starts with its job (`Review: ...`), so the slash menu shows it too.
-Without the plugin (a vendored or global install) the same names work without the prefix:
-`/ticket ABC-123`. A built-in command with the same name (`/plan`) wins there; say it in plain
-words instead ("plan ABC-123").
-
-### The crew
-
-The agents the skills send out, each named for a character whose job it echoes. You never call
-them yourself. Wherever one is named in a result, its role is beside it: `paulie (skeptic)`.
-
-| Agent | Role | Its job | Why the name | Sent by |
-| --- | --- | --- | --- | --- |
-| `silvio` | Standards review | Checks a diff or plan against the house rules, decision records and repo standards | The consigliere, keeper of protocol | `handle`, `review`, `build`, `plan` |
-| `melfi` | Spec review | Checks the diff against what was asked: missing, partial, extra | "Is that what you really asked for?" | `review`, `handle`, `build` |
-| `furio` | Security review | Security read of the diff | The bodyguard | `review`, `build`, `handle` |
-| `paulie` | Skeptic | Tries to refute every claim before you see it | Trusts nobody | `review`, `debug`, `handle`, `plan`, `build` |
-| `harris` | Evidence | Finds the cheapest evidence for one hypothesis | The agent who builds the case | `debug`, `verify`, `handle`, `review` |
-| `christopher` | Implementer | Implements one ticket in the queue | Does the jobs | `autopilot` |
-| `artie` | Ticket refiner | Rewrites or splits a ticket until it is ready | The chef, refines until it is right | `autopilot`, `refine` |
-| `hesh` | Ticket sizer | Quick check: is the ticket ready, too big | Sizes up a deal fast | `autopilot` |
-
-### Coming from earlier names
-
-Seven skills were renamed in 2.0 ([HR-0018](docs/decisions/0018-plain-skill-names-and-job-labels.md)).
-The rest dropped only the `mr-` prefix: `handle` was `mr-work`, `autopilot` was `mr-ticket-loop`,
-`refine` was `mr-ticket-refine`, `omerta` was `mr-comments`, `decide` was `mr-decision`, `onboard`
-was `mr-onboard-project`.
-
-| Now | In 1.0 | Before that |
+| Say | It does | Stops for you at |
 | --- | --- | --- |
-| `today` | `roundup` | `mr-triage` |
-| `ticket` | `fetch` | `mr-ticket` |
-| `plan` | `scout` | `mr-plan` |
-| `debug` | `probe` | `mr-investigate` |
-| `review` | `vet` | `mr-review` |
-| `pr` | `deliver` | `mr-pr` |
-| `ci` | `rescue` | `mr-fix-ci` |
+| `/capo:today` | Your tickets, PRs waiting for you, CI and new errors, in one table | nothing; read-only |
+| `/capo:ticket ABC-123` | What a ticket says, its PRs, what is actually deployed | before it posts anything |
+| `/capo:handle ABC-123` | The whole flow above, from ticket to PR (add `quick` for a small one) | the plan, the green build, anything leaving the machine |
+| `/capo:plan ABC-123` | Reads the code, asks you what is open, writes the plan | the plan |
+| `/capo:build` | Builds the plan test-first until the gate is green | the green build |
+| `/capo:review <branch or PR>` | Reviews a change or a teammate's PR on four axes | posting the review |
+| `/capo:pr` | Commits, pushes, opens the draft PR, answers reviewers | each command that leaves the machine |
+| `/capo:ci <pr>` | Finds why CI is red (add `fix` to fix it) | the diagnosis |
+| `/capo:debug <symptom>` | Finds why something is broken, evidence first | the confirmed cause |
+| `/capo:verify ABC-123` | Proves a shipped ticket is live and works, with screenshots | posting the report |
+| `/capo:autopilot [epic]` | Works a queue of tickets unattended | the final PR |
 
-Agents: `mr-standards` → `silvio`, `mr-sec` → `furio`, `mr-spec` → `melfi`, `mr-skeptic` →
-`paulie`, `mr-evidence` → `harris`, `mr-ticket-implementer` → `christopher`, `mr-ticket-refiner` →
-`artie`, `mr-ticket-triage` → `hesh`. The next `sync` or `install` removes the old copies.
+The other skills are called by these. Every skill's description starts with its job, so the
+slash menu groups them too.
 
-## What you see and what you control
+## Meet the crew
 
-- **Every phase ends with three parts:** Result, Proof (a link or `path:line` next to each claim), Your call. About 10 lines.
-- **Every subagent run is one table row:** who ran, what it was asked, its verdict, the deciding line.
-- **Nothing leaves the machine unasked.** The agent shows the exact commit message, PR body or comment, then the opt-in [`outbound-gate`](user/hooks/outbound-gate.sh) hook asks once for that command.
-- **State lives in a file, not the chat:** `docs/plans/<ticket>.md` in the project. A fresh session picks up from it.
+The skills send these agents out; you never call them yourself. Each is named for a character
+whose job it echoes, and shows up in results with its role beside it: `paulie (skeptic)`.
 
-## Where a rule lives
+<table>
+<tr>
+<td align="center" valign="top" width="25%"><img src="docs/assets/crew/silvio.svg" width="80" alt="silvio" title="The consigliere, keeper of protocol"><br><b><code>silvio</code></b><br>Standards review<br><sub>Checks a diff or plan against the house rules and decision records</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/assets/crew/melfi.svg" width="80" alt="melfi" title="Is that what you really asked for?"><br><b><code>melfi</code></b><br>Spec review<br><sub>Checks the diff against what was asked: missing, partial, extra</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/assets/crew/furio.svg" width="80" alt="furio" title="The bodyguard"><br><b><code>furio</code></b><br>Security review<br><sub>Reads the diff for what an attacker could use</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/assets/crew/paulie.svg" width="80" alt="paulie" title="Trusts nobody"><br><b><code>paulie</code></b><br>Skeptic<br><sub>Tries to refute every claim before you see it</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top"><img src="docs/assets/crew/harris.svg" width="80" alt="harris" title="The agent who builds the case"><br><b><code>harris</code></b><br>Evidence<br><sub>Settles one hypothesis with the cheapest evidence: errors, logs, history</sub></td>
+<td align="center" valign="top"><img src="docs/assets/crew/christopher.svg" width="80" alt="christopher" title="Does the jobs"><br><b><code>christopher</code></b><br>Implementer<br><sub>Implements one ticket from the queue</sub></td>
+<td align="center" valign="top"><img src="docs/assets/crew/artie.svg" width="80" alt="artie" title="The chef, refines until it is right"><br><b><code>artie</code></b><br>Ticket refiner<br><sub>Rewrites or splits a ticket until it is ready</sub></td>
+<td align="center" valign="top"><img src="docs/assets/crew/hesh.svg" width="80" alt="hesh" title="Sizes up a deal fast"><br><b><code>hesh</code></b><br>Ticket sizer<br><sub>Quick check: is the ticket ready, or too big</sub></td>
+</tr>
+</table>
 
-| Looking for | File |
-| --- | --- |
-| What the agent prints in chat and when it stops | [`shared/references/output.md`](shared/references/output.md) |
-| How a tracker comment, PR body or review is written | [`shared/references/writing.md`](shared/references/writing.md) |
-| How a decision is put to you | [`shared/references/decisions.md`](shared/references/decisions.md) |
-| What needs approval before it leaves the machine | [`user/hooks/outbound-gate.jq`](user/hooks/outbound-gate.jq) |
-| What is blocked outright in a project (force push, deploys, `rm -rf` outside it) | [`project/hooks/guard-bash.sh`](project/hooks/guard-bash.sh) |
-| Phases and gates of the ticket flow | [`skills/handle/SKILL.md`](skills/handle/SKILL.md) |
-| Coding rules, and the Project facts each project fills in (§9) | [`house-rules.md`](house-rules.md) |
-| Why a rule is what it is | [`docs/decisions/`](docs/decisions/README.md) |
+## What stays under your control
 
-Search everything: `rg <words> skills agents shared project user house-rules.md`.
+- **Nothing leaves the machine unasked.** You see the exact commit message, PR body or comment first; the opt-in [`outbound-gate`](user/hooks/outbound-gate.sh) hook then asks once for that command.
+- **Every phase ends the same way:** Result, Proof, Your call. About 10 lines.
+- **Every agent run is one table row:** who ran, what it was asked, its verdict, the deciding line.
+- **State lives in a file, not the chat:** `docs/plans/<ticket>.md` in your project, so a fresh session picks up where the last one stopped.
+- **The plugin turns on no hooks.** Each one is opt-in; see [the hooks](docs/reference.md#opt-in-hooks).
 
-## Every skill and agent
+## More
 
-Generated from the files by `node tools/cli/index.mjs --write`; `npm test` fails when it is stale.
+- [Reference](docs/reference.md): where each rule lives, other installs, hooks, names from before 2.0
+- [Decision records](docs/decisions/README.md): why things are the way they are
+- [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+
+<details>
+<summary><b>Every skill and agent</b> (generated by <code>node tools/cli/index.mjs --write</code>)</summary>
 
 <!-- index:start -->
 | Name | Kind | Job | What it does | Mentioned by | Bundled |
@@ -153,47 +138,7 @@ Generated from the files by `node tools/cli/index.mjs --write`; `npm test` fails
 | [`silvio`](agents/silvio.md) | agent | Standards review | Check a diff or a docs/plans/&lt;ticket>.md plan against the house rules, the project's accepted decision records and its documented standards (AGENTS.md, CLAUDE.md, CLAUDE.local.md, path-scoped .claude/rules, reviewer lessons, a review checklist) plus a fixed code-smell baseline | build, handle, plan, review |  |
 <!-- index:end -->
 
-## Where a file goes
-
-| Folder | Holds | Lands in |
-| --- | --- | --- |
-| `skills/`, `agents/` | Capo's skills and subagents | `~/.claude/` with `install`, or the project's `.agents/skills/` and `.claude/agents/` with `sync` |
-| `shared/` | References and scripts that two or more skills or agents use | `~/.claude/shared/`, or the project's `.agents/shared/` |
-| `project/` | Hooks, the ticket loop, the ticket format and the cloud session script that `sync` copies; `templates/` that onboarding copies by hand | the project's `.agents/` |
-| `user/` | The outbound gate and the cloud environment setup | this machine, set up by hand |
-| `tools/` | The installer, the README index and their tests | nowhere; `bin/house-rules.mjs` is the entry point |
-| `docs/` | Decision records | nowhere |
-
-The paths are declared once, in [`tools/cli/install-map.mjs`](tools/cli/install-map.mjs) ([HR-0015](docs/decisions/0015-layout-by-destination.md)).
-
-## Other ways to install
-
-Use one per project: a project with a vendored copy and the plugin enabled loads every skill twice.
-
-| Where | Command | What it does |
-| --- | --- | --- |
-| A project, committed | the `onboard` skill, or `node bin/house-rules.mjs sync --project=<project>` from a clone | Copies rules, skills, agents and hooks into the project, so CI, cloud sessions, colleagues, Codex and Cursor need nothing extra. A lock file keeps the copy honest. [The skill](skills/onboard/SKILL.md) lists every step |
-| This machine, from a clone | `node bin/house-rules.mjs install --global` (`--dry-run` to preview) | Links every skill and agent into `~/.claude`; facts for repos you cannot commit to go in an untracked `CLAUDE.local.md` ([HR-0011](docs/decisions/0011-global-install-and-local-facts.md)) |
-| All vendored projects | `node bin/house-rules.mjs status --root=<dir>` | Shows which are behind, have edited copies, or miss facts or hooks |
-| Cloud sessions | [`user/cloud/README.md`](user/cloud/README.md) | An example environment and the per-project session hook |
-
-## Opt-in hooks
-
-The plugin turns on no hooks ([HR-0016](docs/decisions/0016-public-plugin-distribution.md)). `sync`
-wires the project ones; to use any of them with the plugin, add them to `.claude/settings.json`
-yourself.
-
-| Hook | Event | Does |
-| --- | --- | --- |
-| [`outbound-gate.sh`](user/hooks/outbound-gate.sh) | `PreToolUse`, matcher `Bash`, in `~/.claude/settings.json` | Asks before any command that leaves the machine (push, PR, comment, deploy). Branch globs in `~/.config/outbound-gate/auto-branches` push and open draft PRs without asking |
-| [`guard-bash.sh`](project/hooks/guard-bash.sh) | `PreToolUse`, matcher `Bash` | Blocks force pushes, pushes to the default branch, deploys and `rm -rf` outside the project |
-| [`format-on-edit.sh`](project/hooks/format-on-edit.sh) | `PostToolUse`, matcher `Edit\|Write\|MultiEdit` | Runs the project's formatter (Biome) on the edited file |
-| [`post-compact.sh`](project/hooks/post-compact.sh) | `SessionStart`, matcher `compact` | Puts the branch and ticket back into context after `/compact` |
-
-## Contributing
-
-See [`CONTRIBUTING.md`](CONTRIBUTING.md). Agents working here start from [`AGENTS.md`](AGENTS.md).
-Checks that skills fire when they should: `claude plugin eval .` runs the cases in [`evals/`](evals/).
+</details>
 
 ## License
 
