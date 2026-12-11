@@ -15,6 +15,7 @@ How files here are named, placed and shaped. `npm test` runs [`tools/lint/struct
 | Set up on a machine by hand | `user/` |
 | The CLI, the lint, their tests | `tools/` |
 | A test | beside the file it tests, named after it (`house-rules.test.mjs`). Fixtures in a `fixtures/` folder. `sync` copies neither |
+| An image the README or docs show | `docs/assets/` |
 | A new source or destination path | [`tools/cli/install-map.mjs`](../tools/cli/install-map.mjs), nowhere else |
 
 ## A skill
