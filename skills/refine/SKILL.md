@@ -1,7 +1,7 @@
 ---
 name: refine
 description: >-
-  Brings a ticket up to the definition of ready from what the code, decision records, epic and
+  Ticket: Brings a ticket up to the definition of ready from what the code, decision records, epic and
   siblings already settle, splits one past the size line into ready backlog sub-issues, and
   un-parks loop parks. Works with Linear or GitHub issues. Use when writing, refining, auditing
   or splitting a ticket or epic, or un-parking a blocked ticket.

@@ -1,7 +1,7 @@
 ---
 name: onboard
 description: >-
-  Sets up a new or existing repo for the house rules: AGENTS.md with Project facts, the
+  Setup: Sets up a new or existing repo for the house rules: AGENTS.md with Project facts, the
   CLAUDE.md link, vendored rules and capo skills, decision records, the cloud session hook, and
   a row in the machine's project index if there is one. Use when starting a new project,
   adopting the house rules in an existing repo, or when `house-rules status` reports missing
@@ -83,4 +83,4 @@ is a link into a dotfiles repo, commit it in the repo its `realpath` points to.
 - `node "$HR/bin/house-rules.mjs" status` lists the project with no drift.
 - The gate passes.
 - One commit per concern (`docs(agents): …`, `chore(agents): vendor house rules`), and a PR in
-  the `deliver` format.
+  the `pr` format.

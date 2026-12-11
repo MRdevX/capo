@@ -1,7 +1,7 @@
 ---
-name: rescue
+name: ci
 description: >-
-  Finds why CI failed on a PR or branch - the failing job or step, the error, and the file:line to
+  CI: Finds why CI failed on a PR or branch - the failing job or step, the error, and the file:line to
   fix - and, when asked, reproduces it locally, fixes it, pushes, and watches the rerun. Diagnosis
   changes nothing. Use when CI or a check is red, a PR build broke, told to fix the build, or in a
   /loop that watches a PR.

@@ -1,14 +1,14 @@
 ---
 name: build
 description: >-
-  Implement a planned ticket from docs/plans/<ticket>.md in a loop - test first at the plan's seams,
+  Build: Implement a planned ticket from docs/plans/<ticket>.md in a loop - test first at the plan's seams,
   then the project's gate and the consumer-impact check, fixing until everything is green - and stop
   before committing. Use when the user says build, implement, or code a planned ticket, or after
-  /scout hands off.
+  /plan hands off.
 argument-hint: "docs/plans/ABC-123.md"
 ---
 
-Done means: every acceptance criterion in the plan has its proof passing, every gate below is green on the final diff, the consumer-impact check is OK or its follow-ups are handled, and the diff contains nothing the plan did not ask for. Then stop and hand back; committing, pushing, and the PR happen in `/deliver`.
+Done means: every acceptance criterion in the plan has its proof passing, every gate below is green on the final diff, the consumer-impact check is OK or its follow-ups are handled, and the diff contains nothing the plan did not ask for. Then stop and hand back; committing, pushing, and the PR happen in `/pr`.
 
 ## Build
 
@@ -35,12 +35,12 @@ Before stopping, also:
 
 ## Independent check
 
-With the gates green, in one message: `silvio` and `melfi` on `git diff <default>...HEAD` (brief them with the ticket file and plan path), plus `furio` with the scan output when the diff touches a surface in `security.md`'s trigger table (it reads the repo's own security auditor as its checklist, so that one is not launched as well), plus the project's other auditor agents the diff calls for (logging, edge cases when tests changed), launched without a `model` so they run on the model their files pin. Send each finding to `paulie`. Triage before verifying, as `/vet` step 4 describes (one `paulie` call per file). Fix what is confirmed and in scope, re-run the gates, and carry the rest into the hand-back. This check is the `self` review: write `Reviewed at: <HEAD sha>` into the plan's Status so `/vet` and `/deliver` do not repeat it for the same commit. You wrote this code, so do not grade it yourself.
+With the gates green, in one message: `silvio` and `melfi` on `git diff <default>...HEAD` (brief them with the ticket file and plan path), plus `furio` with the scan output when the diff touches a surface in `security.md`'s trigger table (it reads the repo's own security auditor as its checklist, so that one is not launched as well), plus the project's other auditor agents the diff calls for (logging, edge cases when tests changed), launched without a `model` so they run on the model their files pin. Send each finding to `paulie`. Triage before verifying, as `/review` step 4 describes (one `paulie` call per file). Fix what is confirmed and in scope, re-run the gates, and carry the rest into the hand-back. This check is the `self` review: write `Reviewed at: <HEAD sha>` into the plan's Status so `/review` and `/pr` do not repeat it for the same commit. You wrote this code, so do not grade it yourself.
 
 ## Stay in scope
 
-Improvements noticed along the way (a smell next door, a missing test elsewhere, a suspicious config) go into the plan file under `## Noticed, not done` with one line each: where, what, why it matters, and the evidence (path:line, log query). They do not go into this diff. `/deliver` offers them as follow-up tickets.
+Improvements noticed along the way (a smell next door, a missing test elsewhere, a suspicious config) go into the plan file under `## Noticed, not done` with one line each: where, what, why it matters, and the evidence (path:line, log query). They do not go into this diff. `/pr` offers them as follow-up tickets.
 
 ## Report
 
-Update the plan's Status (`Phase: 5 Review`, `Gates green at: <HEAD sha>`), then end with the phase report in [`output.md`](../../shared/references/output.md). **Result**: criteria met and gates green, in one line each, plus the consumer-impact verdict. **Proof**: one line per criterion with its passing proof, then the findings table from the Independent check with what was done with each. **Your call**: anything not fixed, the noticed-not-done list, and a suggested commit message in the project's convention (with the **Issue reference** fact) for `/deliver`. `/vet <default>` is only needed again if the diff changed after this check.
+Update the plan's Status (`Phase: 5 Review`, `Gates green at: <HEAD sha>`), then end with the phase report in [`output.md`](../../shared/references/output.md). **Result**: criteria met and gates green, in one line each, plus the consumer-impact verdict. **Proof**: one line per criterion with its passing proof, then the findings table from the Independent check with what was done with each. **Your call**: anything not fixed, the noticed-not-done list, and a suggested commit message in the project's convention (with the **Issue reference** fact) for `/pr`. `/review <default>` is only needed again if the diff changed after this check.

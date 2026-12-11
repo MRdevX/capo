@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { agentProblems, linkProblems, repoProblems, scriptProblems, skillProblems, wordingProblems } from './structure.mjs';
+import { agentProblems, labelProblems, linkProblems, repoProblems, scriptProblems, skillProblems, wordingProblems } from './structure.mjs';
 
 function skill(text, extra = []) {
   const dir = join(mkdtempSync(join(tmpdir(), 'lint-skill-')), 'demo');
@@ -29,6 +29,11 @@ test('a skill is flagged for key order, description style, an H1, a stray file a
   for (const expected of ['notes.md', 'frontmatter order', 'folded', 'double-quoted', 'H1', 'should be `## Report`', 'not consecutive']) {
     assert.match(problems, new RegExp(expected));
   }
+});
+
+test('a description starts with a job label from the list', () => {
+  assert.deepEqual(labelProblems('---\nname: demo\ndescription: >-\n  Review: Does a thing.\n---\n', ['Review']), []);
+  assert.match(labelProblems(good, ['Review']).join(), /does not start with a job label \(Review\)/);
 });
 
 test('a heading inside a fenced template is not the skill title', () => {

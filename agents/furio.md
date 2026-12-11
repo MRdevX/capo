@@ -1,10 +1,10 @@
 ---
 name: furio
 description: >-
-  Read a diff for security defects it introduces, reopens or exposes - missing authorization,
+  Security review: Read a diff for security defects it introduces, reopens or exposes - missing authorization,
   injection, data about people in logs or payloads, weakened controls, risky defaults, supply-chain
   and deploy changes - and return only findings that name the attacker, the input, the path, the
-  missing control and the asset. Read-only, findings only. Use for the Security axis of /vet
+  missing control and the asset. Read-only, findings only. Use for the Security axis of /review
   and the /build Independent check, when the diff touches a security surface.
 tools: Read, Grep, Glob, Bash
 disallowedTools: Edit, Write, NotebookEdit, Agent

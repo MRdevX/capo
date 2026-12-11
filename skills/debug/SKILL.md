@@ -1,7 +1,7 @@
 ---
-name: probe
+name: debug
 description: >-
-  Evidence loop for a production or staging problem - a bug, an error-tracker alert, a failing
+  Debug: Evidence loop for a production or staging problem - a bug, an error-tracker alert, a failing
   flow. Pulls the ticket and what is deployed, then iterates hypothesis → cheapest
   evidence (error tracker, logs, code) → confirmed or refuted until a cause is pinned to code or
   config. Use when the user asks to investigate, debug, find out why, check an alert or error, or
@@ -15,7 +15,7 @@ Where to look comes from the Project facts: **Error tracker**, **Logs**, **Envir
 
 ## Ground first
 
-When there is a ticket, run `/fetch` steps 1 to 3: what was asked, what was written, what is live. Step 3 decides which environment can show the problem at all; investigating an environment that does not run the code wastes the run. Without a ticket, establish the same three things from the symptom: which service, which environment, which release.
+When there is a ticket, run `/ticket` steps 1 to 3: what was asked, what was written, what is live. Step 3 decides which environment can show the problem at all; investigating an environment that does not run the code wastes the run. Without a ticket, establish the same three things from the symptom: which service, which environment, which release.
 
 ## The loop
 
@@ -40,4 +40,4 @@ A missing signal is ambiguous (no instrumentation, wrong error-tracker project o
 
 ## Report
 
-Use the phase report in [`output.md`](../../shared/references/output.md). **Result** is the cause (or "not found, here is what is ruled out"); **Proof** is the ledger rows that decided it, each with its link (error-tracker issue URL, logs query URL, PR or commit URL), after the one-row-per-agent table. **Your call** is the proposed next step: a fix plan for `/scout`, a ticket comment for `/fetch` step 5 (the "Investigation result" template in [`writing.md`](../../shared/references/writing.md), evidence in an expand), or the access request. Auth headers and tokens from logs never appear in the report.
+Use the phase report in [`output.md`](../../shared/references/output.md). **Result** is the cause (or "not found, here is what is ruled out"); **Proof** is the ledger rows that decided it, each with its link (error-tracker issue URL, logs query URL, PR or commit URL), after the one-row-per-agent table. **Your call** is the proposed next step: a fix plan for `/plan`, a ticket comment for `/ticket` step 5 (the "Investigation result" template in [`writing.md`](../../shared/references/writing.md), evidence in an expand), or the access request. Auth headers and tokens from logs never appear in the report.

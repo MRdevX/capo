@@ -1,7 +1,7 @@
 ---
-name: vet
+name: review
 description: >-
-  Reviews the changes since a fixed point (commit, branch, tag, or merge-base) on Standards, Spec,
+  Review: Reviews the changes since a fixed point (commit, branch, tag, or merge-base) on Standards, Spec,
   Security and Contracts, verifies every finding, and for a teammate's PR builds a plain-words review doc
   and posts the review with its verdict. Also reviews related PRs together (a stack, a ticket
   split into parts, a backend + UI pair). Use when reviewing a PR or a list of PR links, a
@@ -22,7 +22,7 @@ The passes run in parallel, so they don't pollute each other's context, then thi
 
 ## Modes
 
-- **`self`** (your own branch or commit; the default when no PR number is given, and what `/handle`, `/build` and `/deliver` use): steps 1 to 5. No review doc, nothing posted. Fix the confirmed findings that are in scope, re-run the gate, and write `Reviewed at: <HEAD sha>` into the plan's Status. A review already recorded for the current HEAD is not run again: say so and stop.
+- **`self`** (your own branch or commit; the default when no PR number is given, and what `/handle`, `/build` and `/pr` use): steps 1 to 5. No review doc, nothing posted. Fix the confirmed findings that are in scope, re-run the gate, and write `Reviewed at: <HEAD sha>` into the plan's Status. A review already recorded for the current HEAD is not run again: say so and stop.
 - **`pr`** (a teammate's PR number or URL): all steps, including the doc, the draft and posting.
 - **`group`** (two or more PRs): group them by stack and ticket, build the big picture first, then run the steps per PR with this session as coordinator: [`references/groups.md`](references/groups.md).
 - **`calibrate <since>`**: no review. Score how past comments landed: [`references/calibration.md`](references/calibration.md).
@@ -77,7 +77,7 @@ House checks (from the house rules; `silvio` applies them alongside the repo's o
 | Security | An entry point without authorization; request input reaching a query, shell, path or URL unchecked; data about a person, a token or a signed URL in logs, errors or payloads; a control removed or defaulting to off (`security.md`) |
 | Tests | New behaviour has no test, or tests assert implementation details |
 | Hygiene | Cleanup mixed into a behaviour commit; a commit message that is not a single conventional line, has a body or trailers, or carries agent attribution |
-| PR body | Not the `deliver` format or the project's PR template; endpoints, breaking changes, or the project's issue references missing |
+| PR body | Not the `pr` format or the project's PR template; endpoints, breaking changes, or the project's issue references missing |
 
 **Paired PRs** (backend + UI on one ticket): review them together, and test the contract between them for real, not by reading types. Run the consumer's own HTTP client (for example `node -e` with its axios `getUri`) against the producer's parser: axios 1.x sends an array as `queue[]=x`, Express 5's default parser keeps the literal `queue[]` key, and a `whitelist: true` validation pipe drops it silently. Note when tests on both sides miss it (supertest sends `queue=x`, the UI spec mocks the call). Check the other PR out with `git worktree add` in the scratchpad, never by switching the user's checkout, and remove the worktree and branch afterwards. More than two PRs, or a stack: [`references/groups.md`](references/groups.md).
 

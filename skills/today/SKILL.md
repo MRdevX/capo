@@ -1,10 +1,10 @@
 ---
-name: roundup
+name: today
 description: >-
-  Morning digest for the user - their open tickets in the current sprint or cycle and their status,
+  Day: Morning digest for the user - their open tickets in the current sprint or cycle and their status,
   PRs waiting for their review, CI and review state of their own open PRs, and new or regressed
   error-tracker issues since yesterday, as one table with a suggested order. Read-only. Use when the
-  user asks what to work on, for a triage, a morning or daily overview, or what needs attention.
+  user asks what to work on today, for a morning or daily overview, or what needs attention.
   Turning production errors into tracker issues is /errors.
 model: sonnet
 effort: medium

@@ -9,6 +9,8 @@ import { projectFacts, source, sourcePaths } from '../cli/install-map.mjs';
 
 const SKILL_KEYS = ['name', 'description', 'argument-hint', 'model', 'effort', 'context', 'disable-model-invocation'];
 const AGENT_KEYS = ['name', 'description', 'tools', 'disallowedTools', 'model', 'effort', 'maxTurns', 'skills', 'color'];
+const SKILL_JOBS = ['Day', 'Ticket', 'Plan', 'Build', 'Review', 'PR', 'CI', 'Debug', 'Verify', 'Queue', 'Setup'];
+const AGENT_ROLES = ['Standards review', 'Spec review', 'Security review', 'Skeptic', 'Evidence', 'Implementer', 'Ticket refiner', 'Ticket sizer'];
 const SKILL_ENTRIES = ['SKILL.md', 'references', 'scripts', 'assets'];
 const SKILL_MAX_LINES = 250;
 const CODE_MAX_LINES = 400;
@@ -41,6 +43,11 @@ export function frontmatterProblems(text, allowed, name) {
     value('description') === '>-' ? null : 'description is not a folded `>-` block',
     !keys.includes('argument-hint') || /^".*"$/.test(value('argument-hint')) ? null : 'argument-hint is not double-quoted',
   ].filter(Boolean);
+}
+
+export function labelProblems(text, labels) {
+  const first = /^description: >-\n\s+(.*)$/m.exec(text)?.[1] ?? '';
+  return labels.some((label) => first.startsWith(`${label}: `)) ? [] : [`description does not start with a job label (${labels.join(', ')})`];
 }
 
 export function headingProblems(text, banned) {
@@ -133,8 +140,8 @@ export function repoProblems(root = source) {
     return rows.join() === projectFacts.join() ? [] : [`Project facts are ${rows.join(', ')}; install-map.mjs lists ${projectFacts.join(', ')}`];
   };
   return [
-    ...readdirSync(sourcePaths.skills).flatMap((name) => report(`skills/${name}`, skillProblems(join(sourcePaths.skills, name)))),
-    ...readdirSync(sourcePaths.agents).flatMap((name) => report(`agents/${name}`, agentProblems(join(sourcePaths.agents, name)))),
+    ...readdirSync(sourcePaths.skills).flatMap((name) => report(`skills/${name}`, [...skillProblems(join(sourcePaths.skills, name)), ...labelProblems(read(`skills/${name}/SKILL.md`), SKILL_JOBS)])),
+    ...readdirSync(sourcePaths.agents).flatMap((name) => report(`agents/${name}`, [...agentProblems(join(sourcePaths.agents, name)), ...labelProblems(read(`agents/${name}`), AGENT_ROLES)])),
     ...docs.flatMap((file) => report(file, linkProblems(at(file), read(file), root))),
     ...docs.filter((file) => READ_BY_AGENTS.test(file)).flatMap((file) => report(file, wordingProblems(read(file)))),
     ...tracked(root, '*.sh').flatMap((file) => report(file, scriptProblems(at(file), read(file), root))),

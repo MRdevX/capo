@@ -2,7 +2,7 @@
 
 Evidence in order of cost: error tracker (grouped, fast) → logs (exact, noisy) → code. Error-tracker
 instances, the CLI and their traps are in [`error-tracker.md`](error-tracker.md); what is deployed
-where is in the `fetch` skill's [`deploys.md`](../../skills/fetch/references/deploys.md). This file covers logs and access.
+where is in the `ticket` skill's [`deploys.md`](../../skills/ticket/references/deploys.md). This file covers logs and access.
 
 The project's provider, scopes and services come from the **Logs** and **Environments** Project
 facts. The worked recipes below are for Google Cloud Logging on GKE; for another provider, keep the

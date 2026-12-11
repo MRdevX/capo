@@ -1,7 +1,7 @@
 ---
 name: retro
 description: >-
-  Monthly upkeep of capo's skills, agents and hooks - mine the user's Claude Code transcripts
+  Setup: Monthly upkeep of capo's skills, agents and hooks - mine the user's Claude Code transcripts
   for which skills ran, which never did, and where the user corrected the agent, then propose
   concrete edits to skills, rules or hooks and apply only the ones the user approves. Use when the
   user asks for a retro of the skills, what to improve in the workflow, which skills are unused,
@@ -34,7 +34,7 @@ Group what is left by skill and by kind:
 | Same correction twice or more | "shorter", "don't post that", "wrong base branch" | One line in that skill, with the reason |
 | A rule the agent broke although it is written down | a gate skipped, a push without a go | It is an invariant: move it into a hook (the house Bash guard, or a local outbound gate) with a test case |
 | A skill that never ran | 0 runs in the period | Sharpen its description, fold it into another skill, or delete it |
-| A generic skill ran where a capo skill exists | `code-review` instead of `vet` | Description wording, or a trigger case in the evals |
+| A generic skill ran where a capo skill exists | `code-review` instead of `review` | Description wording, or a trigger case in the evals |
 | A step the user always skips or redoes by hand | builds the doc themselves | Remove the step or make it optional |
 
 Count is the evidence: quote the messages (date and skill) behind each pattern. One-off remarks are not a pattern.
@@ -49,7 +49,7 @@ After a model upgrade, add one proposal of a different kind: one piece of the ha
 
 Only what the user approved. Then run the tests of every repo that changed (`npm test` here, and the overlay's own tests).
 
-A change to `vet`, [`writing.md`](../../shared/references/writing.md), [`reviewer-lessons.md`](../../shared/references/reviewer-lessons.md) or a review agent also gets one golden replay, with its row added to the set's scores. Show the diff summary, then commit (`feat(skills): retro <month>`), and open a draft PR for shared edits.
+A change to `review`, [`writing.md`](../../shared/references/writing.md), [`reviewer-lessons.md`](../../shared/references/reviewer-lessons.md) or a review agent also gets one golden replay, with its row added to the set's scores. Show the diff summary, then commit (`feat(skills): retro <month>`), and open a draft PR for shared edits.
 
 ## Report
 

@@ -13,7 +13,9 @@ function purpose(text) {
   let end = at + 1;
   while (end < lines.length && /^\s/.test(lines[end])) end += 1;
   const full = lines.slice(at, end).join(' ').replace(/^description:\s*(>-)?/, '').replace(/\s+/g, ' ').trim();
-  return full.split(/ Use (?:when|from|for|before) |\. (?=[A-Z])| - |: /)[0].replace(/\.$/, '').replaceAll('|', '/').replaceAll('<', '&lt;');
+  const [, job = '', rest = full] = /^([A-Z][A-Za-z ]*): (.*)$/.exec(full) ?? [];
+  const summary = rest.split(/ Use (?:when|from|for|before) |\. (?=[A-Z])| - |: /)[0].replace(/\.$/, '').replaceAll('|', '/').replaceAll('<', '&lt;');
+  return { job, summary };
 }
 
 function count(dir, label) {
@@ -33,9 +35,10 @@ export function render() {
     const mention = new RegExp(`(?<=[\`/])${entry.name}(?![\\w-])`);
     const usedBy = entries.filter((other) => other !== entry && mention.test(other.text)).map((other) => other.name);
     const bundled = entry.dir ? [...count(join(entry.dir, 'references'), 'references'), ...count(join(entry.dir, 'scripts'), 'scripts')] : [];
-    return `| [\`${entry.name}\`](${entry.path}) | ${entry.kind} | ${purpose(entry.text)} | ${usedBy.join(', ')} | ${bundled.join(', ')} |`;
+    const { job, summary } = purpose(entry.text);
+    return `| [\`${entry.name}\`](${entry.path}) | ${entry.kind} | ${job} | ${summary} | ${usedBy.join(', ')} | ${bundled.join(', ')} |`;
   });
-  return [START, '| Name | Kind | What it does | Mentioned by | Bundled |', '| --- | --- | --- | --- | --- |', ...rows, END].join('\n');
+  return [START, '| Name | Kind | Job | What it does | Mentioned by | Bundled |', '| --- | --- | --- | --- | --- | --- |', ...rows, END].join('\n');
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

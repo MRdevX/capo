@@ -6,7 +6,7 @@ How files here are named, placed and shaped. `npm test` runs [`tools/lint/struct
 
 | The file is | It goes in |
 | --- | --- |
-| A skill | `skills/<name>/SKILL.md`, named with a word that says its job ([HR-0017](decisions/0017-crew-names.md)) |
+| A skill | `skills/<name>/SKILL.md`, named with the plain word for its job ([HR-0018](decisions/0018-plain-skill-names-and-job-labels.md)) |
 | A subagent | `agents/<name>.md`, named for a crew character whose role echoes its job ([HR-0017](decisions/0017-crew-names.md)) |
 | A reference or script one skill uses | that skill's `references/` or `scripts/`; output templates in `assets/`. Nothing else at the skill root (**checked**) |
 | A reference or script two or more skills or agents use | `shared/references/` or `shared/scripts/`, named by subject (`review-posting.md`). A link from one skill into another is an error (**checked**) |
@@ -23,7 +23,7 @@ How files here are named, placed and shaped. `npm test` runs [`tools/lint/struct
 ---
 name: example
 description: >-
-  What it does, in one sentence. Use when <the trigger>.
+  Review: What it does, in one sentence. Use when <the trigger>.
 argument-hint: "<ticket>"
 ---
 
@@ -40,7 +40,8 @@ One paragraph: what the skill is for and what it never does.
 | --- | --- |
 | Frontmatter keys in this order: `name`, `description`, `argument-hint`, `model`, `effort`, `context`, `disable-model-invocation`. No others | yes |
 | `name` is the folder name | yes |
-| `description` is a folded `>-` block: what it does, then `Use when ...` | the block style |
+| `description` is a folded `>-` block: a job label, what it does, then `Use when ...` | the block style |
+| The job label is one of Day, Ticket, Plan, Build, Review, PR, CI, Debug, Verify, Queue, Setup, followed by `: ` ([HR-0018](decisions/0018-plain-skill-names-and-job-labels.md)) | yes, in this repo |
 | `argument-hint` is double-quoted | yes |
 | No H1. The frontmatter name is the title | yes |
 | Steps that run in order are `## 1. ...`, `## 2. ...`, consecutive | yes |
@@ -53,6 +54,7 @@ One paragraph: what the skill is for and what it never does.
 | --- | --- |
 | Frontmatter keys in this order: `name`, `description`, `tools`, `disallowedTools`, `model`, `effort`, `maxTurns`, `skills`, `color` | yes |
 | `name` is the file name | yes |
+| `description` starts with the agent's role and `: ` (`Security review: ...`). A new role is added to `AGENT_ROLES` in the lint | yes |
 | The section that says what it hands back is `## Return` | yes |
 
 ## Citing another file

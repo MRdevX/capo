@@ -31,7 +31,7 @@ Casual but professional, like explaining it to a colleague at their desk.
 
 - Direct and respectful: name the problem and the fix plainly, about the code, not the person.
   "This drops the error", not "you forgot to handle the error". One ask per comment.
-- In reviews, no praise at all (the `vet` skill's step 7). Elsewhere, praise only when it's specific ("the retry test covers the exact race"), never as padding.
+- In reviews, no praise at all (the `review` skill's step 7). Elsewhere, praise only when it's specific ("the retry test covers the exact race"), never as padding.
 
 **Never:** em dashes; filler openers or closers ("Great news!", "Hope this helps", "Let me know if
 you have questions"); stacked hedges ("it might possibly"); minimisers and blame ("just", "simply",
@@ -60,7 +60,7 @@ Keep a comment only if the reader would do something differently after reading i
 - restating the diff, the ticket, or what someone already said in the thread (agree in that thread
   instead)
 - a second comment for the same issue ("Same in `x.ts`" goes in the first one)
-- anything on the never-post list in `vet`, or that you'd struggle to defend if asked "so what?"
+- anything on the never-post list in `review`, or that you'd struggle to defend if asked "so what?"
 
 ## Leave out (noise)
 

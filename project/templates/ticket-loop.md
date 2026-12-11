@@ -18,7 +18,7 @@ its own PR: about 15 files and at most 3.
 
 ## Review and cleanup
 
-Review skill: `vet`. Cleanup skill: `cleanup`.
+Review skill: `review`. Cleanup skill: `cleanup`.
 
 ## Settings (`ticket-loop.json`)
 

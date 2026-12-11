@@ -1,7 +1,7 @@
 ---
 name: errors
 description: >-
-  Triages production errors: pulls unresolved Sentry issues and Cloudflare Workers errors for the
+  Debug: Triages production errors: pulls unresolved Sentry issues and Cloudflare Workers errors for the
   project, groups them by root cause, dedupes against open tracker issues, and files or updates
   issues for the new ones. Use when triaging production errors, asked what is broken in prod, or on a scheduled triage run.
 ---

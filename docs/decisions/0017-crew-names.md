@@ -5,7 +5,7 @@ issues: []
 status: accepted
 date: 2026-12-10
 supersedes: [HR-0008]
-superseded_by: []
+superseded_by: [HR-0018]  # the skill-name map only; agent names and the clarity-first rule stand
 related: [HR-0015, HR-0016]
 areas: [tooling]
 ---

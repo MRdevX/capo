@@ -1,7 +1,7 @@
 ---
 name: handle
 description: >-
-  Lead a ticket (ABC-123) end to end in this session - detect where it stands, run ticket →
+  Ticket: Lead a ticket (ABC-123) end to end in this session - detect where it stands, run ticket →
   investigate → plan → build → review → PR → verify through capo's skills, delegate recon,
   evidence and review to capo's agents, verify their claims, stop at gates for rules checks and the
   user's decisions, and end each phase with a short result, its proof and the user's next call. Use
@@ -32,18 +32,18 @@ Say the phase and why in one line, then start it. An explicit `[phase]` argument
 
 ## Quick lane
 
-`/handle ABC-123 quick`, or offered by you when the ticket has at most three acceptance criteria, touches one package and no contract surface (the files the **Consumers** fact lists). It runs `/fetch` steps 1 to 3, then a short plan written straight to the plan file (Status, criteria to proof, Changes with the pattern to copy) and shown once for a yes, then `/build` with its Independent check as the only review, then G3 and `/deliver`. No grilling rounds, no G1 agents, no separate phase 5. The security scan and, on a security surface, `furio` still run: they are part of `/build`, and the quick lane never skips them. When a fourth criterion, a second package or a contract surface turns up, say so and switch to the full lane.
+`/handle ABC-123 quick`, or offered by you when the ticket has at most three acceptance criteria, touches one package and no contract surface (the files the **Consumers** fact lists). It runs `/ticket` steps 1 to 3, then a short plan written straight to the plan file (Status, criteria to proof, Changes with the pattern to copy) and shown once for a yes, then `/build` with its Independent check as the only review, then G3 and `/pr`. No grilling rounds, no G1 agents, no separate phase 5. The security scan and, on a security surface, `furio` still run: they are part of `/build`, and the quick lane never skips them. When a fourth criterion, a second package or a contract surface turns up, say so and switch to the full lane.
 
 ## Phases
 
 | # | Phase | Run | Delegate to | Ends at |
 | --- | --- | --- | --- | --- |
-| 1 | Understand | `/fetch` steps 1-3 | | criteria listed, what is live per env |
-| 2 | Investigate (bugs, alerts) | `/probe` | `harris` x2-4 in parallel, `paulie` on the cause | cause at a line or config value |
-| 3 | Plan | `/scout` | an Explore agent per area, in parallel (brief in `/scout`) | **G1** |
+| 1 | Understand | `/ticket` steps 1-3 | | criteria listed, what is live per env |
+| 2 | Investigate (bugs, alerts) | `/debug` | `harris` x2-4 in parallel, `paulie` on the cause | cause at a line or config value |
+| 3 | Plan | `/plan` | an Explore agent per area, in parallel (brief in `/plan`) | **G1** |
 | 4 | Build | `/build` | | **G2** |
-| 5 | Review | `/vet <default branch>` in `self` mode; skipped when Status says `Reviewed at` the current HEAD | `silvio`, `melfi`, `furio`, the project's auditor agents, `paulie` per finding | findings fixed or accepted |
-| 6 | Ship | `/deliver` | | **G3** |
+| 5 | Review | `/review <default branch>` in `self` mode; skipped when Status says `Reviewed at` the current HEAD | `silvio`, `melfi`, `furio`, the project's auditor agents, `paulie` per finding | findings fixed or accepted |
+| 6 | Ship | `/pr` | | **G3** |
 | 7 | Verify | `/verify` | `harris` for release health | every row has a verdict |
 
 Project-specific steps (a project's own impact-check skill, its Contracts axis, its auditor agents) apply only where the project has them; skip them elsewhere and say so. Phases 1-3 share one context. The plan file and its Status block are the state, not the chat, so `/handle ABC-123` picks up in a fresh session at any gate.
@@ -54,7 +54,7 @@ Phase 4 starts in the ticket's worktree. If Status names none, create it with th
 
 A gate is a stop. Show the result, then wait.
 
-- **G1 (plan written)**: the check in `/scout` step 5, then show the plan summary and the decisions still open.
+- **G1 (plan written)**: the check in `/plan` step 5, then show the plan summary and the decisions still open.
 - **G2 (build green)**: every gate in `/build` green and its Independent check done, then show what is left.
 - **G3 (leaving the machine)**: run the self-check in [`writing.md`](../../shared/references/writing.md) on the draft, then show the exact commit message (the project's commit convention and **Issue reference** fact), PR body, tracker comment (as the Markdown that gets converted) or new ticket, and send it as "Leaving the machine" in [`output.md`](../../shared/references/output.md) says.
 
@@ -89,8 +89,8 @@ Every phase ends with Result / Proof / Your call, and every fan-out with one row
 ## Loops and side doors
 
 - After a deploy: `/loop 15m /verify ABC-123`; it stops once every criterion has a verdict.
-- Red CI on a PR: `/rescue <pr>` for the failing test and error (diagnosis first), fix the cause locally, re-run the gate, stop at a ready commit. To wait for CI, use the desktop app's PR monitor or `gh run watch <run-id>` in a terminal, then `/rescue` on the failure; a polling loop only burns runs.
-- Start of the day: `/roundup`.
+- Red CI on a PR: `/ci <pr>` for the failing test and error (diagnosis first), fix the cause locally, re-run the gate, stop at a ready commit. To wait for CI, use the desktop app's PR monitor or `gh run watch <run-id>` in a terminal, then `/ci` on the failure; a polling loop only burns runs.
+- Start of the day: `/today`.
 - No clear cause after investigating and a local repro is needed: a debugging skill with the investigation ledger.
 - Stuck on one decision: `/grill`.
 - Rebase conflict: a merge-conflict skill if one is installed.

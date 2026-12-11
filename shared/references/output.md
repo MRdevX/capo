@@ -18,11 +18,12 @@ Plain words, short sentences, no em dashes.
 
 ## After subagents ran
 
-One table, so the user sees who ran and what each concluded without reading their reports:
+One table, so the user sees who ran and what each concluded without reading their reports. Each agent is shown with its role, the label its description starts with, so nobody has to remember who `melfi` is:
 
 | Agent | Asked | Verdict | Deciding line |
 | --- | --- | --- | --- |
-| paulie | cause is the missing retry | CONFIRMED | `jobs/sync.ts:88` |
+| paulie (skeptic) | cause is the missing retry | CONFIRMED | `jobs/sync.ts:88` |
+| harris (evidence) | 5xx on `/sync` since the rollout | none found | the logs query link |
 
 Full reports only when the user asks for one.
 

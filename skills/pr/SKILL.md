@@ -1,7 +1,7 @@
 ---
-name: deliver
+name: pr
 description: >-
-  Writes the pull request title and body in the house format (overview, before/after change
+  PR: Writes the pull request title and body in the house format (overview, before/after change
   table, breaking changes, affected endpoints, how to test, plus the project's extra sections),
   commits and pushes the branch, opens the PR as a draft, and answers or addresses review
   comments on the user's own PR. Use when asked to commit, push, create, open, draft, or rewrite
@@ -22,7 +22,7 @@ git diff <base>...HEAD
 ```
 
 `<base>` is the default branch unless the work is stacked. If the plan's Status says `Reviewed at`
-the current HEAD, the review is done; otherwise run `/vet <base>` (`self` mode) first and
+the current HEAD, the review is done; otherwise run `/review <base>` (`self` mode) first and
 fold its findings in.
 
 Read the Project facts (`AGENTS.md`, or the untracked `CLAUDE.local.md` / parent `CLAUDE.md` where
