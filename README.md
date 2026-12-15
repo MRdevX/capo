@@ -108,13 +108,14 @@ whose job it echoes, and shows up in results with its role beside it: `paulie (s
 <!-- index:start -->
 | Name | Kind | Job | What it does | Mentioned by | Bundled |
 | --- | --- | --- | --- | --- | --- |
+| [`alerts`](skills/alerts/SKILL.md) | skill | Debug | Triages a repository's open security alerts |  |  |
 | [`autopilot`](skills/autopilot/SKILL.md) | skill | Queue | Drains an epic, a Linear project, or the agent-ready queue unattended | onboard, refine |  |
 | [`build`](skills/build/SKILL.md) | skill | Build | Implement a planned ticket from docs/plans/&lt;ticket>.md in a loop | handle, plan, review, furio |  |
-| [`ci`](skills/ci/SKILL.md) | skill | CI | Finds why CI failed on a PR or branch | handle |  |
+| [`ci`](skills/ci/SKILL.md) | skill | CI | Finds why CI failed on a PR or branch | alerts, handle |  |
 | [`cleanup`](skills/cleanup/SKILL.md) | skill | Build | Boy-scout refactoring to the house rules | autopilot, christopher |  |
 | [`debug`](skills/debug/SKILL.md) | skill | Debug | Evidence loop for a production or staging problem | handle, ticket, verify, harris, paulie |  |
 | [`decide`](skills/decide/SKILL.md) | skill | Plan | Reads and writes decision records (DR-NNNN) in docs/decisions |  |  |
-| [`errors`](skills/errors/SKILL.md) | skill | Debug | Triages production errors | today |  |
+| [`errors`](skills/errors/SKILL.md) | skill | Debug | Triages production errors | alerts, today |  |
 | [`facts-check`](skills/facts-check/SKILL.md) | skill | Setup | Finds drift between what the Project facts and local rules say and what the repo is | impact |  |
 | [`grill`](skills/grill/SKILL.md) | skill | Plan | Grill the user relentlessly about a plan, decision, or idea | handle, plan |  |
 | [`handle`](skills/handle/SKILL.md) | skill | Ticket | Lead a ticket (ABC-123) end to end in this session | build, review, ticket, harris, melfi, paulie, silvio |  |
@@ -122,7 +123,7 @@ whose job it echoes, and shows up in results with its role beside it: `paulie (s
 | [`omerta`](skills/omerta/SKILL.md) | skill | Build | The house comment bar | cleanup, review |  |
 | [`onboard`](skills/onboard/SKILL.md) | skill | Setup | Sets up a new or existing repo for the house rules | autopilot, facts-check |  |
 | [`plan`](skills/plan/SKILL.md) | skill | Plan | Plan a ticket (ABC-123) before any code is written | build, debug, handle, ticket |  |
-| [`pr`](skills/pr/SKILL.md) | skill | PR | Writes the pull request title and body in the house format (overview, before/after change table, breaking changes, affected endpoints, how to test, plus the project's extra sections), commits and pushes the branch, opens the PR as a draft, and answers or addresses review comments on the user's own PR | autopilot, build, handle, onboard, review, christopher | 1 references |
+| [`pr`](skills/pr/SKILL.md) | skill | PR | Writes the pull request title and body in the house format (overview, before/after change table, breaking changes, affected endpoints, how to test, plus the project's extra sections), commits and pushes the branch, opens the PR as a draft, and answers or addresses review comments on the user's own PR | alerts, autopilot, build, handle, onboard, review, christopher | 1 references |
 | [`refine`](skills/refine/SKILL.md) | skill | Ticket | Brings a ticket up to the definition of ready from what the code, decision records, epic and siblings already settle, splits one past the size line into ready backlog sub-issues, and un-parks loop parks | autopilot |  |
 | [`retro`](skills/retro/SKILL.md) | skill | Setup | Monthly upkeep of capo's skills, agents and hooks |  | 2 scripts |
 | [`review`](skills/review/SKILL.md) | skill | Review | Reviews the changes since a fixed point (commit, branch, tag, or merge-base) on Standards, Spec, Security and Contracts, verifies every finding, and for a teammate's PR builds a plain-words review doc and posts the review with its verdict | build, handle, impact, pr, retro, ticket, christopher, furio, melfi, paulie, silvio | 2 references, 1 scripts |
