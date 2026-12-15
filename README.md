@@ -115,10 +115,11 @@ whose job it echoes, and shows up in results with its role beside it: `paulie (s
 | [`debug`](skills/debug/SKILL.md) | skill | Debug | Evidence loop for a production or staging problem | handle, ticket, verify, harris, paulie |  |
 | [`decide`](skills/decide/SKILL.md) | skill | Plan | Reads and writes decision records (DR-NNNN) in docs/decisions |  |  |
 | [`errors`](skills/errors/SKILL.md) | skill | Debug | Triages production errors | today |  |
+| [`facts-check`](skills/facts-check/SKILL.md) | skill | Setup | Finds drift between what the Project facts and local rules say and what the repo is |  |  |
 | [`grill`](skills/grill/SKILL.md) | skill | Plan | Grill the user relentlessly about a plan, decision, or idea | handle, plan |  |
 | [`handle`](skills/handle/SKILL.md) | skill | Ticket | Lead a ticket (ABC-123) end to end in this session | build, review, ticket, harris, melfi, paulie, silvio |  |
 | [`omerta`](skills/omerta/SKILL.md) | skill | Build | The house comment bar | cleanup, review |  |
-| [`onboard`](skills/onboard/SKILL.md) | skill | Setup | Sets up a new or existing repo for the house rules | autopilot |  |
+| [`onboard`](skills/onboard/SKILL.md) | skill | Setup | Sets up a new or existing repo for the house rules | autopilot, facts-check |  |
 | [`plan`](skills/plan/SKILL.md) | skill | Plan | Plan a ticket (ABC-123) before any code is written | build, debug, handle, ticket |  |
 | [`pr`](skills/pr/SKILL.md) | skill | PR | Writes the pull request title and body in the house format (overview, before/after change table, breaking changes, affected endpoints, how to test, plus the project's extra sections), commits and pushes the branch, opens the PR as a draft, and answers or addresses review comments on the user's own PR | autopilot, build, handle, onboard, review, christopher | 1 references |
 | [`refine`](skills/refine/SKILL.md) | skill | Ticket | Brings a ticket up to the definition of ready from what the code, decision records, epic and siblings already settle, splits one past the size line into ready backlog sub-issues, and un-parks loop parks | autopilot |  |
