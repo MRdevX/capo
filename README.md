@@ -115,18 +115,19 @@ whose job it echoes, and shows up in results with its role beside it: `paulie (s
 | [`debug`](skills/debug/SKILL.md) | skill | Debug | Evidence loop for a production or staging problem | handle, ticket, verify, harris, paulie |  |
 | [`decide`](skills/decide/SKILL.md) | skill | Plan | Reads and writes decision records (DR-NNNN) in docs/decisions |  |  |
 | [`errors`](skills/errors/SKILL.md) | skill | Debug | Triages production errors | today |  |
-| [`facts-check`](skills/facts-check/SKILL.md) | skill | Setup | Finds drift between what the Project facts and local rules say and what the repo is |  |  |
+| [`facts-check`](skills/facts-check/SKILL.md) | skill | Setup | Finds drift between what the Project facts and local rules say and what the repo is | impact |  |
 | [`grill`](skills/grill/SKILL.md) | skill | Plan | Grill the user relentlessly about a plan, decision, or idea | handle, plan |  |
 | [`handle`](skills/handle/SKILL.md) | skill | Ticket | Lead a ticket (ABC-123) end to end in this session | build, review, ticket, harris, melfi, paulie, silvio |  |
+| [`impact`](skills/impact/SKILL.md) | skill | Review | Checks whether the current diff breaks a consumer of this repo | review | 1 scripts |
 | [`omerta`](skills/omerta/SKILL.md) | skill | Build | The house comment bar | cleanup, review |  |
 | [`onboard`](skills/onboard/SKILL.md) | skill | Setup | Sets up a new or existing repo for the house rules | autopilot, facts-check |  |
 | [`plan`](skills/plan/SKILL.md) | skill | Plan | Plan a ticket (ABC-123) before any code is written | build, debug, handle, ticket |  |
 | [`pr`](skills/pr/SKILL.md) | skill | PR | Writes the pull request title and body in the house format (overview, before/after change table, breaking changes, affected endpoints, how to test, plus the project's extra sections), commits and pushes the branch, opens the PR as a draft, and answers or addresses review comments on the user's own PR | autopilot, build, handle, onboard, review, christopher | 1 references |
 | [`refine`](skills/refine/SKILL.md) | skill | Ticket | Brings a ticket up to the definition of ready from what the code, decision records, epic and siblings already settle, splits one past the size line into ready backlog sub-issues, and un-parks loop parks | autopilot |  |
 | [`retro`](skills/retro/SKILL.md) | skill | Setup | Monthly upkeep of capo's skills, agents and hooks |  | 2 scripts |
-| [`review`](skills/review/SKILL.md) | skill | Review | Reviews the changes since a fixed point (commit, branch, tag, or merge-base) on Standards, Spec, Security and Contracts, verifies every finding, and for a teammate's PR builds a plain-words review doc and posts the review with its verdict | build, handle, pr, retro, ticket, christopher, furio, melfi, paulie, silvio | 2 references, 1 scripts |
+| [`review`](skills/review/SKILL.md) | skill | Review | Reviews the changes since a fixed point (commit, branch, tag, or merge-base) on Standards, Spec, Security and Contracts, verifies every finding, and for a teammate's PR builds a plain-words review doc and posts the review with its verdict | build, handle, impact, pr, retro, ticket, christopher, furio, melfi, paulie, silvio | 2 references, 1 scripts |
 | [`tdd`](skills/tdd/SKILL.md) | skill | Build | Test-driven development | build | 2 references |
-| [`ticket`](skills/ticket/SKILL.md) | skill | Ticket | Context and deploy state of a tracker ticket (Jira, Linear or GitHub issue) | debug, handle, plan, verify, christopher, melfi | 1 references |
+| [`ticket`](skills/ticket/SKILL.md) | skill | Ticket | Context and deploy state of a tracker ticket (Jira, Linear or GitHub issue) | debug, handle, impact, plan, verify, christopher, melfi | 1 references |
 | [`today`](skills/today/SKILL.md) | skill | Day | Morning digest for the user | handle |  |
 | [`verify`](skills/verify/SKILL.md) | skill | Verify | Verify a shipped ticket on its environments | debug, handle, ticket, harris |  |
 | [`artie`](agents/artie.md) | agent | Ticket refiner | Decides whether a parked, under-specified or oversized ticket can be made ready from the code, decision records, epic and siblings, and returns the rewrite as patch operations or a split into pieces that each fit the definition of ready | autopilot, refine |  |

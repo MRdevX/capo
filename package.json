@@ -18,7 +18,7 @@
   "scripts": {
     "test": "node --test \"{tools,project,user,skills,shared}/**/*.test.mjs\"",
     "lint:sh": "git ls-files '*.sh' | xargs grep -L '^#!/bin/zsh' | xargs shellcheck -S warning",
-    "selftest": "python3 shared/scripts/md2adf.py --selftest && python3 shared/scripts/draft-lint.py --selftest",
+    "selftest": "python3 shared/scripts/md2adf.py --selftest && python3 shared/scripts/draft-lint.py --selftest && python3 skills/impact/scripts/contract-check.py --selftest",
     "lint": "node tools/lint/structure.mjs",
     "check": "npm test && npm run lint:sh && npm run selftest"
   }
