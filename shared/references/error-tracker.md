@@ -5,8 +5,11 @@ The worked recipes below are for Sentry and its newer `sentry` CLI; for another 
 same questions and translate the commands.
 
 A project can use more than one instance (SaaS for most services, a self-hosted one for a few).
-Which one a service reports to is decided by its DSN in the deploy values, so check those before
-trusting an empty project.
+Which one a service reports to is in its **Service map** row when the project has that fact
+([`facts-route.sh`](../scripts/facts-route.sh) `<service>`, see [`logs.md`](logs.md)); otherwise it is decided by the DSN in the
+deploy values, so check those before trusting an empty project. A row that says the service has
+no error tracker means logs are the only evidence: skip the tracker and say so, an empty search
+there proves nothing. An instance you could not reach is "not checked", never "clean".
 
 **An empty project is ambiguous.** Wrong host, wrong project, an environment that never deployed,
 and broken delivery all look identical, because Sentry SDKs drop transport errors silently and log

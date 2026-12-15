@@ -15,7 +15,7 @@ find . -path "./$glob" -name '*.jsonl' -newermt "$since" -print0 | xargs -0 jq -
     | if .name == "Skill" then "skill\t\(.input.skill)" elif .name == "Agent" then "agent\t\(.input.subagent_type // "general-purpose")" else empty end
   elif .type == "user" and (.message.content | type) == "string" then
     .message.content | capture("<command-name>/(?<s>[\\w:-]+)</command-name>") | "skill\t\(.s)"
-  else empty end' 2>/dev/null | sed $'s/\tcollie:/\t/' > "$tmp" || true
+  else empty end' 2>/dev/null | sed -E $'s/\t(collie|capo):/\t/' > "$tmp" || true
 for kind in skill agent; do
   echo "## ${kind}s since $since"
   awk -F'\t' -v k=$kind '$1 == k {print $2}' "$tmp" | sort | uniq -c | sort -rn

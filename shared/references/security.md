@@ -20,6 +20,8 @@ The diff adds, changes or removes any of:
 
 Removed code counts as much as added code: a deleted guard, check or validation is the most common way a control is lost. Docs, tests, copy and pure renames do not trigger the read.
 
+[`diff-facts.sh`](../scripts/diff-facts.sh) `<base>` reads this table from file names (its `security_surface:` and `infra:` lines) and puts `security` in its `reviewers:` line. A file name does not show every surface (a query inside a service file), so a diff that touches one still gets the read when the script stayed quiet.
+
 ## The scan
 
 [`sec-scan.sh`](../scripts/sec-scan.sh) `<base> [repo]` scans the changed files, committed or not, and prints one status line per tool:

@@ -11,7 +11,7 @@ A plan is done when every acceptance criterion has a proof and every change name
 
 ## 1. Facts from the ticket
 
-Run the `ticket` skill's ticket-context step for `ABC-123` into a scratch folder ([`ticket-context.sh`](../../shared/scripts/ticket-context.sh) `ABC-123 <scratchdir>` for the tracker in the **Tracker** Project fact).
+Run the `ticket` skill's ticket-context step for `ABC-123` into a scratch folder ([`ticket-context.sh`](../../shared/scripts/ticket-context.sh) `ABC-123 <scratchdir>` for Jira; another tracker in the **Tracker** Project fact through its adapter in [`trackers/`](../../shared/references/trackers)).
 
 Then the PR title search from `/ticket` step 2. Run [`shipped.sh`](../../shared/scripts/shipped.sh) only when the ticket follows up on shipped work.
 

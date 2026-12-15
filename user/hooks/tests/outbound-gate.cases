@@ -32,6 +32,8 @@ deny	cat .env
 deny	rg SECRET packages/e2e/.env
 deny	jq . secrets/prod.json
 deny	head -5 "packages/backend/x/.env.local"
+deny	cat .env.production
+deny	cat .env.example.local
 deny	grep password cert/README.md
 # --- pass: look-alikes that must stay quiet
 pass	git log --oneline -5
@@ -41,6 +43,9 @@ pass	git commit-graph write
 pass	git -C {TMP} diff master...HEAD
 pass	rg -n "process.env" packages
 pass	rg '\.env' .gitignore
+pass	cat .env.example
+pass	head -5 "packages/api/.env.sample"
+pass	grep -n PORT .env.template
 pass	gh pr view 12 --json title
 pass	gh pr checks 12 --repo acme/api
 pass	gh api "repos/acme/api/dependabot/alerts?state=open&per_page=100" --paginate
@@ -53,7 +58,7 @@ pass	sentry api issues/1/ --method=GET --dry-run
 pass	sentry api issues/ | grep -i error
 pass	sentry issue view API-1 --json
 pass	acli jira workitem view ABC-1 --fields '*all' --json
-pass	acli jira workitem search --jql 'project = MIND'
+pass	acli jira workitem search --jql 'project = ABC'
 pass	acli jira workitem comment list --key ABC-1 --json
 pass	chmod 600 packages/backend/lib-db/certs/server.key
 pass	yarn workspace @acme/e2e exec playwright test
