@@ -22,7 +22,7 @@ Read the Project facts and list the sources before querying anything:
 - **Logs:** only for services the facts say report to no error tracker
   ([`logs.md`](../../shared/references/logs.md)).
 - **Service map**, when the facts have such a row: it decides which instance or log source covers
-  which service. Without it, the Error tracker fact decides. Neither fact: say so and stop.
+  which service ([`facts-route.sh`](../../shared/scripts/facts-route.sh) `<service>` prints the row). Without it, the Error tracker fact decides. Neither fact: say so and stop.
 
 ## 2. Collect
 

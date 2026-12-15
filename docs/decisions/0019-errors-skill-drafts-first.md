@@ -36,7 +36,7 @@ areas: [tooling]
 ## Decision
 
 - **Sources come from the facts.** Every instance in the Error tracker fact is queried. Logs are
-  read only for services the facts say have no error tracker. An optional "Service map" row
+  read only for services the facts say have no error tracker. The **Service map** fact (HR-0020)
   decides which source covers which service when a project has one.
 - **Unreachable is not clean.** A source that could not be reached is listed as not checked, with
   the reason.
@@ -75,6 +75,4 @@ areas: [tooling]
 
 ## Revisit when
 
-- The "Service map" row is used by more than one skill: add it to the optional facts in
-  `house-rules.md` §9.
 - A project needs an error source that is neither an error tracker nor logs.
