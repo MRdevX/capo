@@ -13,7 +13,7 @@ context: fork
 
 Gather, don't judge: collect the state of the user's work in one pass and return it as tables. Read-only everywhere.
 
-Sources come from the Project facts: **Tracker** (which tracker, project, sprint or cycle, and any "waiting on a production check" label) and **Error tracker** (org and projects). Commands for the tracker are in [`trackers/<tracker>.md`](../../shared/references/trackers). `<owner>` is the GitHub org the Tracker fact names, or the current repo's owner.
+Sources come from the Project facts: **Tracker** (which tracker, project, sprint or cycle, and any "waiting on a production check" label), **Error tracker** (org and projects) and, when present, **Service map** (which instance and log source each service uses). Commands for the tracker are in [`trackers/<tracker>.md`](../../shared/references/trackers). `<owner>` is the GitHub org the Tracker fact names, or the current repo's owner.
 
 ## Collect (run independent commands together)
 
@@ -23,7 +23,7 @@ Sources come from the Project facts: **Tracker** (which tracker, project, sprint
    - GitHub: `gh issue list --assignee @me --state open`.
 2. **Review requests**: `gh search prs --owner <owner> --review-requested=@me --state open --json number,title,repository,author,createdAt,isDraft,url`.
 3. **My open PRs**: `gh search prs --owner <owner> --author @me --state open --json number,title,repository,url`, then for each `gh pr checks <n> --repo <repo>` (summarise as passing / failing <job> / pending) and `gh pr view <n> --repo <repo> --json reviewDecision,comments --jq '{reviewDecision, comments: (.comments|length)}'`.
-4. **Errors**: per backend project in the Error tracker fact, issues first seen or regressed in the last 24h on production (e.g. `sentry issue list <org>/<project> --period 1d --json`; query recipes in [`error-tracker.md`](../../shared/references/error-tracker.md)). A self-hosted instance behind a VPN: probe its API with a 5-second `curl` first and skip it unless that returns 200.
+4. **Errors**: per backend project in the Error tracker fact, issues first seen or regressed in the last 24h on production (e.g. `sentry issue list <org>/<project> --period 1d --json`; query recipes in [`error-tracker.md`](../../shared/references/error-tracker.md)). A project with a **Service map** fact may report to more than one instance: cover each instance its rows name, and for a service the map gives no error tracker, count its error-level log lines from the source the row names instead ([`logs.md`](../../shared/references/logs.md)). A self-hosted instance behind a VPN: probe its API with a 5-second `curl` first and skip it unless that returns 200, and list it as not checked.
 5. **Waiting on a production check**: tickets assigned to the user carrying the Tracker fact's ready-for-production label, if it names one.
 
 A source that fails or has no fact: one line saying which and why, then carry on.

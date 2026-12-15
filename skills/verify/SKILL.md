@@ -18,6 +18,8 @@ Environments, their URLs, how to tell which release is live, and which ones are 
 
 Run `/ticket` steps 1 to 3: the acceptance criteria, the merged PRs and their diffs, and which release reached which environment. Per environment, the change is either live (the version query in [`logs.md`](../../shared/references/logs.md) shows the new release on every touched service) or not. An environment without the change gets ⏳ on every row and nothing else is checked there.
 
+When the project has a **Service map** fact, resolve each touched service with [`facts-route.sh`](../../shared/scripts/facts-route.sh): the row says where it runs per environment, which log source shows its version, and which error-tracker instance it reports to. A service that runs in two places is live only when both show the release. An environment whose logs are not exported gets "not observable" on the rows that need logs, never ✅.
+
 The diff names the observables: the route, status code, log message, event name, UI text. Use those, not a guess at what the ticket meant.
 
 ## 2. Test plan
@@ -33,7 +35,9 @@ Pick the cheapest observation that settles each criterion: a read-only HTTP requ
 
 Evidence lives next to the plan in `docs/plans/<ticket>-evidence/<env>/`, with an `INDEX.md` listing each file and the criterion it proves. Saved outputs are trimmed to the fields that matter; auth headers, tokens, and anything about a real person (users, patients, customers) stay out.
 
-**Health of the release** (every live environment, one `harris` per environment in one message): new error-tracker issues for the release, error and 5xx lines on the touched services and routes since the rollout, and the diff's own log signal firing. Commands and traps: [`logs.md`](../../shared/references/logs.md) and [`error-tracker.md`](../../shared/references/error-tracker.md). An error-tracker issue or 5xx tied to the change is ❌ and goes to `/debug`; verifying stops for that criterion rather than debugging here.
+**Health of the release** (every live environment, one `harris` per environment in one message, each given the touched services' service-map rows): new error-tracker issues for the release, error and 5xx lines on the touched services and routes since the rollout, and the diff's own log signal firing. Commands and traps: [`logs.md`](../../shared/references/logs.md) and [`error-tracker.md`](../../shared/references/error-tracker.md). An error-tracker issue or 5xx tied to the change is ❌ and goes to `/debug`; verifying stops for that criterion rather than debugging here.
+||||||| parent of 4a301a5 (feat(facts): add a service map fact and route evidence through it)
+**Health of the release** (every live environment, one `harris` per environment in one message, each given the touched services' service-map rows): new error-tracker issues for the release, error and 5xx lines on the touched services and routes since the rollout, and the diff's own log signal firing. Commands and traps: [`logs.md`](../../shared/references/logs.md) and `references/error-tracker.md`. An error-tracker issue or 5xx tied to the change is ❌ and goes to `/debug`; verifying stops for that criterion rather than debugging here.
 
 **Repro** (no organic traffic exercised the change since rollout, or the criterion is UI-visible): when the project has an end-to-end suite (the **Stack doc** or **Environments** fact names it), reuse its page objects, login and fixtures. Write a throwaway spec at `tests/_verify/<ticket>.spec.ts` built from those pieces, with `test.use({ channel: 'chrome', video: 'on', screenshot: 'on', trace: 'on' })` and a `page.screenshot` at each criterion's checkpoint, named `ac1-<what>.png`. `channel: 'chrome'` drives the installed Google Chrome, so no Playwright browser download is needed. Backend criteria are driven through the API with the suite's request helper, and the proof is the request's trace in the logs, not a screenshot.
 
