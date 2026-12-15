@@ -27,6 +27,7 @@ Template: [`project/templates/decision-record.md`](../../project/templates/decis
 | [HR-0016](0016-public-plugin-distribution.md) | Publish the repo as capo, under MIT, as a Claude Code plugin and marketplace beside sync | `accepted` | 2026-12-10 |
 | [HR-0017](0017-crew-names.md) | Skills are named for their jobs, agents for a crew | `accepted`; skill names superseded by HR-0018 | 2026-12-10 |
 | [HR-0018](0018-plain-skill-names-and-job-labels.md) | Typed skills get the plain word for their job, and every description starts with a job label | `accepted` | 2026-12-11 |
+| [HR-0019](0019-errors-skill-drafts-first.md) | The errors skill reads every error-tracker instance from the facts and drafts before it files | `accepted` | 2026-12-15 |
 | [HR-0020](0020-service-map.md) | A Service map fact says where each service runs and where to look for it | `accepted` | 2026-12-15 |
 | [HR-0021](0021-agent-models-and-return-blocks.md) | Evidence, spec and standards agents run on the mid-tier model, and every review agent returns a fixed block | `accepted` | 2026-12-15 |
 

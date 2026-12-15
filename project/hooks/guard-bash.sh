@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# PreToolUse (Bash): block force pushes, pushes to the default branch, deploys, rm -rf outside the project and
-# DROP/TRUNCATE on a remote database; scan staged changes with gitleaks before a commit.
+# PreToolUse (Bash): block force pushes, pushes to the default branch, deploys and cluster or infrastructure
+# changes (wrangler, kubectl, helm, terraform, tofu, terragrunt, gcloud), rm -rf outside the project and
+# DROP/TRUNCATE run against a remote database; scan staged changes with gitleaks before a commit.
 # Fails open on its own errors: a broken hook must not block every Bash call.
 set -uo pipefail
 
@@ -15,6 +16,38 @@ block() {
   exit 2
 }
 
+# The non-flag words after each use of a CLI in the segment, one use per line. $2 matches its flags that take a value.
+subcommands() {
+  local tool=$1 value_flags=$2 i word line
+  for ((i = 0; i < ${#words[@]}; i++)); do
+    [[ "${words[i]}" == "$tool" || "${words[i]}" == */"$tool" ]] || continue
+    line=""
+    for ((i++; i < ${#words[@]}; i++)); do
+      word=${words[i]}
+      [[ "$word" == "|" ]] && break
+      if [[ "$word" == -* ]]; then
+        [[ "$word" != *=* && -n "$value_flags" && "$word" =~ ^($value_flags)$ ]] && ((i++))
+        continue
+      fi
+      line+="$word "
+    done
+    printf '%s\n' "$line"
+  done
+}
+
+# Whether a stage of the segment's pipeline can execute SQL: every stage that is not a plain search or read tool counts.
+runs_sql() {
+  local stages stage parts
+  IFS='|' read -r -a stages <<<"$1"
+  for stage in ${stages[@]+"${stages[@]}"}; do
+    read -r -a parts <<<"$stage"
+    while [[ ${#parts[@]} -gt 0 && "${parts[0]}" =~ ^(sudo|[a-z_][a-z0-9_]*=.*)$ ]]; do parts=(${parts[@]+"${parts[@]:1}"}); done
+    [[ ${#parts[@]} -gt 0 ]] || continue
+    [[ "${parts[0]}" =~ ^(rg|grep|egrep|fgrep|zgrep|ag|ack|git|cat|bat|less|more|head|tail|wc|sort|uniq|cut|find|fd|ls|echo|printf|sed|awk|jq)$ && ! "$stage" =~ [[:space:]]-(exec|execdir|x|X)[[:space:]] ]] || return 0
+  done
+  return 1
+}
+
 shopt -s nocasematch
 segments=$(printf '%s\n' "$command" | awk '{ gsub(/&&|\|\||;/, "\n"); print }')
 
@@ -25,7 +58,7 @@ while IFS= read -r segment; do
   if [[ "$segment" =~ (^|[[:space:]])git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+push([[:space:]]|$) ]]; then
     [[ "$segment" =~ [[:space:]](-f|--force|--force-with-lease)([[:space:]=]|$) ]] && block "force push"
     [[ "$segment" =~ [[:space:]]\+[^[:space:]]+ ]] && block "force push (+refspec)"
-    [[ "$segment" =~ [[:space:]:](main|master)([[:space:]]|$) ]] && block "push to the default branch"
+    [[ "$segment" =~ [[:space:]:](refs/heads/)?(main|master)([[:space:]]|$) ]] && block "push to the default branch"
   fi
 
   # Secret scan of the staged changes before an agent commits. Skipped where gitleaks is not installed.
@@ -40,7 +73,30 @@ while IFS= read -r segment; do
 
   [[ "$segment" =~ (^|[[:space:]])wrangler[[:space:]]+deploy([[:space:]]|$) ]] && block "wrangler deploy (deploys go through CI)"
   [[ "$segment" =~ (^|[[:space:]])wrangler[[:space:]]+d1[[:space:]].*--remote ]] && block "wrangler d1 against the remote database"
-  [[ "$segment" =~ (^|[[:space:]])terraform[[:space:]]+(apply|destroy)([[:space:]]|$) ]] && block "terraform apply/destroy"
+  for tool in terraform tofu terragrunt; do
+    [[ "$segment" == *"$tool"* ]] || continue
+    [[ $'\n'"$(subcommands "$tool" '--working-dir|--terragrunt-working-dir')" =~ $'\n'((run-all|run)[[:space:]]+)?(apply|destroy)[[:space:]] ]] \
+      && block "$tool ${BASH_REMATCH[3]} (infrastructure changes go through CI)"
+  done
+  if [[ "$segment" == *kubectl* ]]; then
+    [[ $'\n'"$(subcommands kubectl '-n|--namespace|--context|--cluster|--kubeconfig|--user|--as|-s|--server')" =~ $'\n'(apply|delete|exec|edit|patch|scale|drain|cordon|rollout[[:space:]]+(restart|undo))[[:space:]] ]] \
+      && block "kubectl ${BASH_REMATCH[1]} (changes a live cluster)"
+  fi
+  if [[ "$segment" == *helm* ]]; then
+    [[ $'\n'"$(subcommands helm '-n|--namespace|--kube-context|--kubeconfig')" =~ $'\n'(upgrade|install|uninstall|delete|rollback)[[:space:]] ]] \
+      && block "helm ${BASH_REMATCH[1]} (changes a release on a live cluster)"
+  fi
+  if [[ "$segment" == *gcloud* ]]; then
+    while IFS= read -r line; do
+      read -r -a parts <<<"$line"
+      path=""
+      for part in ${parts[@]+"${parts[@]}"}; do
+        [[ "$part" =~ ^[a-z][a-z-]*$ && ! "$part" =~ ^(read|list|describe|tail)$ ]] || break
+        path+=" $part"
+        [[ "$part" =~ ^(deploy|delete)$ ]] && block "gcloud$path (changes live cloud resources)"
+      done
+    done <<<"$(subcommands gcloud '--project|--account|--configuration|--region|--zone|--format')"
+  fi
 
   if [[ "$segment" =~ (^|[[:space:]])rm[[:space:]]+-[a-z]*r[a-z]*f|(^|[[:space:]])rm[[:space:]]+-[a-z]*f[a-z]*r ]]; then
     for word in "${words[@]:1}"; do
@@ -57,7 +113,7 @@ while IFS= read -r segment; do
     done
   fi
 
-  if [[ "$segment" =~ (drop|truncate)[[:space:]]+(table|database|schema) ]]; then
+  if [[ "$segment" =~ (drop|truncate)[[:space:]]+(table|database|schema) ]] && runs_sql "$segment"; then
     url="${DATABASE_URL:-}"
     [[ "$segment" =~ postgres(ql)?://[^[:space:]\'\"]+ ]] && url="${BASH_REMATCH[0]}"
     [[ -z "$url" || "$url" =~ @(localhost|127\.0\.0\.1|postgres|db)[:/] ]] || block "DROP/TRUNCATE against a non-local database"
