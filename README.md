@@ -130,7 +130,7 @@ whose job it echoes, and shows up in results with its role beside it: `paulie (s
 | [`verify`](skills/verify/SKILL.md) | skill | Verify | Verify a shipped ticket on its environments | debug, handle, ticket, harris |  |
 | [`artie`](agents/artie.md) | agent | Ticket refiner | Decides whether a parked, under-specified or oversized ticket can be made ready from the code, decision records, epic and siblings, and returns the rewrite as patch operations or a split into pieces that each fit the definition of ready | autopilot, refine |  |
 | [`christopher`](agents/christopher.md) | agent | Implementer | Implements one ticket in the worktree it is given and commits it for the loop's local epic branch, or opens its PR in workspace mode, or finishes an epic branch into one PR | autopilot |  |
-| [`furio`](agents/furio.md) | agent | Security review | Read a diff for security defects it introduces, reopens or exposes | build, handle, review |  |
+| [`furio`](agents/furio.md) | agent | Security review | Read a diff for security defects it introduces, reopens or exposes | build, handle, review, silvio |  |
 | [`harris`](agents/harris.md) | agent | Evidence | Settle one hypothesis about a production or staging problem with the cheapest evidence | debug, handle, review, verify, paulie |  |
 | [`hesh`](agents/hesh.md) | agent | Ticket sizer | Judges one ticket against the definition of ready and returns a small JSON verdict (ready, too big, gaps, surfaces, model tier) | autopilot |  |
 | [`melfi`](agents/melfi.md) | agent | Spec review | Check a diff against what was asked | build, handle, review |  |

@@ -25,6 +25,8 @@ One table, so the user sees who ran and what each concluded without reading thei
 | paulie (skeptic) | cause is the missing retry | CONFIRMED | `jobs/sync.ts:88` |
 | harris (evidence) | 5xx on `/sync` since the rollout | none found | the logs query link |
 
+An agent whose return ends in `Incomplete: ran out of turns`, or lacks its `Findings:` line, gets the verdict `incomplete` and what it did not check as its deciding line, never `none found`.
+
 Full reports only when the user asks for one.
 
 ## Findings (reviews and gate checks)

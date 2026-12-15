@@ -54,15 +54,15 @@ Look for the originating spec, in this order:
 
 ### 3. Standards, Spec, Security, auditors: in parallel
 
-Dispatch in one message. Every agent gets the diff command, the commit list, and the repo path; none sees this chat. An auditor that cannot run git (Read, Grep and Glob only) gets the diff saved to a scratch file instead.
+Run [`diff-facts.sh`](../../shared/scripts/diff-facts.sh) `<fixed-point>` in the reviewed checkout and start the reviewers its last line names (`standards` is `silvio`, `spec` is `melfi`, `security` is `furio`, `contracts` is the Contracts pass; `none` means no agents, only the scan), with the exceptions each bullet below keeps. Dispatch in one message. Every agent gets the diff command, the commit list, and the repo path; none sees this chat. An auditor that cannot run git (Read, Grep and Glob only) gets the diff saved to a scratch file instead.
 
 - **Correctness** (repos without auditor agents; where auditors exist, replays showed its findings all duplicated theirs): while the agents work, invoke the built-in `code-review` skill at `high` with the same range as its target and follow it. It runs in your turn and reports through its own findings card; its findings then join step 4 like any other pass's.
 - **`silvio`**: it collects the house rules, accepted decision records, `AGENTS.md`, `CLAUDE.md`, `CLAUDE.local.md`, matching `.claude/rules/`, [`reviewer-lessons.md`](../../shared/references/reviewer-lessons.md), any review checklist and the smell baseline itself. Ask it to apply the house checks below to every changed file.
 - **`melfi`**: add the ticket file path and the plan path from step 2. Skip it when there is no spec and say so in the report.
-- **Security**: first run [`sec-scan.sh`](../../shared/scripts/sec-scan.sh) `<fixed-point>` in the reviewed checkout (in `pr` mode the scratch worktree), with `SEC_SCAN_SEMGREP_CONFIG` set from the **Security scan** Project fact when there is one. Then, when the diff touches a surface in `security.md`'s trigger table or the scan reported anything, launch **`furio`** with the scan output. It reads the repo's own security auditor file as its checklist, so that auditor is not launched as well. No trigger and a clean scan: no `furio`, and the report says "Security: scan clean, no security surface touched" with the tools that were skipped.
+- **Security**: first run [`sec-scan.sh`](../../shared/scripts/sec-scan.sh) `<fixed-point>` in the reviewed checkout (in `pr` mode the scratch worktree), with `SEC_SCAN_SEMGREP_CONFIG` set from the **Security scan** Project fact when there is one. Then, when `reviewers` names `security`, the scan reported anything, or the diff touches a surface in `security.md`'s trigger table that no file name shows, launch **`furio`** with the scan output. It reads the repo's own security auditor file as its checklist, so that auditor is not launched as well. No trigger and a clean scan: no `furio`, and the report says "Security: scan clean, no security surface touched" with the tools that were skipped.
 - **Auditors** (repos that ship them): a logging auditor when the diff touches logging; an edge-case auditor when tests changed. Launch them with no `model`, so they run on what their files pin. They find; `paulie` judges.
 
-The **Contracts** pass runs by you while they work.
+The **Contracts** pass runs by you while they work, when `reviewers` names `contracts`; a `contracts: unknown` line that says the fact names no paths means decide it from the **Consumers** fact yourself.
 
 House checks (from the house rules; `silvio` applies them alongside the repo's own standards, except the Security row, which is `furio`'s):
 
