@@ -30,7 +30,7 @@ Each round: list the competing hypotheses (at least two when the cause is not ob
 3. **Code and history**: the code path for the failing request, `git log -S` for when the behaviour changed, the PR that changed it.
 
 Stop when one of these holds:
-- a cause is tied to a specific line or config value, the evidence explains every symptom seen (not just the first one), and `paulie` given the cause and its evidence returns CONFIRMED;
+- a cause is tied to a specific line or config value, the evidence explains every symptom seen (not just the first one), and `paulie` returns CONFIRMED. Give it the full symptom list and the ledger rows of the ruled-out hypotheses, not only the cause and its evidence, and ask first for the strongest alternative cause that explains the same symptoms, then for its verdict on the proposed one;
 - the next piece of evidence needs access the user does not have: name the permission, why it settles the question, and draft the access request text;
 - the problem needs a local reproduction to pin down: hand off to a local debugging session with the ledger as its starting point.
 
