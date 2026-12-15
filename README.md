@@ -120,13 +120,14 @@ whose job it echoes, and shows up in results with its role beside it: `paulie (s
 | [`grill`](skills/grill/SKILL.md) | skill | Plan | Grill the user relentlessly about a plan, decision, or idea | handle, plan |  |
 | [`handle`](skills/handle/SKILL.md) | skill | Ticket | Lead a ticket (ABC-123) end to end in this session | build, review, ticket, harris, melfi, paulie, silvio |  |
 | [`impact`](skills/impact/SKILL.md) | skill | Review | Checks whether the current diff breaks a consumer of this repo | review | 1 scripts |
+| [`migration-check`](skills/migration-check/SKILL.md) | skill | Review | Reviews the database migrations in a diff for what hurts in production |  |  |
 | [`omerta`](skills/omerta/SKILL.md) | skill | Build | The house comment bar | cleanup, review |  |
 | [`onboard`](skills/onboard/SKILL.md) | skill | Setup | Sets up a new or existing repo for the house rules | autopilot, facts-check |  |
 | [`plan`](skills/plan/SKILL.md) | skill | Plan | Plan a ticket (ABC-123) before any code is written | build, debug, handle, ticket |  |
 | [`pr`](skills/pr/SKILL.md) | skill | PR | Writes the pull request title and body in the house format (overview, before/after change table, breaking changes, affected endpoints, how to test, plus the project's extra sections), commits and pushes the branch, opens the PR as a draft, and answers or addresses review comments on the user's own PR | alerts, autopilot, build, handle, onboard, review, christopher | 1 references |
 | [`refine`](skills/refine/SKILL.md) | skill | Ticket | Brings a ticket up to the definition of ready from what the code, decision records, epic and siblings already settle, splits one past the size line into ready backlog sub-issues, and un-parks loop parks | autopilot |  |
 | [`retro`](skills/retro/SKILL.md) | skill | Setup | Monthly upkeep of capo's skills, agents and hooks |  | 2 scripts |
-| [`review`](skills/review/SKILL.md) | skill | Review | Reviews the changes since a fixed point (commit, branch, tag, or merge-base) on Standards, Spec, Security and Contracts, verifies every finding, and for a teammate's PR builds a plain-words review doc and posts the review with its verdict | build, handle, impact, pr, retro, ticket, christopher, furio, melfi, paulie, silvio | 2 references, 1 scripts |
+| [`review`](skills/review/SKILL.md) | skill | Review | Reviews the changes since a fixed point (commit, branch, tag, or merge-base) on Standards, Spec, Security and Contracts, verifies every finding, and for a teammate's PR builds a plain-words review doc and posts the review with its verdict | build, handle, impact, migration-check, pr, retro, ticket, christopher, furio, melfi, paulie, silvio | 2 references, 1 scripts |
 | [`tdd`](skills/tdd/SKILL.md) | skill | Build | Test-driven development | build | 2 references |
 | [`ticket`](skills/ticket/SKILL.md) | skill | Ticket | Context and deploy state of a tracker ticket (Jira, Linear or GitHub issue) | debug, handle, impact, plan, verify, christopher, melfi | 1 references |
 | [`today`](skills/today/SKILL.md) | skill | Day | Morning digest for the user | handle |  |
