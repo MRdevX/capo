@@ -53,7 +53,7 @@ pass	sentry api issues/1/ --method=GET --dry-run
 pass	sentry api issues/ | grep -i error
 pass	sentry issue view API-1 --json
 pass	acli jira workitem view ABC-1 --fields '*all' --json
-pass	acli jira workitem search --jql 'project = MIND'
+pass	acli jira workitem search --jql 'project = ABC'
 pass	acli jira workitem comment list --key ABC-1 --json
 pass	chmod 600 packages/backend/lib-db/certs/server.key
 pass	yarn workspace @acme/e2e exec playwright test
