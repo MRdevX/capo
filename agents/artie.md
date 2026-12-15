@@ -4,7 +4,7 @@ description: >-
   Ticket refiner: Decides whether a parked, under-specified or oversized ticket can be made ready from the code,
   decision records, epic and siblings, and returns the rewrite as patch operations or a split into
   pieces that each fit the definition of ready. Never writes to the tracker or to files.
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 disallowedTools: Agent, Edit, Write, NotebookEdit
 model: opus
 effort: high

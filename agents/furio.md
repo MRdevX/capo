@@ -10,6 +10,7 @@ tools: Read, Grep, Glob, Bash
 disallowedTools: Edit, Write, NotebookEdit, Agent
 model: inherit
 effort: high
+maxTurns: 30
 color: orange
 ---
 

@@ -10,6 +10,7 @@ tools: Read, Grep, Glob, Bash, WebFetch, WebSearch
 disallowedTools: Edit, Write, NotebookEdit, Agent
 model: inherit
 effort: high
+maxTurns: 30
 color: red
 ---
 

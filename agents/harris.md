@@ -7,8 +7,9 @@ description: >-
   checks, and /handle whenever a claim about live behaviour needs proof.
 tools: Read, Grep, Glob, Bash, WebFetch, WebSearch
 disallowedTools: Edit, Write, NotebookEdit, Agent
-model: inherit
+model: sonnet
 effort: high
+maxTurns: 25
 color: yellow
 ---
 

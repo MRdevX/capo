@@ -64,7 +64,7 @@ Dispatch in one message. Every agent gets the diff command, the commit list, and
 
 The **Contracts** pass runs by you while they work.
 
-House checks (from the house rules; `silvio` applies them alongside the repo's own standards):
+House checks (from the house rules; `silvio` applies them alongside the repo's own standards, except the Security row, which is `furio`'s):
 
 | Check | Fails when |
 | ----- | ---------- |
