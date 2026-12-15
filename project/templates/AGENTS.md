@@ -34,6 +34,7 @@ Optional facts. Delete the rows the project does not use:
 | Error tracker | <`sentry` org `<slug>`, or none> |
 | Logs | <provider and query, or none> |
 | Environments | <name, URL, how to tell what is live; mark the read-only ones> |
+| Service map | <file with one row per service: where it runs, its logs, its error tracker; or none> |
 | Consumers | <apps and repos that call this one, and the contract files; or none> |
 | Worktrees | `git worktree` |
 | Review evals | none |
