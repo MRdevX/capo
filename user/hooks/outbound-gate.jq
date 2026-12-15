@@ -5,7 +5,7 @@
 def gitopts: "(\\s+(-[Cc]\\s+(\"[^\"]*\"|'[^']*'|\\S+)|--?[\\w-]+(=\\S+)?))*";
 def method: "(\\s-X|\\s--method)(\\s+|=)?";
 def readers: "\\b(cat|rg|grep|jq|head|tail|less|more|awk|sed|bat|strings|base64|xxd|source)\\b";
-def secrets: "(^|[\\s\"'=/])(\\.env(\\.[\\w.-]+)?([\"'\\s]|$)|secrets/|cert/)";
+def secrets: "(^|[\\s\"'=/])(\\.env(?!\\.(example|sample|template)([\"'\\s]|$))(\\.[\\w.-]+)?([\"'\\s]|$)|secrets/|cert/)";
 
 ((.tool_input.command // "") | gsub("\\\\\\n"; " ")) as $c
 | (.cwd // "") as $cwd
