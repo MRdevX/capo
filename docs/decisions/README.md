@@ -31,6 +31,6 @@ Template: [`project/templates/decision-record.md`](../../project/templates/decis
 | [HR-0020](0020-service-map.md) | A Service map fact says where each service runs and where to look for it | `accepted` | 2026-12-15 |
 | [HR-0021](0021-agent-models-and-return-blocks.md) | Evidence, spec and standards agents run on the mid-tier model, and every review agent returns a fixed block | `accepted` | 2026-12-15 |
 | [HR-0022](0022-one-plan-per-ticket-across-repos.md) | A ticket has one plan wherever its repos live, and lands producer before consumer | `accepted` | 2026-12-15 |
-||||||| parent of f5758a6 (docs(decisions): record one plan per ticket across repos (HR-0022))
+| [HR-0023](0023-six-skills-for-drift-contracts-alerts-and-infra.md) | Six skills for facts drift, consumer contracts, security alerts, migrations, infrastructure and incidents | `accepted` | 2026-12-15 |
 
 Cite these as **HR-NNNN** so they never collide with a project's own **DR-NNNN**.

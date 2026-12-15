@@ -7,7 +7,7 @@
 capo takes a ticket from first read to pull request in Claude Code: it plans, builds test-first,
 reviews the change on four axes, opens the PR and checks the deploy. It does the legwork, then
 **stops for your call at every gate**, and nothing leaves your machine until you have seen the
-exact text. 20 skills, 8 agents. Works with Linear, Jira or GitHub issues.
+exact text. 26 skills, 8 agents. Works with Linear, Jira or GitHub issues.
 
 ## How it works
 
@@ -64,6 +64,12 @@ Vendoring into a project or installing from a clone: see the [reference](docs/re
 | `/capo:debug <symptom>` | Finds why something is broken, evidence first | the confirmed cause |
 | `/capo:verify ABC-123` | Proves a shipped ticket is live and works, with screenshots | posting the report |
 | `/capo:autopilot [epic]` | Works a queue of tickets unattended | the final PR |
+| `/capo:impact [base]` | Checks whether the diff breaks an app or service that calls this repo | the verdict and, on a break, the expand/contract plan |
+| `/capo:migration-check [base]` | Reviews the database migrations in a diff for locks and rollout order | nothing; read-only |
+| `/capo:infra-review [base] [plan]` | Reviews a Terraform, Helm, manifest or workflow change before it is applied | nothing; it never applies |
+| `/capo:alerts [repo]` | Triages open security alerts, grouped by the fix that closes them (add `fix` for draft PRs) | fix branches, dismissals, rotation |
+| `/capo:incident ABC-123` | Drafts the incident write-up from the investigation | posting it and filing follow-ups |
+| `/capo:facts-check` | Finds facts and rules that point at paths or commands that no longer exist | each edit |
 
 The other skills are called by these. Every skill's description starts with its job, so the
 slash menu groups them too.
