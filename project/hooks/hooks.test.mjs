@@ -125,6 +125,8 @@ for (const command of [
   'cat drop.sql | grep -i "drop table" | sqlite3 app.db',
   'pnpm exec prisma db execute --stdin <<< "DROP TABLE users"',
   'docker exec db psql -c "DROP SCHEMA public"',
+  'node scripts/reset.js "DROP TABLE users"',
+  'find . -name "*.sql" -exec psql -c "DROP TABLE users" {} +',
 ]) {
   test(`blocks with a remote DATABASE_URL: ${command}`, () => assert.equal(guard(command, remote), 2));
 }

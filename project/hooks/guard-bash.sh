@@ -35,18 +35,15 @@ subcommands() {
   done
 }
 
-# Whether a stage of the segment's pipeline can execute SQL: a database client or a migration or ORM CLI, not a search.
+# Whether a stage of the segment's pipeline can execute SQL: every stage that is not a plain search or read tool counts.
 runs_sql() {
-  local stages stage parts part
+  local stages stage parts
   IFS='|' read -r -a stages <<<"$1"
   for stage in ${stages[@]+"${stages[@]}"}; do
     read -r -a parts <<<"$stage"
     while [[ ${#parts[@]} -gt 0 && "${parts[0]}" =~ ^(sudo|[a-z_][a-z0-9_]*=.*)$ ]]; do parts=(${parts[@]+"${parts[@]:1}"}); done
     [[ ${#parts[@]} -gt 0 ]] || continue
-    [[ "${parts[0]}" =~ ^(rg|grep|egrep|fgrep|zgrep|ag|ack|git|cat|bat|less|more|head|tail|wc|sort|uniq|cut|find|fd|ls|echo|printf|sed|awk|jq)$ ]] && continue
-    for part in "${parts[@]}"; do
-      [[ "${part##*/}" =~ ^(psql|pgcli|mysql|mariadb|mycli|sqlite3|sqlcmd|duckdb|clickhouse-client|cockroach|prisma|drizzle-kit|knex|typeorm|sequelize|sequelize-cli|alembic|flyway|liquibase|dbmate|goose|atlas|migrate|rails|rake|manage\.py|wrangler)$ ]] && return 0
-    done
+    [[ "${parts[0]}" =~ ^(rg|grep|egrep|fgrep|zgrep|ag|ack|git|cat|bat|less|more|head|tail|wc|sort|uniq|cut|find|fd|ls|echo|printf|sed|awk|jq)$ && ! "$stage" =~ [[:space:]]-(exec|execdir|x|X)[[:space:]] ]] || return 0
   done
   return 1
 }
