@@ -25,17 +25,46 @@ const blocked = [
   'git push origin +feat',
   'git push origin main',
   'git push origin HEAD:main',
+  'git push origin HEAD:refs/heads/main',
+  'git push origin feature:master',
+  'git push origin refs/heads/main',
   'cd apps/api && git push origin master',
   'git -C /work/project push origin main',
   'wrangler deploy',
   'pnpm exec wrangler deploy --env production',
   'wrangler d1 execute db --remote --command "select 1"',
   'terraform apply -auto-approve',
+  'terraform -chdir=infra destroy',
+  'tofu apply',
+  'tofu destroy -auto-approve',
+  'terragrunt apply',
+  'terragrunt destroy',
+  'terragrunt run-all apply',
+  'terragrunt run --all apply',
+  'kubectl apply -f deploy.yaml',
+  'kubectl delete pod api-0',
+  'kubectl -n prod exec -it api-0 -- sh',
+  'kubectl --context prod edit deployment api',
+  'kubectl patch deployment api -p "{}"',
+  'kubectl scale deployment api --replicas=0',
+  'kubectl rollout restart deployment/api',
+  'kubectl drain node-1',
+  'kubectl cordon node-1',
+  'kubectl get pods -o name | xargs kubectl delete',
+  'helm upgrade api ./chart',
+  'helm -n prod install api ./chart',
+  'helm uninstall api',
+  'helm rollback api 3',
+  'gcloud run deploy api --image img',
+  'gcloud app deploy',
+  'gcloud functions deploy handler --runtime nodejs22',
+  'gcloud --project p container clusters delete main',
   'rm -rf /',
   'rm -rf ~/projects',
   'rm -fr /Users/someone/other',
   'rm -rf ../sibling',
   'psql postgres://user@prod.example.com/db -c "DROP TABLE users"',
+  'echo "DROP TABLE users" | psql postgres://user@prod.example.com/db',
 ];
 
 const allowed = [
@@ -44,7 +73,30 @@ const allowed = [
   'git status',
   'wrangler dev',
   'wrangler d1 execute db --local --command "select 1"',
+  'git push origin HEAD:refs/heads/feature/main',
   'terraform plan',
+  'terraform validate',
+  'terraform fmt -check',
+  'terraform show',
+  'tofu plan',
+  'terragrunt plan',
+  'terragrunt run-all plan',
+  'kubectl get pods',
+  'kubectl -n prod describe pod api-0',
+  'kubectl logs deploy/api --tail=50',
+  'kubectl config current-context',
+  'kubectl rollout status deployment/api',
+  'kubectl get pods | grep delete',
+  'helm list',
+  'helm status api',
+  'helm get values api',
+  'helm template api ./chart',
+  'helm diff upgrade api ./chart',
+  'helm lint ./chart',
+  'gcloud logging read "severity>=ERROR" --project p --limit 5',
+  'gcloud run services list',
+  'gcloud container clusters describe main',
+  'gcloud logging read delete --project p',
   'rm -rf node_modules dist',
   'rm -rf /work/project/.turbo',
   'rm -rf /private/tmp/claude-501/scratch',
@@ -64,6 +116,28 @@ for (const command of allowed) {
 test('blocks DROP when DATABASE_URL points at a remote host', () => {
   assert.equal(guard('psql -c "DROP TABLE users"', { DATABASE_URL: 'postgres://u@db.neon.tech/x' }), 2);
 });
+
+const remote = { DATABASE_URL: 'postgres://u@db.neon.tech/x' };
+
+for (const command of [
+  'psql -c "TRUNCATE TABLE jobs"',
+  'echo "DROP TABLE users" | psql',
+  'cat drop.sql | grep -i "drop table" | sqlite3 app.db',
+  'pnpm exec prisma db execute --stdin <<< "DROP TABLE users"',
+  'docker exec db psql -c "DROP SCHEMA public"',
+]) {
+  test(`blocks with a remote DATABASE_URL: ${command}`, () => assert.equal(guard(command, remote), 2));
+}
+
+for (const command of [
+  'rg "DROP TABLE" migrations/',
+  'grep -rn "TRUNCATE TABLE" src/',
+  'git log -S "DROP TABLE"',
+  'git grep -n "drop table" -- prisma',
+  'rg -l "DROP TABLE" | head -5',
+]) {
+  test(`allows with a remote DATABASE_URL: ${command}`, () => assert.equal(guard(command, remote), 0));
+}
 
 const hasGitleaks = spawnSync('gitleaks', ['version']).status === 0;
 
