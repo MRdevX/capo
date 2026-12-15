@@ -113,13 +113,14 @@ whose job it echoes, and shows up in results with its role beside it: `paulie (s
 | [`build`](skills/build/SKILL.md) | skill | Build | Implement a planned ticket from docs/plans/&lt;ticket>.md in a loop | handle, plan, review, furio |  |
 | [`ci`](skills/ci/SKILL.md) | skill | CI | Finds why CI failed on a PR or branch | alerts, handle |  |
 | [`cleanup`](skills/cleanup/SKILL.md) | skill | Build | Boy-scout refactoring to the house rules | autopilot, christopher |  |
-| [`debug`](skills/debug/SKILL.md) | skill | Debug | Evidence loop for a production or staging problem | handle, ticket, verify, harris, paulie |  |
+| [`debug`](skills/debug/SKILL.md) | skill | Debug | Evidence loop for a production or staging problem | handle, incident, ticket, verify, harris, paulie |  |
 | [`decide`](skills/decide/SKILL.md) | skill | Plan | Reads and writes decision records (DR-NNNN) in docs/decisions |  |  |
 | [`errors`](skills/errors/SKILL.md) | skill | Debug | Triages production errors | alerts, today |  |
 | [`facts-check`](skills/facts-check/SKILL.md) | skill | Setup | Finds drift between what the Project facts and local rules say and what the repo is | impact |  |
 | [`grill`](skills/grill/SKILL.md) | skill | Plan | Grill the user relentlessly about a plan, decision, or idea | handle, plan |  |
 | [`handle`](skills/handle/SKILL.md) | skill | Ticket | Lead a ticket (ABC-123) end to end in this session | build, review, ticket, harris, melfi, paulie, silvio |  |
 | [`impact`](skills/impact/SKILL.md) | skill | Review | Checks whether the current diff breaks a consumer of this repo | review | 1 scripts |
+| [`incident`](skills/incident/SKILL.md) | skill | Debug | Writes an incident summary or post-mortem draft from an investigation that already happened |  |  |
 | [`infra-review`](skills/infra-review/SKILL.md) | skill | Review | Reviews an infrastructure change before it is applied |  |  |
 | [`migration-check`](skills/migration-check/SKILL.md) | skill | Review | Reviews the database migrations in a diff for what hurts in production |  |  |
 | [`omerta`](skills/omerta/SKILL.md) | skill | Build | The house comment bar | cleanup, review |  |
@@ -130,9 +131,9 @@ whose job it echoes, and shows up in results with its role beside it: `paulie (s
 | [`retro`](skills/retro/SKILL.md) | skill | Setup | Monthly upkeep of capo's skills, agents and hooks |  | 2 scripts |
 | [`review`](skills/review/SKILL.md) | skill | Review | Reviews the changes since a fixed point (commit, branch, tag, or merge-base) on Standards, Spec, Security and Contracts, verifies every finding, and for a teammate's PR builds a plain-words review doc and posts the review with its verdict | build, handle, impact, infra-review, migration-check, pr, retro, ticket, christopher, furio, melfi, paulie, silvio | 2 references, 1 scripts |
 | [`tdd`](skills/tdd/SKILL.md) | skill | Build | Test-driven development | build | 2 references |
-| [`ticket`](skills/ticket/SKILL.md) | skill | Ticket | Context and deploy state of a tracker ticket (Jira, Linear or GitHub issue) | debug, handle, impact, plan, verify, christopher, melfi | 1 references |
+| [`ticket`](skills/ticket/SKILL.md) | skill | Ticket | Context and deploy state of a tracker ticket (Jira, Linear or GitHub issue) | debug, handle, impact, incident, plan, verify, christopher, melfi | 1 references |
 | [`today`](skills/today/SKILL.md) | skill | Day | Morning digest for the user | handle |  |
-| [`verify`](skills/verify/SKILL.md) | skill | Verify | Verify a shipped ticket on its environments | debug, handle, ticket, harris |  |
+| [`verify`](skills/verify/SKILL.md) | skill | Verify | Verify a shipped ticket on its environments | debug, handle, incident, ticket, harris |  |
 | [`artie`](agents/artie.md) | agent | Ticket refiner | Decides whether a parked, under-specified or oversized ticket can be made ready from the code, decision records, epic and siblings, and returns the rewrite as patch operations or a split into pieces that each fit the definition of ready | autopilot, refine |  |
 | [`christopher`](agents/christopher.md) | agent | Implementer | Implements one ticket in the worktree it is given and commits it for the loop's local epic branch, or opens its PR in workspace mode, or finishes an epic branch into one PR | autopilot |  |
 | [`furio`](agents/furio.md) | agent | Security review | Read a diff for security defects it introduces, reopens or exposes | build, handle, infra-review, review, silvio |  |
