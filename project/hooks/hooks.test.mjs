@@ -95,3 +95,20 @@ test('post-compact prints the branch, ticket and gate', () => {
   assert.match(result.stdout, /Gate: `pnpm ci:affected`/);
   assert.match(result.stdout, /AGENTS\.md/);
 });
+
+test('post-compact lists commits since the remote default branch', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'post-compact-'));
+  const git = (...args) => spawnSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args], { encoding: 'utf8' });
+  const run = () => spawnSync('bash', [join(hooks, 'post-compact.sh')], { env: { ...process.env, CLAUDE_PROJECT_DIR: dir }, encoding: 'utf8' }).stdout;
+  git('init', '-q', '-b', 'trunk');
+  git('commit', '-q', '--allow-empty', '-m', 'base commit');
+  git('update-ref', 'refs/remotes/origin/trunk', 'HEAD');
+  git('symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/trunk');
+  git('checkout', '-q', '-b', 'feat/abc-1-x');
+  git('commit', '-q', '--allow-empty', '-m', 'branch commit');
+  assert.match(run(), /Commits on this branch:\n {4}\w+ branch commit\n(?! {4})/);
+  git('symbolic-ref', '-d', 'refs/remotes/origin/HEAD');
+  assert.doesNotMatch(run(), /Commits on this branch/);
+  git('update-ref', 'refs/remotes/origin/master', 'trunk');
+  assert.match(run(), /Commits on this branch:\n {4}\w+ branch commit\n(?! {4})/);
+});

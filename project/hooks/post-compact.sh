@@ -17,7 +17,10 @@ echo "Context restored after compaction:"
 echo "- Branch: $branch"
 [ -n "$ticket" ] && echo "- Ticket: $ticket"
 [ -n "$gate" ] && echo "- Gate: $gate"
-base=$(git rev-parse --verify -q origin/main >/dev/null && echo origin/main)
+base=$(git symbolic-ref --short -q refs/remotes/origin/HEAD)
+for ref in origin/main origin/master; do
+  [ -n "$base" ] || base=$(git rev-parse --verify -q "$ref" >/dev/null && echo "$ref")
+done
 if [ -n "$base" ]; then
   echo "- Commits on this branch:"
   git log --oneline "$base"..HEAD 2>/dev/null | head -15 | sed 's/^/    /'
