@@ -15,7 +15,7 @@ Review of the diff between `HEAD` and a fixed point the user supplies, in up to 
 - **Standards** (`silvio`): does the code conform to the house rules, the accepted decision records and this repo's documented standards?
 - **Spec** (`melfi`): does the code faithfully implement the originating issue / spec?
 - **Security** (the scan always; `furio` when the diff touches a security surface): does the change introduce, reopen or expose a security defect? Triggers, the scan and the finding bar: [`security.md`](../../shared/references/security.md).
-- **Contracts** (when the **Consumers** Project fact lists consumers): does the change break one of them? Run the project's own impact-check skill if it has one, by you (not a sub-agent); otherwise diff the contract files the fact names and read each consumer's call sites.
+- **Contracts** (when the **Consumers** Project fact lists consumers): does the change break one of them? Run the project's own impact-check skill if it has one, by you (not a sub-agent); otherwise diff the contract files the fact names and read each consumer's call sites. `/impact <fixed point>` does that diff with its `contract-check.py` and prints a `VERDICT:` line.
 - **Auditors** (when the repo ships its own auditor agents, e.g. logging, edge cases): their findings, judged by `paulie`.
 
 The passes run in parallel, so they don't pollute each other's context, then this skill verifies and aggregates their findings.
