@@ -116,7 +116,7 @@ whose job it echoes, and shows up in results with its role beside it: `paulie (s
 | [`debug`](skills/debug/SKILL.md) | skill | Debug | Evidence loop for a production or staging problem | handle, incident, ticket, verify, harris, paulie |  |
 | [`decide`](skills/decide/SKILL.md) | skill | Plan | Reads and writes decision records (DR-NNNN) in docs/decisions |  |  |
 | [`errors`](skills/errors/SKILL.md) | skill | Debug | Triages production errors | alerts, today |  |
-| [`facts-check`](skills/facts-check/SKILL.md) | skill | Setup | Finds drift between what the Project facts and local rules say and what the repo is | impact |  |
+| [`facts-check`](skills/facts-check/SKILL.md) | skill | Setup | Finds drift between what the Project facts and local rules say and what the repo is | impact, onboard |  |
 | [`grill`](skills/grill/SKILL.md) | skill | Plan | Grill the user relentlessly about a plan, decision, or idea | handle, plan |  |
 | [`handle`](skills/handle/SKILL.md) | skill | Ticket | Lead a ticket (ABC-123) end to end in this session | build, review, ticket, harris, melfi, paulie, silvio |  |
 | [`impact`](skills/impact/SKILL.md) | skill | Review | Checks whether the current diff breaks a consumer of this repo | review | 1 scripts |

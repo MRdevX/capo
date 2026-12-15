@@ -15,7 +15,7 @@ shell variable, so copy the path as written here), the checkout behind a global 
 (clone it from `https://github.com/MRdevX/capo` if none exists). Work in the project's main
 checkout on a branch, never on `main`.
 
-A project that only uses the plugin needs steps 1, 2 and 4, plus a copy of the rules: copy
+A project that only uses the plugin needs steps 1, 2, 4 and 8, plus a copy of the rules: copy
 `$HR/house-rules.md` to `.agents/house-rules.md` so `AGENTS.md` imports it with
 `@.agents/house-rules.md`, the same line a vendored project uses. Skip step 3: do not vendor
 skills into a project that also has the plugin enabled, or each skill loads twice.
@@ -78,8 +78,21 @@ If the user keeps a machine-wide index of their projects (a file `~/.claude/CLAU
 such as `~/.claude/environment.md`), add a row (path, remote, stack, tracker, gate). When that file
 is a link into a dotfiles repo, commit it in the repo its `realpath` points to.
 
+## 8. Service map (optional)
+
+When the repo has more than one deployable or more than one deploy target (several deploy values
+files, Helm charts, compose services, or deploy jobs in the workflows), offer to scan them and
+draft `docs/agent/services.md` in the shape house rules §9 describes: one table whose first column
+is `Service` (source path, where it runs per environment, logs, errors, how to read the live
+version) and `Key` tables for values rows share. A cell the scan cannot fill is `unknown`, never a
+guess. After the user has read the draft, add the **Service map** row to the Project facts and
+check a row with [`facts-route.sh`](../../shared/scripts/facts-route.sh) `<service>`. One
+deployable on one target: no map, and no row.
+
 ## Done when
 
+- [`facts-check.sh`](../../shared/scripts/facts-check.sh) prints `0 stale`: every path, rule glob,
+  command and service-map row the new facts name exists (`/facts-check` explains a hit).
 - `node "$HR/bin/house-rules.mjs" status` lists the project with no drift.
 - The gate passes.
 - One commit per concern (`docs(agents): …`, `chore(agents): vendor house rules`), and a PR in
