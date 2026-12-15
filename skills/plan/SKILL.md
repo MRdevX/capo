@@ -53,19 +53,21 @@ Done when the frontier is empty and the user has said the understanding is share
 
 ## 4. Write the plan
 
-Write the plan at the path [`plan-path.sh`](../../shared/scripts/plan-path.sh) `ABC-123` prints: the main checkout's `docs/plans/ABC-123.md` (gitignored), so every worktree sees the same file.
+Write the plan at the path [`plan-path.sh`](../../shared/scripts/plan-path.sh) `ABC-123` prints: the main checkout's `docs/plans/ABC-123.md` (gitignored), so every worktree sees the same file. A ticket has one plan, also when it changes several repos: from the workspace folder that holds them the script prints `<workspace>/docs/plans/ABC-123.md`, with `PLAN_ROOT` set `$PLAN_ROOT/ABC-123.md`, and a plan a sibling repo already has is printed instead of a second one.
 
 ```markdown
 # ABC-123 <ticket summary>
 
 ## Status
 - Phase: 3 Plan
-- Branch: -
-- Worktree: -
 - Gates green at: -
 - Reviewed at: -
-- PR: -
 - Updated: <date>
+
+| Repo | Branch | Worktree | PR | State |
+| --- | --- | --- | --- | --- |
+| api | - | - | - | planned |
+One row per repo the ticket changes, in landing order (see "More than one repo").
 
 ## Goal
 One paragraph: the visible behaviour after the change.
@@ -81,7 +83,7 @@ One bullet per grilling decision: decision, why, alternative rejected.
 
 ## Changes
 | File | Change | Pattern to copy |
-Ordered by dependency. New files carry the slice they belong to.
+Ordered by dependency. New files carry the slice they belong to. A plan that spans repos puts a `Repo` column first and groups the rows by repo in landing order; a one-repo plan has no such column.
 
 ## Test seams
 Unit specs, integration specs, fixtures reused.
@@ -106,6 +108,15 @@ Out-of-scope problems found while planning: where, what, why it matters, evidenc
 ```
 
 Done when every criterion row has a proof and every Changes row names a pattern or says "new".
+
+### More than one repo
+
+A ticket that changes two or more repos (side by side in a workspace folder) still has one plan, and reconnaissance reads each repo's own `AGENTS.md`, facts and rules.
+
+- **Order: producer before consumer.** The repo that defines a contract, schema, API, proto, package or shared CI template lands first, each consumer of it after. The **Consumers** fact of each repo says which is which; without one, the repo whose files the other imports, calls or generates from is the producer. Status rows, Changes rows and Rollout follow that order.
+- **One PR per repo**, all linked to the same ticket. A consumer PR names the producer PR it needs, and Rollout says what the consumer waits for (producer merged, released or deployed).
+- **Status row per repo.** `State` is one of `planned`, `building`, `gates green at <sha>`, `reviewed at <sha>`, `PR open`, `merged`. With one repo the `Gates green at` and `Reviewed at` lines hold the SHAs; with more, each row's State holds its own and those two lines are dropped.
+- A consumer whose repo is not in the workspace, or belongs to another team, stays a consumer-team ticket under Consumer impact, not a row here.
 
 ## 5. Gate G1
 

@@ -37,6 +37,12 @@ Before stopping, also:
 
 With the gates green, run [`diff-facts.sh`](../../shared/scripts/diff-facts.sh) `<default>` and start, in one message, the reviewers its last line names: `standards` is `silvio` and `spec` is `melfi` on `git diff <default>...HEAD` (brief them with the ticket file and plan path), `security` is `furio` with the scan output, also started when the scan reported anything or the diff touches a surface in `security.md`'s trigger table that no file name shows (it reads the repo's own security auditor as its checklist, so that one is not launched as well), plus the project's other auditor agents the diff calls for (logging, edge cases when tests changed), launched without a `model` so they run on the model their files pin. Send each finding to `paulie`. Triage before verifying, as `/review` step 4 describes (one `paulie` call per file). Fix what is confirmed and in scope, re-run the gates, and carry the rest into the hand-back. This check is the `self` review: write `Reviewed at: <HEAD sha>` into the plan's Status so `/review` and `/pr` do not repeat it for the same commit. You wrote this code, so do not grade it yourself.
 
+## More than one repo
+
+When the plan's Status has more than one repo row, build repo by repo in that order, producer first. Each repo gets its own worktree and branch (written into its row), its own Build pass over its Changes rows, its own **Gate** from its own Project facts, security scan and Independent check, and its row's State (`gates green at <sha>`, then `reviewed at <sha>`). The next repo starts only when the one before is green.
+
+Build each consumer against the producer's change, not against what is released: the producer's branch checked out in its worktree, a local link, or the artifact generated from it (stubs, types, a packed package), whichever the consumer's facts or docs describe. If nothing describes it, stop and ask once, then write the answer into the plan's Rollout. A consumer gate that is green only against the released producer proves nothing. Anything temporary that points the consumer at the local producer (a link, a path override, a pinned branch) stays out of the diff.
+
 ## Stay in scope
 
 Improvements noticed along the way (a smell next door, a missing test elsewhere, a suspicious config) go into the plan file under `## Noticed, not done` with one line each: where, what, why it matters, and the evidence (path:line, log query). They do not go into this diff. `/pr` offers them as follow-up tickets.

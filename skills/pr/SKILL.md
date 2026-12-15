@@ -146,6 +146,15 @@ gh api repos/{owner}/{repo}/pulls -f base=main -f head="$(git branch --show-curr
   -f title="<title>" -F body=@<scratch>/pr-body.md -F draft=true
 ```
 
+## More than one repo
+
+When the plan's Status has more than one repo row, run steps 1 to 6 once per repo, in that order (producer first), each from that repo's worktree with its own base, facts and template. One draft PR per repo:
+
+- Every body carries the ticket in the form of that repo's **Issue reference** fact. Only the PR that completes the last acceptance criterion may claim the closing form; the others use "relates to".
+- Every body lists its sibling PRs with their role, on the lines after the issue reference: `Producer: <url>` in a consumer PR, `Consumer: <url>` in the producer PR. A consumer PR says what it needs from the producer (merged, released or deployed) at the top of How to Test.
+- The producer PR is opened first, so its URL exists for the consumers; once the consumer PRs are open, update the producer body with their URLs (`gh pr edit`).
+- Write each PR URL and `PR open` into that repo's Status row.
+
 ## 7. Review comments on the user's own PR
 
 Answering reviewers after the PR is open: [`pr-responding.md`](../../shared/references/pr-responding.md).
