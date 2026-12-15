@@ -16,7 +16,7 @@ Owner-specific details (tracker, error tracker, logs, environments, consumers, w
 
 ## 0. Where are we
 
-Key from the argument, else from the branch (`git branch --show-current`). The plan lives in the repo's main checkout, never in a worktree: [`plan-path.sh`](../../shared/scripts/plan-path.sh) `ABC-123` prints its path, and every capo skill means that path when it says `docs/plans/<ticket>.md`. Read it if it exists. Its `## Status` block names the phase; when the block is missing, use this table:
+Key from the argument, else from the branch (`git branch --show-current`). The plan lives in the repo's main checkout, never in a worktree: [`plan-path.sh`](../../shared/scripts/plan-path.sh) `ABC-123` prints its path, and every capo skill means that path when it says `docs/plans/<ticket>.md`. Read it if it exists. Its `## Status` block names the phase; when the block is missing, use this table. When Status has a row per repo (a ticket that spans repos), read each row and report the state per repo, in the plan's order; the phase is that of the repo furthest behind, and phases 4 to 6 run repo by repo in that order.
 
 | Plan file holds | Phase |
 | --- | --- |
