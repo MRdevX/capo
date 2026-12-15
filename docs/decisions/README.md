@@ -29,5 +29,7 @@ Template: [`project/templates/decision-record.md`](../../project/templates/decis
 | [HR-0018](0018-plain-skill-names-and-job-labels.md) | Typed skills get the plain word for their job, and every description starts with a job label | `accepted` | 2026-12-11 |
 | [HR-0020](0020-service-map.md) | A Service map fact says where each service runs and where to look for it | `accepted` | 2026-12-15 |
 | [HR-0021](0021-agent-models-and-return-blocks.md) | Evidence, spec and standards agents run on the mid-tier model, and every review agent returns a fixed block | `accepted` | 2026-12-15 |
+| [HR-0022](0022-one-plan-per-ticket-across-repos.md) | A ticket has one plan wherever its repos live, and lands producer before consumer | `accepted` | 2026-12-15 |
+||||||| parent of f5758a6 (docs(decisions): record one plan per ticket across repos (HR-0022))
 
 Cite these as **HR-NNNN** so they never collide with a project's own **DR-NNNN**.
