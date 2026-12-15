@@ -20,7 +20,7 @@ a consumer dir does not exist (an empty tree is never OK).
 """
 import argparse, json, os, re, subprocess, sys
 
-SKIP_DIRS = {".git", "node_modules", "vendor", "dist", "build", "target", ".venv", "coverage", ".next"}
+SKIP_DIRS = {".git", "node_modules", "vendor", "dist", "build", "target", ".venv", "coverage", ".next"}; SKIP_FILES = (".lock", ".min.js", ".map", ".pb.go")
 REQUEST = re.compile(r"(Request|Input|Body|Params|Query|Payload|Command|Dto|DTO)$")
 VERBS = "get|post|put|patch|delete|head|options|all"
 
@@ -261,24 +261,25 @@ def diff_file(path, old, new, found):
         if name not in new_exports:
             found.append((path, line, f"exported `{name}` removed", {name} if len(name) >= 4 else set()))
 
+def consumer_files(root):  # tracked files of a git checkout (no installed packages or ignored files), else a walk
+    listed = subprocess.run(["git", "-C", root, "ls-files", "-z"], capture_output=True, text=True)
+    walk = (os.path.relpath(os.path.join(d, n), root) for d, _, files in os.walk(root) for n in files)
+    names = listed.stdout.split("\0") if listed.returncode == 0 else walk
+    return [os.path.join(root, f) for f in names if f and not SKIP_DIRS & set(f.split(os.sep))]
+
 def uses(consumers, needles):
     """{needle: ["repo/path:line", ...]} over every consumer checkout, one pass per file."""
     hits = {}
-    if not needles:
-        return hits
     ordered = sorted(needles, key=len, reverse=True)
     pattern = re.compile("|".join(re.escape(n) if "/" in n else rf"(?<![\w]){re.escape(n)}(?![\w])" for n in ordered))
-    for root in consumers:
-        for folder, dirs, files in os.walk(root):
-            dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
-            for name in files:
-                full = os.path.join(folder, name)
-                if name.endswith((".lock", ".min.js", ".map", ".pb.go")) or os.path.getsize(full) > 1_000_000:
-                    continue
-                with open(full, errors="ignore") as handle:
-                    for number, line in enumerate(handle, 1):
-                        for match in pattern.findall(line):
-                            hits.setdefault(match, []).append(f"{os.path.basename(os.path.abspath(root))}/{os.path.relpath(full, root)}:{number}")
+    for root in consumers if needles else ():
+        for full in consumer_files(root):
+            name = os.path.basename(full)
+            if name.endswith(SKIP_FILES) or name.startswith(".env") or not os.path.isfile(full) or os.path.getsize(full) > 1_000_000: continue
+            with open(full, errors="ignore") as handle:
+                for number, line in enumerate(handle, 1):
+                    for match in pattern.findall(line):
+                        hits.setdefault(match, []).append(f"{os.path.basename(os.path.abspath(root))}/{os.path.relpath(full, root)}:{number}")
     return hits
 
 def main(argv):
