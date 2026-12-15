@@ -26,6 +26,22 @@ copy: change the house-rules repo, then run the sync script and commit the resul
 | Cleanup | none |
 | Ticket loop | none |
 
+Optional facts. Delete the rows the project does not use:
+
+| Fact | Value |
+| ---- | ----- |
+| Tracker | <`linear` team `ABC`, `github` issues, or `jira` site, cloudId and project; or none> |
+| Error tracker | <`sentry` org `<slug>`, or none> |
+| Logs | <provider and query, or none> |
+| Environments | <name, URL, how to tell what is live; mark the read-only ones> |
+| Consumers | <apps and repos that call this one, and the contract files; or none> |
+| Worktrees | `git worktree` |
+| Review evals | none |
+| Code structure | <naming guide and the check that enforces it, or none> |
+| Security | <how entry points are guarded, which helpers mask data, where secrets come from> |
+| Security scan | none |
+| Data protection | <who signs off new data about people, and how to ask; or none> |
+
 ## Apps and commands
 
 <Table of apps or packages, then the handful of commands an agent needs: setup, dev, test, the
