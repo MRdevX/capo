@@ -20,7 +20,7 @@ a consumer dir does not exist (an empty tree is never OK).
 """
 import argparse, json, os, re, subprocess, sys
 
-SKIP_DIRS = {".git", "node_modules", "vendor", "dist", "build", "target", ".venv", "coverage", ".next"}
+SKIP_DIRS = {".git", "node_modules", "vendor", "dist", "build", "target", ".venv", "coverage", ".next"}; SKIP_FILES = (".lock", ".min.js", ".map", ".pb.go")
 REQUEST = re.compile(r"(Request|Input|Body|Params|Query|Payload|Command|Dto|DTO)$")
 VERBS = "get|post|put|patch|delete|head|options|all"
 
@@ -270,14 +270,12 @@ def consumer_files(root):  # tracked files of a git checkout (no installed packa
 def uses(consumers, needles):
     """{needle: ["repo/path:line", ...]} over every consumer checkout, one pass per file."""
     hits = {}
-    if not needles: return hits
     ordered = sorted(needles, key=len, reverse=True)
     pattern = re.compile("|".join(re.escape(n) if "/" in n else rf"(?<![\w]){re.escape(n)}(?![\w])" for n in ordered))
-    for root in consumers:
+    for root in consumers if needles else ():
         for full in consumer_files(root):
             name = os.path.basename(full)
-            skip = name.endswith((".lock", ".min.js", ".map", ".pb.go")) or name.startswith(".env")
-            if skip or not os.path.isfile(full) or os.path.getsize(full) > 1_000_000: continue
+            if name.endswith(SKIP_FILES) or name.startswith(".env") or not os.path.isfile(full) or os.path.getsize(full) > 1_000_000: continue
             with open(full, errors="ignore") as handle:
                 for number, line in enumerate(handle, 1):
                     for match in pattern.findall(line):
