@@ -1,6 +1,22 @@
 # Changelog
 
 - - -
+## [v2.2.0](https://github.com/MRdevX/capo/compare/7a94a8da2410f658c7a3d2244928249437ce2139..v2.2.0) - 2026-12-16
+#### Features
+- (**loop**) let agent-merge wait for the checks a project requires - ([ae9df76](https://github.com/MRdevX/capo/commit/ae9df76af8563ac028760edfb2c8e2f6b6580fc4)) - Mahdi Rashidi
+#### Bug Fixes
+- (**facts-check**) say when to use the skill in its description - ([cc3bc79](https://github.com/MRdevX/capo/commit/cc3bc795db24b09d29a6a5de3f65f3701d9ead6a)) - Mahdi Rashidi
+- (**impact**) keep contract-check.py within the size limit - ([13069e7](https://github.com/MRdevX/capo/commit/13069e7a960b034c165c7775b825225fbca55719)) - Mahdi Rashidi
+- (**impact**) search only tracked files of a consumer checkout, never .env files - ([7a94a8d](https://github.com/MRdevX/capo/commit/7a94a8da2410f658c7a3d2244928249437ce2139)) - Mahdi Rashidi
+- (**loop**) never reopen a closed GitHub issue on a move to an open state - ([4f9c620](https://github.com/MRdevX/capo/commit/4f9c620d7d5c7604c81cc1c2b4fb8c72e12a4ce0)) - Mahdi Rashidi
+#### Documentation
+- (**house-rules**) accept a gate that runs on the PR as the proof before merge - ([24e8816](https://github.com/MRdevX/capo/commit/24e8816122cc767a8998034a355a5c7da28f9808)) - Mahdi Rashidi
+#### Continuous Integration
+- (**lint**) require a Use when clause in every skill description - ([08abab5](https://github.com/MRdevX/capo/commit/08abab5acdbd7eb9998222e52c10f9de45f2c714)) - Mahdi Rashidi
+- version and draft a release on every merge through the shared workflows - ([1cd3c54](https://github.com/MRdevX/capo/commit/1cd3c54f2ba7ce1df5900ab0d1436194b3dbd039)) - Mahdi Rashidi
+
+- - -
+
 
 ## 2.1.0 (2026-12-15)
 
