@@ -2,7 +2,9 @@
 // GitHub issues for the ticket loop and ticket refine, with the same commands and JSON as
 // linear.mjs. Uses REST through `gh api` only: cloud sessions block GraphQL (`gh issue`, `gh pr`).
 // GitHub has no workflow states, so a state is a label (see STATE_LABELS); an issue with none of
-// them is `todo`, and closed issues are the first `shipped` or `dropped` state.
+// them is `todo`, and closed issues are the first `shipped` or `dropped` state. A move to an open
+// state leaves a closed issue closed and its state labels as they are: a merged `Fixes #n` closes
+// the issue before the loop moves it to In Review, and reopening it would undo the ship.
 //
 //   whoami                                   -> the gh user; exit 3 when gh is not signed in
 //   graph <#epic> [--order #a,#b]            -> rank input for `agent-loop.mjs rank`, every level below the epic
@@ -217,12 +219,17 @@ function update(args) {
       throw error;
     }
   }
+  let keptClosed = false;
   if (args.one('state')) {
     const change = stateChange(args.one('state'));
-    labels = labels.filter((name) => !LABEL_STATES[name]);
-    if (change.label) labels.push(change.label);
-    patch.state = change.state;
-    if (change.state_reason) patch.state_reason = change.state_reason;
+    if (current.state === 'closed' && change.state === 'open') {
+      keptClosed = true;
+    } else {
+      labels = labels.filter((name) => !LABEL_STATES[name]);
+      if (change.label) labels.push(change.label);
+      patch.state = change.state;
+      if (change.state_reason) patch.state_reason = change.state_reason;
+    }
   }
   labels = labels.filter((name) => !args.many('remove-label').includes(name));
   labels.push(...args.many('add-label').filter((name) => !labels.includes(name)));
@@ -235,7 +242,13 @@ function update(args) {
 
   const updated = api('PATCH', `${repo}/issues/${n}`, patch);
   addBlockers(n, args.many('blocked-by'));
-  out({ ok: true, id: `#${n}`, status: statusOf(updated), labels: updated.labels.map((l) => l.name) });
+  out({
+    ok: true,
+    id: `#${n}`,
+    status: statusOf(updated),
+    labels: updated.labels.map((l) => l.name),
+    ...(keptClosed ? { note: `#${n} is closed; left closed instead of moving it to ${args.one('state')}` } : {}),
+  });
 }
 
 function comment(args) {
