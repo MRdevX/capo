@@ -103,8 +103,10 @@ copy into `.agents/` with `house-rules sync`; edit the source repo, never the co
   `fix(api): update reminder service logic`. Context that needs more than a line goes in the
   PR body or a decision record.
 - Tests prove behaviour through public interfaces. Name the test after the guarantee.
-- Run the project gate before pushing. Never skip hooks or force-push the default branch unless
-  asked.
+- The project gate passes before a PR merges. Where the **Gate** fact says it runs on the PR,
+  that run is the proof: check what you touched, open the PR as a draft, and wait for it.
+  Otherwise run the gate before pushing. Never skip hooks or force-push the default branch
+  unless asked.
 - Never commit secrets, `.env` files, or generated credentials.
 - Pull requests use the house format. Skill: `pr`. Review with `review`.
 
@@ -129,7 +131,7 @@ Each project's `AGENTS.md` has a **Project facts** section with:
 
 | Fact | Example |
 | ---- | ------- |
-| Gate | `pnpm ci:affected` |
+| Gate | `pnpm ci:affected`, or the PR check that runs it (`gate` on the PR, `pnpm ci:affected` locally) |
 | Issue reference | `Fixes #123`, one per line, at the end of the Overview |
 | Extra PR sections | `References` after How to Test, or none |
 | Endpoint sources | `apps/api/src/interfaces/http/routes/` |

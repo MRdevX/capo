@@ -15,7 +15,7 @@ copy: change the house-rules repo, then run the sync script and commit the resul
 
 | Fact | Value |
 | ---- | ----- |
-| Gate | `<command>` (<when it runs: pre-push, by hand>) |
+| Gate | `<command>` (<when it runs: on the PR, pre-push, by hand>) |
 | Issue reference | `Fixes #123`, one per line, at the end of the Overview |
 | Extra PR sections | none |
 | Endpoint sources | <paths, or none> |
