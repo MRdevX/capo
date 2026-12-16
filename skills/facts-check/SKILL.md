@@ -4,7 +4,7 @@ description: >-
   Setup: Finds drift between what the Project facts and local rules say and what the repo is: paths
   that no longer exist, rule globs that match no file, commands that are no longer scripts, service
   map rows that point nowhere. Proposes the edit for each and changes nothing without a go. Use
-  after a repo restructure, a move or a rename, when a skill reports a missing path or a stale
+  when a repo was restructured, moved or renamed, when a skill reports a missing path or a stale
   fact, or when asked whether AGENTS.md, CLAUDE.md or `.claude/rules` are still true. Writing the
   facts for the first time is `/onboard`.
 argument-hint: "[extra facts file ...]"
