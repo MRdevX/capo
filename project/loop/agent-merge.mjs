@@ -22,6 +22,9 @@
 // with no Actions check is green rather than pending -- but only once the grace window
 // has passed, because "no checks reported" is also what GitHub says in the seconds between
 // the push and a dispatched run being queued. Merging inside that window merges before it starts.
+// A project whose PR gate must have passed lists it in `requiredChecks`
+// (docs/agent/ticket-loop.json): until each named check has passed, the PR is pending, however
+// long the runner takes to pick it up, so a gate that never ran never reads as green.
 //
 // No pnpm install, no dependencies beyond the `gh` CLI, so a cloud routine costs a checkout
 // and nothing else.
@@ -29,8 +32,11 @@
 // Exit codes: 0 done, 1 error, 4 checks red, 5 timed out, 6 blocked, 7 main is red.
 
 import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { verdict } from './lib/checks.mjs';
 import { fail, out } from './lib/cli.mjs';
-import { loopConfig } from './lib/config.mjs';
+import { CONFIG_FILE, checkoutRoot, loopConfig } from './lib/config.mjs';
 
 const EXIT = { ok: 0, error: 1, red: 4, timeout: 5, blocked: 6, mainRed: 7 };
 
@@ -145,20 +151,11 @@ function readChecks(pr) {
  */
 const isActionsCheck = (check) => Boolean(check.workflow);
 
-/**
- * A cancelled run counts as red. verify.yml cancels in-progress runs of the same ref, so a
- * cancellation means either a superseded push or a runner that went away, and neither is
- * evidence that the branch is good.
- */
-function verdict(checks) {
-  const bucket = (name) => checks.filter((check) => check.bucket === name);
-  const failing = [...bucket('fail'), ...bucket('cancel')];
-  const pending = bucket('pending');
-
-  if (failing.length > 0) return { state: 'red', failing, pending };
-  if (pending.length > 0) return { state: 'pending', failing, pending };
-  return { state: 'green', failing, pending };
+function requiredChecks() {
+  if (!existsSync(join(checkoutRoot, CONFIG_FILE))) return [];
+  return loopConfig().requiredChecks ?? [];
 }
+
 
 function describe(checks) {
   return checks.map((check) => ({
@@ -170,6 +167,7 @@ function describe(checks) {
 }
 
 async function settle(pr, { timeoutMins, pollSecs, graceSecs, onTick }) {
+  const required = requiredChecks();
   const deadline = Date.now() + timeoutMins * 60_000;
   const graceUntil = Date.now() + graceSecs * 1000;
 
@@ -179,7 +177,7 @@ async function settle(pr, { timeoutMins, pollSecs, graceSecs, onTick }) {
     if (blocked) return { outcome: 'blocked', reason: blocked, detail, checks: [] };
 
     const checks = readChecks(pr);
-    const { state, failing, pending } = verdict(checks);
+    const { state, failing, pending, waitingFor } = verdict(checks, required);
 
     if (state === 'red') return { outcome: 'red', detail, checks, failing };
 
@@ -191,10 +189,10 @@ async function settle(pr, { timeoutMins, pollSecs, graceSecs, onTick }) {
     if (settled) return { outcome: 'green', detail, checks, gated };
 
     if (Date.now() >= deadline) {
-      return { outcome: 'timeout', detail, checks, pending };
+      return { outcome: 'timeout', detail, checks, pending, waitingFor };
     }
 
-    onTick?.({ state, checks, pending });
+    onTick?.({ state, checks, pending, waitingFor });
     await sleep(pollSecs);
   }
 }
@@ -205,7 +203,7 @@ async function cmdStatus(pr) {
   const detail = readPr(pr);
   const blocked = blockedReason(detail);
   const checks = readChecks(pr);
-  const { state } = verdict(checks);
+  const { state, waitingFor } = verdict(checks, requiredChecks());
 
   out({
     ok: true,
@@ -217,6 +215,7 @@ async function cmdStatus(pr) {
     blocked,
     checkState: blocked ? 'n/a' : state,
     gated: checks.some(isActionsCheck),
+    waitingFor,
     behind: detail.mergeStateStatus === 'BEHIND',
     checks: describe(checks),
   });
@@ -229,8 +228,8 @@ async function cmdMerge(pr) {
   const pollSecs = num('poll-secs', DEFAULT_POLL_SECS);
   const graceSecs = num('grace-secs', DEFAULT_GRACE_SECS);
 
-  const onTick = ({ state, pending }) => {
-    const names = pending.map((check) => check.name).join(', ');
+  const onTick = ({ state, pending, waitingFor }) => {
+    const names = [...new Set([...pending.map((check) => check.name), ...waitingFor])].join(', ');
     console.error(`waiting: ${state}${names ? ` (${names})` : ' (no workflow run yet)'}`);
   };
 
@@ -282,6 +281,7 @@ async function cmdMerge(pr) {
         ...base,
         outcome: 'timeout',
         pending: describe(result.pending),
+        waitingFor: result.waitingFor,
         reason: `Checks did not settle within ${timeoutMins} minutes.`,
       },
       EXIT.timeout,
