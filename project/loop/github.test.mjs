@@ -1,0 +1,116 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const loop = dirname(fileURLToPath(import.meta.url));
+
+const FAKE_GH = `#!/usr/bin/env node
+const { readFileSync, writeFileSync, appendFileSync } = require('node:fs');
+const store = process.env.FAKE_GH_STORE;
+const issues = JSON.parse(readFileSync(store, 'utf8'));
+const args = process.argv.slice(2);
+const method = args.includes('-X') ? args[args.indexOf('-X') + 1] : 'GET';
+const path = args.find((a, i) => i > 0 && a.startsWith('repos/'));
+const body = args.includes('--input') ? JSON.parse(readFileSync(0, 'utf8')) : undefined;
+appendFileSync(process.env.FAKE_GH_LOG, JSON.stringify({ method, path, body }) + '\\n');
+const n = /issues\\/(\\d+)$/.exec(path ?? '')?.[1];
+if (!n) { process.stderr.write('fake gh: unsupported ' + args.join(' ')); process.exit(1); }
+const issue = issues[n];
+if (method === 'PATCH') {
+  if (body.state) issue.state = body.state;
+  if (body.state_reason) issue.state_reason = body.state_reason;
+  if (body.labels) issue.labels = body.labels.map((name) => ({ name }));
+  writeFileSync(store, JSON.stringify(issues));
+}
+process.stdout.write(JSON.stringify(issue));
+`;
+
+function setup(issue) {
+  const root = mkdtempSync(join(tmpdir(), 'github-adapter-'));
+  const repo = join(root, 'repo');
+  execFileSync('git', ['init', '--quiet', '-b', 'main', repo]);
+  execFileSync('git', ['remote', 'add', 'origin', 'git@github.com:example/app.git'], { cwd: repo });
+  mkdirSync(join(repo, '.agents'), { recursive: true });
+  cpSync(loop, join(repo, '.agents', 'loop'), { recursive: true });
+  mkdirSync(join(repo, 'docs', 'agent'), { recursive: true });
+  writeFileSync(join(repo, 'docs', 'agent', 'ticket-loop.json'), JSON.stringify({ tracker: 'github' }));
+  const bin = join(root, 'bin');
+  mkdirSync(bin);
+  writeFileSync(join(bin, 'gh'), FAKE_GH);
+  chmodSync(join(bin, 'gh'), 0o755);
+  const store = join(root, 'issues.json');
+  writeFileSync(store, JSON.stringify({ [issue.number]: issue }));
+  const log = join(root, 'gh.log');
+  writeFileSync(log, '');
+  const run = (...args) =>
+    JSON.parse(
+      execFileSync('node', ['.agents/loop/github.mjs', ...args], {
+        cwd: repo,
+        encoding: 'utf8',
+        env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, FAKE_GH_STORE: store, FAKE_GH_LOG: log },
+      }),
+    );
+  const patches = () =>
+    readFileSync(log, 'utf8')
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line))
+      .filter((call) => call.method === 'PATCH')
+      .map((call) => call.body);
+  return { root, run, patches };
+}
+
+const issueFixture = (overrides) => ({
+  number: 5,
+  title: 'A ticket',
+  body: '',
+  state: 'open',
+  state_reason: null,
+  labels: [{ name: 'in-progress' }, { name: 'agent-ready' }],
+  assignee: null,
+  ...overrides,
+});
+
+test('moving a closed issue to In Review leaves it closed and only changes the labels asked for', () => {
+  const { root, run, patches } = setup(issueFixture({ state: 'closed', state_reason: 'completed' }));
+  try {
+    const result = run('update', '#5', '--state', 'In Review', '--remove-label', 'agent-ready');
+    assert.equal(result.status, 'Done');
+    assert.match(result.note, /left closed/);
+    const [patch] = patches();
+    assert.equal(patch.state, undefined);
+    assert.deepEqual(patch.labels, ['in-progress']);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('moving an open issue to In Review swaps its state label', () => {
+  const { root, run, patches } = setup(issueFixture());
+  try {
+    const result = run('update', '#5', '--state', 'In Review');
+    assert.equal(result.status, 'In Review');
+    assert.equal(result.note, undefined);
+    const [patch] = patches();
+    assert.equal(patch.state, 'open');
+    assert.deepEqual(patch.labels, ['agent-ready', 'in-review']);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('moving an open issue to Done closes it as completed', () => {
+  const { root, run, patches } = setup(issueFixture());
+  try {
+    assert.equal(run('update', '#5', '--state', 'Done').status, 'Done');
+    const [patch] = patches();
+    assert.equal(patch.state, 'closed');
+    assert.equal(patch.state_reason, 'completed');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
