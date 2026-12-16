@@ -1,0 +1,19 @@
+tag_prefix = "v"
+ignore_merge_commits = true
+branch_whitelist = ["main"]
+skip_ci = "[skip ci]"
+
+# The plugin reads its version from plugin.json, the CLI from package.json.
+pre_bump_hooks = [
+  "npm pkg set version={{version}}",
+  "sh -c \"jq --arg v {{version}} '.version = \\$v' .claude-plugin/plugin.json > plugin.tmp && mv plugin.tmp .claude-plugin/plugin.json\"",
+]
+
+[changelog]
+remote = "github.com"
+owner = "MRdevX"
+repository = "capo"
+template = "remote"
+
+[commit_types]
+chore = { changelog_title = "Miscellaneous Chores", omit_from_changelog = true }

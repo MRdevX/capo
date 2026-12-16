@@ -32,5 +32,6 @@ Template: [`project/templates/decision-record.md`](../../project/templates/decis
 | [HR-0021](0021-agent-models-and-return-blocks.md) | Evidence, spec and standards agents run on the mid-tier model, and every review agent returns a fixed block | `accepted` | 2026-12-15 |
 | [HR-0022](0022-one-plan-per-ticket-across-repos.md) | A ticket has one plan wherever its repos live, and lands producer before consumer | `accepted` | 2026-12-15 |
 | [HR-0023](0023-six-skills-for-drift-contracts-alerts-and-infra.md) | Six skills for facts drift, consumer contracts, security alerts, migrations, infrastructure and incidents | `accepted` | 2026-12-15 |
+| [HR-0024](0024-releases-from-conventional-commits.md) | Versions, the changelog and the draft release come from conventional commits on every merge | `accepted` | 2026-12-16 |
 
 Cite these as **HR-NNNN** so they never collide with a project's own **DR-NNNN**.

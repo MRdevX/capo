@@ -23,6 +23,13 @@ makes them more general is easier to accept than one that swaps one opinion for 
 4. Open a pull request: a one-line conventional title (`<type>(<scope>): <subject>`), and a body
    that says what behaviour changes and how you tested it.
 
+## Releases
+
+Nobody bumps a version or edits `CHANGELOG.md` by hand ([HR-0024](docs/decisions/0024-releases-from-conventional-commits.md)).
+A merge to `main` makes one version commit from the conventional commits since the last one
+(`feat` is a minor, a breaking change a major, anything else a patch), writes the changelog
+entry and rolls one draft release. Publishing the draft is the release.
+
 ## Trying your change
 
 Load your checkout as a plugin for one session:
