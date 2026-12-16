@@ -50,6 +50,11 @@ export function labelProblems(text, labels) {
   return labels.some((label) => first.startsWith(`${label}: `)) ? [] : [`description does not start with a job label (${labels.join(', ')})`];
 }
 
+export function triggerProblems(text) {
+  const description = /^description: >-\n((?:\s+.*\n)+)/m.exec(text)?.[1].replace(/\s+/g, ' ') ?? '';
+  return description.includes('Use when ') ? [] : ['description has no `Use when ...` clause'];
+}
+
 export function headingProblems(text, banned) {
   const h2 = headings(text, 2);
   const numbers = h2.map((title) => /^(\d+)\. /.exec(title)?.[1]).filter(Boolean).map(Number);
@@ -67,6 +72,7 @@ export function skillProblems(dir) {
   return [
     ...readdirSync(dir).filter((entry) => !SKILL_ENTRIES.includes(entry)).map((entry) => `\`${entry}\` at the skill root; move it into references/, scripts/ or assets/`),
     ...frontmatterProblems(text, SKILL_KEYS, basename(dir)),
+    ...triggerProblems(text),
     headings(frontmatter(text).body, 1).length ? 'has an H1; the frontmatter name is the title' : null,
     ...headingProblems(frontmatter(text).body, { wrong: ['Return', 'Output', 'Hand back', 'Hand off'], want: 'Report' }),
     text.split('\n').length > SKILL_MAX_LINES ? `SKILL.md is over ${SKILL_MAX_LINES} lines; move detail into references/` : null,
