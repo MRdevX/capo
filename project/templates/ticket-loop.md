@@ -34,3 +34,4 @@ Review skill: `review`. Cleanup skill: `cleanup`.
 | `bootstrap` | Run in each new worktree (install deps, seed env files), or null |
 | `cleanup` | Run before and after a loop to free disk, or null |
 | `mainWorkflow` | Workflow file whose last run on `main` must be green in workspace mode; null checks the latest run of any workflow |
+| `requiredChecks` | Check names (the job name, as `gh pr checks` lists it) that must have passed before `agent-merge.mjs` merges a PR. A listed check that has not reported yet keeps the PR pending until it does or the merge times out; without the key, a PR with no Actions check counts as green after the grace window |

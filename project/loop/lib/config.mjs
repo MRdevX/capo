@@ -90,6 +90,10 @@ export function parseLoopConfig(raw) {
   if (names.includes('linear') && !team) throw new Error(`${CONFIG_FILE}: linear needs a team key`);
   const defaultTracker = raw.default ?? names[0];
   if (!names.includes(defaultTracker)) throw new Error(`${CONFIG_FILE}: default must be one of ${names.join(', ')}`);
+  const required = raw.requiredChecks;
+  if (required !== undefined && !(Array.isArray(required) && required.every((name) => typeof name === 'string' && name))) {
+    throw new Error(`${CONFIG_FILE}: requiredChecks must be a list of check names`);
+  }
   const shapes = idShapes(names);
   const examples = names.map((name) => (name === 'linear' ? `${team}-12` : ID_SHAPES[name].example));
   const { tracker: _single, trackers: _all, ...rest } = raw;

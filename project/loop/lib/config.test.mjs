@@ -30,3 +30,8 @@ test('a default outside the enabled trackers is refused', () => {
 test('linear without a team is refused', () => {
   assert.throws(() => parseLoopConfig({ trackers: { linear: {}, github: {} } }), /team/);
 });
+
+test('requiredChecks must be a list of names', () => {
+  assert.deepEqual(parseLoopConfig({ tracker: 'github', requiredChecks: ['gate'] }).requiredChecks, ['gate']);
+  assert.throws(() => parseLoopConfig({ tracker: 'github', requiredChecks: 'gate' }), /requiredChecks/);
+});

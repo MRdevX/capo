@@ -90,7 +90,9 @@ Section rules:
   has them). List added, removed, and changed routes. Methods in upper case.
 - **How to Test**: runnable commands with the expected result beside them, or for UI the
   click-path and what should appear; a reviewer follows it without asking you anything. The last
-  line is the gate command that ran, not its output. When the diff touched a security surface
+  line is the gate command that ran, not its output. When the **Gate** fact names a check that
+  runs on the PR, the last line names that check instead, and the PR stays a draft until it
+  is green. When the diff touched a security surface
   ([`security.md`](../../shared/references/security.md)), the scan command that ran goes on the line
   after it, with the tools it skipped.
 - Issue references follow **Issue reference** in Project facts, one per line, in the form for the
