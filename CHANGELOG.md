@@ -1,5 +1,7 @@
 # Changelog
 
+- - -
+
 ## 2.1.0 (2026-12-15)
 
 - **Service map fact** ([HR-0020](docs/decisions/0020-service-map.md)): a project whose services
