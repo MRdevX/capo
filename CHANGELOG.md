@@ -1,6 +1,14 @@
 # Changelog
 
 - - -
+## [v2.2.1](https://github.com/MRdevX/capo/compare/d8fc6ca31634bcc01d53787f851f47bd9bc7e2a9..v2.2.1) - 2026-12-17
+#### Bug Fixes
+- (**diff-facts**) sort in the C locale so the lists are the same on every machine - ([d8fc6ca](https://github.com/MRdevX/capo/commit/d8fc6ca31634bcc01d53787f851f47bd9bc7e2a9)) - Mahdi Rashidi
+#### Tests
+- (**evals**) pick review over the generic code-review skill - ([bbe0fe6](https://github.com/MRdevX/capo/commit/bbe0fe666dffd8f2e5e1143fe6961744ec3e41a2)) - Mahdi Rashidi
+
+- - -
+
 ## [v2.2.0](https://github.com/MRdevX/capo/compare/7a94a8da2410f658c7a3d2244928249437ce2139..v2.2.0) - 2026-12-16
 #### Features
 - (**loop**) let agent-merge wait for the checks a project requires - ([ae9df76](https://github.com/MRdevX/capo/commit/ae9df76af8563ac028760edfb2c8e2f6b6580fc4)) - Mahdi Rashidi
