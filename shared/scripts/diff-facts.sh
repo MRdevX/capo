@@ -19,6 +19,7 @@
 # of its parent folder. File contents are never read; .env* files are named, never opened.
 # Exit 0: facts printed. 2: usage, not a repo, or no merge-base.
 set -euo pipefail
+export LC_ALL=C # one sort order on every machine: the lists below are compared and diffed
 . "$(dirname "${BASH_SOURCE[0]}")/lib/git.sh"
 
 base=${1:-}
