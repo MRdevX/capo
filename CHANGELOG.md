@@ -1,6 +1,12 @@
 # Changelog
 
 - - -
+## [v2.3.0](https://github.com/MRdevX/capo/compare/48567abe7182afebceb9ed0c435350dc66b29a95..v2.3.0) - 2026-12-17
+#### Features
+- (**agents**) add meadow the investigator and let autopilot decide with --decide - ([48567ab](https://github.com/MRdevX/capo/commit/48567abe7182afebceb9ed0c435350dc66b29a95)) - Mahdi Rashidi
+
+- - -
+
 ## [v2.2.1](https://github.com/MRdevX/capo/compare/d8fc6ca31634bcc01d53787f851f47bd9bc7e2a9..v2.2.1) - 2026-12-17
 #### Bug Fixes
 - (**diff-facts**) sort in the C locale so the lists are the same on every machine - ([d8fc6ca](https://github.com/MRdevX/capo/commit/d8fc6ca31634bcc01d53787f851f47bd9bc7e2a9)) - Mahdi Rashidi
