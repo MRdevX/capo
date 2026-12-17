@@ -47,7 +47,7 @@ Run `/grill`. Seed the first frontier with whatever these leave open:
 - Rollout order across services, and whether a release of a shared package is needed.
 - Consumers: does the change touch a contract file the **Consumers** fact lists (proto, gRPC handler, route, version, request/response class, signing keys, shared cache keys)? If so, which consumer code depends on it, and the expand/contract order with the consumer team's ticket ([`contracts.md`](../../shared/references/contracts.md)). Run the project's own impact-check skill on a spike if it has one and you are unsure.
 
-Every question carries a recommendation. Facts are fetched, never asked. Decisions with real trade-offs use [`decisions.md`](../../shared/references/decisions.md): the recommendation and the case against it, an options table when there are three or more, then AskUserQuestion. This is the only question format in a plan; the `/grill` rounds are for a standalone grilling.
+Every question carries a recommendation. Facts are fetched, never asked. A decision that turns on facts outside the repo (a library's behaviour, a vendor's recommendation, a standard, a best practice) goes to `meadow` first, one call per decision, all in one message, briefed as [`deciding.md`](../../shared/references/deciding.md) says; her block becomes the decision block, links kept. Decisions with real trade-offs use [`decisions.md`](../../shared/references/decisions.md): the recommendation and the case against it, an options table when there are three or more, then AskUserQuestion. This is the only question format in a plan; the `/grill` rounds are for a standalone grilling.
 
 Done when the frontier is empty and the user has said the understanding is shared.
 

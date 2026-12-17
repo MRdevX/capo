@@ -2,6 +2,8 @@
 
 A decision is anything with more than one reasonable answer whose trade-off is the user's to weigh: scope, data shape, rollout, contract changes, which fix. Facts (what the code does, what is deployed, what the logs say) are fetched first, never asked.
 
+A decision that turns on facts outside the repo (a library's behaviour, a vendor's recommendation, a standard, a best practice) is researched by `meadow` first: [`deciding.md`](deciding.md). Her block fills the one below, with its links. Her `Against it` stands, unless the decision is high-risk, when `paulie` writes it.
+
 ## In chat: one block per decision
 
 Most decisions have two real answers and fit in four lines:

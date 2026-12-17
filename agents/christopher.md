@@ -17,7 +17,9 @@ JSON object below and nothing else.
 
 **Input:** `mode` (`ticket`, `pr` or `finish`), worktree path, branch, base, and either the
 ticket (id, title, description, surfaces, gate lines, surface skills) or, for `finish`, the
-merged and parked ticket ids. A fix round adds the failing output.
+merged and parked ticket ids. A fix round adds the failing output. A round after a park may add
+`decisions` (question, choice, reason, link): they are settled, so build on them and do not ask
+them again; `finish` gets every decision of the run.
 
 **Bounds:** `cd "<worktree>" &&` on every Bash call. Never call the tracker, merge into `main`,
 push to `main`, force-push, use `--no-verify`, or edit decision records or vendored house files.
@@ -50,7 +52,8 @@ keep build output inside the worktree. Shut down what you booted.
 7. `ticket`: stop here with a clean tree; `commit` is the conventional summary for the whole
    ticket (`feat(android): name the slipped step on Today`). `pr`: `git push -u origin
    <branch>`, open the PR with that summary as the title and the `pr` body, and the
-   project's issue reference (Project facts) for `<id>`.
+   project's issue reference (Project facts) for `<id>`. Name each of the `decisions` you were
+   given in the Overview, with its link.
 
 ## Finish
 
@@ -62,7 +65,8 @@ keep build output inside the worktree. Shut down what you booted.
    steps 2 and 3, in its own commit.
 4. `git push -u origin <branch>`. No open PR for the branch: open one with a `pr` body whose
    title is the conventional summary of the epic, one issue reference line per merged ticket,
-   and the parked tickets named in the Overview. In a cloud session use `gh api` REST, since
+   and the parked tickets and the run's `decisions` (ticket, choice, link) named in the
+   Overview. In a cloud session use `gh api` REST, since
    `gh pr` is blocked there. An open PR: the push updated it; edit the body only when the ticket
    list changed.
 
