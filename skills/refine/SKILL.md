@@ -15,21 +15,35 @@ classifier denies once. No ticket-loop.json: stop and say the project is not set
 
 | Call | Does |
 | ---- | ---- |
-| `/refine <id>` | Refine one ticket, split it if too big, un-park a loop park |
+| `/refine <id>` | Refine one ticket, split it if too big, un-park a loop park. Its open questions are researched and put to you with options and trade-offs |
 | `/refine <epic id or Linear project>` | Every open non-epic sub-issue in epic order, plus missing relations |
 | `/refine new <epic or project> "<title>"` | Draft a ticket from the conversation, create it on confirmation |
 
 ## 1. Refine
 
-1. Packet: `issue <id>` (relations, latest comment if it is a loop marker), the epic's
+1. Packet: `issue <id>` (relations, latest comment if it is a loop marker, and a person's
+   reply to a `Parked` comment), the epic's
    description (cache per epic), sibling ids and titles.
 2. Dispatch `artie` with the packet and any triage result. It returns
    `{decidable, patch, relations_to_add, split, questions, decisions}`.
 3. `split` non-empty: go to section 2.
 4. Apply `patch` (`update <id> --patch-file F`, or `save_issue(id, patch)`). A failed anchor:
    re-read and re-dispatch once, then stop. Add `relations_to_add` as `blockedBy`.
-5. Decidable: a loop park goes to `todo`; comment `Refined`. Not decidable: `blocked`, remove
-   the ready label, clear the assignee; comment `Parked` with the questions.
+5. Decidable: a loop park goes to `todo`; comment `Refined`.
+6. Not decidable: research the questions as
+   [`deciding.md`](../../shared/references/deciding.md) says, one `meadow` per researchable
+   question, in one message. Then, by who is running this:
+   - **A person, in a session:** show each comparison in the
+     [`decisions.md`](../../shared/references/decisions.md) format and ask. Dispatch `artie`
+     once more with what they chose as `answers` and go on from step 3. A question they leave
+     open parks the ticket as below.
+   - **`autopilot` with `--decide`,** every question passing the rule: comment `Decided`,
+     `artie` once more with the choices as `answers`, on from step 3.
+   - **Otherwise:** `blocked`, remove the ready label, clear the assignee; comment `Parked` with
+     the questions and her comparison for each.
+
+A ticket the loop parked earlier with bare questions goes the same way: `/refine <id>` researches
+them, and `/refine <epic>` does it for every loop park below the epic, asking ticket by ticket.
 
 `decisions` go in your report; the refined description is the record.
 
@@ -55,6 +69,7 @@ config's `default` tracker unless the user names one. The ready label only when 
 
 ## Limits
 
-- A product question, or a tie no source settles, is a question for a person.
+- A product question, or a tie no source settles, is a question for a person, also with
+  `--decide`.
 - Edit only tickets before `inReview`, only the sections that change, and only relations you
   add. Epics, decision records and tickets a person blocked stay as they are.

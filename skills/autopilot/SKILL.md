@@ -6,14 +6,15 @@ description: >-
   the code can settle, and opens one PR to main at the end; without a scope, one PR per ticket.
   Works with Linear or GitHub issues. Use when told to work the queue, drain an epic or project,
   or keep shipping tickets.
-argument-hint: "[<epic id> | <Linear project>] [--auto-merge] [--max N]"
+argument-hint: "[<epic id> | <Linear project>] [--auto-merge] [--decide] [--max N]"
 model: opus
 effort: medium
 ---
 
 You orchestrate: tracker, rank, worktrees, dispatch, merge, report. Subagents write the code and
 judge, returning JSON only: `hesh` (Haiku), `artie` (Opus),
-`christopher` (Sonnet, or Opus when triage says so).
+`christopher` (Sonnet, or Opus when triage says so). `meadow` (Opus) researches a question
+before it parks a ticket and returns a text block.
 
 Read first, in the repo root: `.agents/ticket-format.md` (the ticket standard, states, comment
 markers), `docs/agent/ticket-loop.md` (this project's surfaces, gate lines, skills, size line,
@@ -24,7 +25,7 @@ set up for the loop (`onboard` covers it). Below, `$LOOP` is `.agents/loop` and
 `<id>` is `ABC-123` on Linear, `#123` on GitHub; with both trackers enabled the id's shape says
 which one it lives in. State names are the config's.
 
-`/autopilot [<epic id> | <Linear project>] [--auto-merge] [--max N]`
+`/autopilot [<epic id> | <Linear project>] [--auto-merge] [--decide] [--max N]`
 
 - **Epic mode** (an epic id, or a Linear project): every non-epic issue at any depth below the
   epic (stories with subtasks count as epics and are skipped, their subtasks are not), whose
@@ -33,6 +34,10 @@ which one it lives in. State names are the config's.
   `project/<project-name-slug>` for a Linear project. GitHub is touched once, at Finish.
 - **Workspace mode** (no scope): ready label + `todo` + unassigned, one PR per ticket, stopping
   at the PR unless `--auto-merge`. Fixes only mechanical gaps, never splits.
+- **`--decide`** (either mode): a parked question is always researched first; with this flag you
+  may also act on the recommendation, under the rule in
+  [`deciding.md`](../../shared/references/deciding.md). Without it the research goes into the
+  `Parked` comment and a person answers.
 
 Bounds for you and every subagent: never push to `main`, force-push, use `--no-verify`, or
 edit decision records or vendored house files. One implementer at a time. Tickets a person
@@ -84,13 +89,14 @@ tools the project's surfaces need (ticket-loop.md) and which exist.
    lastCommentByLoop}]}`; `lastCommentByLoop` is whether a `blocked` issue's latest comment
    starts with `Parked by the ticket loop`.
 2. **Rank.** Pipe it to `node $LOOP/agent-loop.mjs rank`: `claimable`, `waiting`, `stale`,
-   `merged`. Hand back each `merged` (step 9). Exit 2: nothing claimable, go to Finish.
+   `merged`. Hand back each `merged` (step 10). Exit 2: nothing claimable, go to Finish.
 3. **Release** each `stale` claim: `todo`, assignee none, `Released` comment. Re-rank.
 4. **Triage** the first claimable with its description, labels, mode, parked flag and host
    tools. `host_can_run` false: skip it this run and report the missing tool.
 5. **Refine or split** when `ready` is false, `too_big`, or a loop park: run `refine`
-   (`too_big` goes to its split). `refined`: triage again. `split`: back to 1. `parked`: next
-   claimable.
+   (`too_big` goes to its split), as `autopilot`, with `--decide` when you have it; it never
+   asks the user. `refined`: triage
+   again. `split`: back to 1. `parked`: next claimable.
 6. **Claim.** `inProgress`, assignee me, then `node $LOOP/agent-loop.mjs worktree add <id>
    <branch> --base <epic-branch>` (workspace mode: no `--base`). Non-zero: park with the output
    and stop the run.
@@ -99,24 +105,31 @@ tools the project's surfaces need (ticket-loop.md) and which exist.
    lines and skills from ticket-loop.md. It returns `{outcome, commit, pr, questions, split,
    debt, gate, attempts}`. `too_big`: hand `split` to the refine skill, `worktree remove <id>`,
    back to 1.
-8. **Land.**
+8. **Research** when it returned `parked`, as
+   [`deciding.md`](../../shared/references/deciding.md) says: one `meadow` per researchable
+   question, in one message. With `--decide` and every question passing its rule: one `Decided`
+   comment, then the implementer once more in the same worktree with `decisions` (question,
+   choice, reason, link), and on from its new return. Otherwise park (step 10) with her
+   comparisons.
+9. **Land.**
    - Epic mode: `node $LOOP/agent-loop.mjs epic merge <id> "<commit>" --into <epic-branch>`.
      Exit 3 (epic moved): one round with the implementer, "rebase onto <epic-branch>", then
      merge again.
    - Workspace mode with `--auto-merge`: `node $LOOP/agent-merge.mjs merge <pr>`. Exit 4: one
      fix round, merge again; still red, park with the PR. Exit 5 or 6: leave it open.
-9. **Hand back.**
+10. **Hand back.**
    - Landed: `inReview`; each `debt` item is a backlog ticket (search the title first); one
      `Merged` (epic mode) or `Shipped` comment.
-   - Parked: `blocked`, remove the ready label, clear the assignee, one `Parked` comment.
+   - Parked: `blocked`, remove the ready label, clear the assignee, one `Parked` comment, with
+     the comparison for each researched question.
    - Always: `worktree remove <id>` and a ledger line `<id> | outcome | sha or PR | model |
-     attempts`. Back to 1.
+     attempts | researched, decided`. Back to 1.
 
 ## Finish (epic mode)
 
 When rank exits 2 and `epic status <epic-branch>` shows `unpushed` > 0, dispatch the
-implementer with `mode: finish`, the epic worktree, the branch, and the merged and parked ticket
-ids. It merges `origin/main`, runs the full gate and one review on the combined diff, pushes, and
+implementer with `mode: finish`, the epic worktree, the branch, the merged and parked ticket
+ids, and every decision you made with `--decide`. It merges `origin/main`, runs the full gate and one review on the combined diff, pushes, and
 opens the PR or updates the open one. It returns `{outcome, pr, gate, questions}`. One `Epic PR`
 comment on the epic. Red after its fix round: report the branch and the failure, push nothing.
 
@@ -132,4 +145,5 @@ in a row.
 ## Report
 
 The ledger, the epic PR or branch, `waiting` with reasons, skipped tickets with the missing
-tool, parked tickets with their questions, and tickets created (splits and debt).
+tool, parked tickets with their questions and `meadow`'s comparison for each, every decision
+made with `--decide` (ticket, question, choice, link), and tickets created (splits and debt).

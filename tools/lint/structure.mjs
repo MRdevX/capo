@@ -10,7 +10,7 @@ import { projectFacts, source, sourcePaths } from '../cli/install-map.mjs';
 const SKILL_KEYS = ['name', 'description', 'argument-hint', 'model', 'effort', 'context', 'disable-model-invocation'];
 const AGENT_KEYS = ['name', 'description', 'tools', 'disallowedTools', 'model', 'effort', 'maxTurns', 'skills', 'color'];
 const SKILL_JOBS = ['Day', 'Ticket', 'Plan', 'Build', 'Review', 'PR', 'CI', 'Debug', 'Verify', 'Queue', 'Setup'];
-const AGENT_ROLES = ['Standards review', 'Spec review', 'Security review', 'Skeptic', 'Evidence', 'Implementer', 'Ticket refiner', 'Ticket sizer'];
+const AGENT_ROLES = ['Standards review', 'Spec review', 'Security review', 'Skeptic', 'Evidence', 'Implementer', 'Ticket refiner', 'Ticket sizer', 'Investigator'];
 const SKILL_ENTRIES = ['SKILL.md', 'references', 'scripts', 'assets'];
 const SKILL_MAX_LINES = 250;
 const CODE_MAX_LINES = 400;
