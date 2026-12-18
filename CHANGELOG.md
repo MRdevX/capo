@@ -1,6 +1,12 @@
 # Changelog
 
 - - -
+## [v2.3.1](https://github.com/MRdevX/capo/compare/10423e03a76d88fa0ceec0c47034cff4602f23de..v2.3.1) - 2026-12-18
+#### Bug Fixes
+- (**loop**) merge with the method the repository allows - ([10423e0](https://github.com/MRdevX/capo/commit/10423e03a76d88fa0ceec0c47034cff4602f23de)) - Mahdi Rashidi
+
+- - -
+
 ## [v2.3.0](https://github.com/MRdevX/capo/compare/48567abe7182afebceb9ed0c435350dc66b29a95..v2.3.0) - 2026-12-17
 #### Features
 - (**agents**) add meadow the investigator and let autopilot decide with --decide - ([48567ab](https://github.com/MRdevX/capo/commit/48567abe7182afebceb9ed0c435350dc66b29a95)) - Mahdi Rashidi
