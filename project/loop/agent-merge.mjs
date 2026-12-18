@@ -4,7 +4,8 @@
 // that came out of it may land without a human.
 //
 //   status <pr>  -> the verdict for one PR, reads only
-//   merge  <pr>  -> poll until the checks settle, then squash-merge, or exit non-zero
+//   merge  <pr>  -> poll until the checks settle, then merge with the repository's allowed method
+//                   (squash, else a merge commit, else rebase), or exit non-zero
 //   main-health  -> was the last run of `mainWorkflow` (docs/agent/ticket-loop.json, else any
 //                   workflow) on main green (the next pass's precondition)
 //
@@ -37,14 +38,13 @@ import { join } from 'node:path';
 import { verdict } from './lib/checks.mjs';
 import { fail, out } from './lib/cli.mjs';
 import { CONFIG_FILE, checkoutRoot, loopConfig } from './lib/config.mjs';
+import { mergeMethod } from './lib/merge-method.mjs';
 
 const EXIT = { ok: 0, error: 1, red: 4, timeout: 5, blocked: 6, mainRed: 7 };
 
 const DEFAULT_TIMEOUT_MINS = 25;
 const DEFAULT_POLL_SECS = 20;
 const DEFAULT_GRACE_SECS = 120;
-
-const MERGE_METHOD = '--squash';
 
 function arg(name, fallback) {
   const index = process.argv.indexOf(`--${name}`);
@@ -288,7 +288,9 @@ async function cmdMerge(pr) {
     );
   }
 
-  const merged = gh(['pr', 'merge', pr, MERGE_METHOD, '--delete-branch']);
+  const method = mergeMethod(ghJson(['api', 'repos/{owner}/{repo}'], 'the repository settings'));
+  if (!method) fail('The repository allows no merge method.');
+  const merged = gh(['pr', 'merge', pr, method, '--delete-branch']);
   if (merged.status !== 0) {
     fail(`Checks were green but the merge failed: ${merged.stderr?.trim() || 'unknown error'}`);
   }
