@@ -58,21 +58,23 @@ function copyFiles(project, copies, { dryRun, report }) {
   return files;
 }
 
-function syncSettings(project, writtenDenyRules, { dryRun, report }) {
-  const { path, settings } = readSettings(project);
+function syncSettings({ path, settings }, writtenDenyRules, { dryRun, report }) {
   const { settings: merged, written } = mergeHouseDenyRules(mergeHouseHooks(settings), writtenDenyRules);
   if (JSON.stringify(merged) === JSON.stringify(settings)) {
     report('unchanged', path);
     return written;
   }
+  const existed = existsSync(path);
   if (!dryRun) writeJson(path, merged);
-  report(existsSync(path) ? 'updated' : 'added', path, 'house hooks and deny rules');
+  report(existed ? 'updated' : 'added', path, 'house hooks and deny rules');
   return written;
 }
 
 export function sync({ project, ...context }) {
   const lockPath = join(project, projectPaths.lock);
   const previous = readJson(lockPath, null);
+  const settings = readSettings(project);
+  const commit = sourceCommit();
 
   removeStale(join(project, projectPaths.skills), projectSkills, context);
   removeStale(join(project, projectPaths.agents), subagents, context);
@@ -83,9 +85,9 @@ export function sync({ project, ...context }) {
 
   // Subagents live in .claude/agents and cite ../shared, so .claude needs the folder beside them.
   link(join(project, projectPaths.shared), join(project, projectPaths.sharedLink), context, { relativeTarget: true });
-  const denyRules = syncSettings(project, previous?.denyRules, context);
+  const denyRules = syncSettings(settings, previous?.denyRules, context);
 
-  const lock = { source: 'github.com/MRdevX/capo', commit: sourceCommit(), files, denyRules };
+  const lock = { source: 'github.com/MRdevX/capo', commit, files, denyRules };
   const same =
     previous?.commit === lock.commit &&
     JSON.stringify(previous?.files) === JSON.stringify(files) &&

@@ -14,7 +14,7 @@ function missingFacts(project) {
   const agentsFile = join(project, 'AGENTS.md');
   if (!existsSync(agentsFile)) return ['AGENTS.md'];
   const text = readFileSync(agentsFile, 'utf8');
-  return projectFacts.filter((fact) => !new RegExp(`^\\|\\s*${fact}\\s*\\|`, 'm').test(text));
+  return projectFacts.filter((fact) => !new RegExp(`^\\|\\s*(\\*\\*)?${fact}(\\*\\*)?\\s*\\|`, 'm').test(text));
 }
 
 function brokenSkillLinks(dir) {
@@ -60,7 +60,7 @@ function projectsUnder(root) {
 
 function projectProblems(project) {
   const lock = readJson(join(project, projectPaths.lock));
-  const edited = Object.entries(lock.files).filter(([file, hash]) => {
+  const edited = Object.entries(lock?.files ?? {}).filter(([file, hash]) => {
     const path = join(project, file);
     return !existsSync(path) || sha256(path) !== hash;
   });

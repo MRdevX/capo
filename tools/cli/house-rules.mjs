@@ -1,31 +1,51 @@
 #!/usr/bin/env node
 import { homedir } from 'node:os';
 import { dirname, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
 import { install } from './commands/install.mjs';
 import { status } from './commands/status.mjs';
 import { sync } from './commands/sync.mjs';
 import { source } from './install-map.mjs';
+import { JsonFileError } from './lib/fs.mjs';
 
 const USAGE = 'Usage: house-rules <install|sync|status> [--dry-run] [--global] [--project=<dir>] [--root=<dir>]';
 
-const [command, ...rest] = process.argv.slice(2);
-const flags = new Set(rest.filter((arg) => arg.startsWith('--')));
-const valueOf = (name) => rest.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
-const dryRun = flags.has('--dry-run');
+function parse(argv) {
+  try {
+    return parseArgs({
+      args: argv,
+      allowPositionals: true,
+      options: { 'dry-run': { type: 'boolean' }, global: { type: 'boolean' }, project: { type: 'string' }, root: { type: 'string' } },
+    });
+  } catch (error) {
+    console.error(`house-rules: ${error.message}\n${USAGE}`);
+    return process.exit(1);
+  }
+}
+
+const { positionals, values } = parse(process.argv.slice(2));
+const [command] = positionals;
+const dryRun = Boolean(values['dry-run']);
 const results = [];
 const report = (status, path, detail = '') => results.push({ status, path, detail });
 const context = { dryRun, report };
 
 const commands = {
-  install: () => install({ ...context, globalInstall: flags.has('--global') }),
-  sync: () => sync({ ...context, project: resolve(valueOf('project') ?? process.cwd()) }),
-  status: () => status({ ...context, root: resolve(valueOf('root') ?? process.env.HOUSE_RULES_ROOT ?? dirname(dirname(source))) }),
+  install: () => install({ ...context, globalInstall: Boolean(values.global) }),
+  sync: () => sync({ ...context, project: resolve(values.project ?? process.cwd()) }),
+  status: () => status({ ...context, root: resolve(values.root ?? process.env.HOUSE_RULES_ROOT ?? dirname(dirname(source))) }),
 };
-if (!commands[command]) {
+if (!commands[command] || positionals.length > 1) {
   console.error(USAGE);
   process.exit(1);
 }
-commands[command]();
+try {
+  commands[command]();
+} catch (error) {
+  if (!(error instanceof JsonFileError)) throw error;
+  console.error(`house-rules ${command}: ${error.message}`);
+  process.exit(1);
+}
 
 const home = homedir();
 console.log(`${dryRun ? '[dry run] ' : ''}house-rules ${command} from ${source}`);

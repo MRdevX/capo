@@ -24,3 +24,8 @@ test('merging twice gives the same settings', () => {
 test('reports the hooks a project lacks', () => {
   assert.deepEqual(missingHouseHooks({}), ['guard-bash.sh', 'format-on-edit.sh', 'post-compact.sh']);
 });
+
+test('a hook group without a hooks list is dropped instead of crashing the merge', () => {
+  const merged = mergeHouseHooks({ hooks: { PreToolUse: [{ matcher: 'Bash' }] } });
+  assert.deepEqual(missingHouseHooks(merged), []);
+});

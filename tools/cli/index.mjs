@@ -44,6 +44,7 @@ export function render() {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const file = sourcePaths.readme;
   const readme = readFileSync(file, 'utf8');
+  if (!readme.includes(START) || !readme.includes(END)) throw new Error(`${file} needs the ${START} and ${END} markers`);
   const next = readme.slice(0, readme.indexOf(START)) + render() + readme.slice(readme.indexOf(END) + END.length);
   if (process.argv.includes('--write')) writeFileSync(file, next);
   else process.stdout.write(`${render()}\n`);

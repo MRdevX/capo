@@ -193,3 +193,35 @@ test('sync writes the house deny rules, replaces the ones it wrote, and keeps th
   sync();
   assert.deepEqual(deny(), [...own, ...houseDenyRules.slice(1)]);
 });
+
+test('sync reports a new settings file as added, and an unknown flag changes nothing', () => {
+  const project = gitProject();
+  assert.match(syncProject(project), /added\s+\S+\.claude\/settings\.json/);
+
+  const other = gitProject();
+  const typo = cli(['sync', `--project=${other}`, '--dryrun']);
+  assert.equal(typo.status, 1);
+  assert.match(typo.stderr, /--dryrun/);
+  assert.equal(existsSync(join(other, '.agents')), false);
+});
+
+test('sync stops before writing anything when the project settings are not JSON', () => {
+  const project = gitProject();
+  mkdirSync(join(project, '.claude'), { recursive: true });
+  writeFileSync(join(project, '.claude/settings.json'), '{ "hooks": ');
+  const result = cli(['sync', `--project=${project}`]);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /settings\.json is not valid JSON/);
+  assert.equal(existsSync(join(project, '.agents')), false);
+});
+
+test('status accepts bold fact rows, as the scripts that read the facts do', () => {
+  const root = mkdtempSync(join(tmpdir(), 'house-rules-root-'));
+  const project = join(root, 'org/repo');
+  mkdirSync(join(project, '.agents'), { recursive: true });
+  writeFileSync(join(project, '.agents/house-rules.lock.json'), JSON.stringify({ files: {} }));
+  const rows = readFileSync(join(source, 'project/templates/AGENTS.md'), 'utf8').replace(/^\| ([A-Z][^|]*?) \|/gm, '| **$1** |');
+  writeFileSync(join(project, 'AGENTS.md'), rows);
+  const result = cli(['status', `--root=${root}`]);
+  assert.doesNotMatch(result.stdout, /missing facts/);
+});
