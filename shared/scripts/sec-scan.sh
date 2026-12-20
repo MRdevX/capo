@@ -73,7 +73,7 @@ else
       requirements*.txt) have pip-audit && { run "deps ($l)" pip-audit -r "$l"; ran=1; } ;;
     esac
   done <<<"$locks"
-  [[ $ran == 1 ]] || report deps "skipped (no osv-scanner or audit tool for: $(echo $locks))"
+  [[ $ran == 1 ]] || report deps "skipped (no osv-scanner or audit tool for: ${locks//$'\n'/ })"
 fi
 
 flows=()

@@ -8,11 +8,13 @@ set -euo pipefail
 since=${1:?usage: review-outcomes.sh <YYYY-MM-DD> [owner]}
 owner=${2:-$(default_owner)}
 me=$(gh api user -q .login)
+[[ $(gh api "users/$owner" -q .type) == Organization ]] && scope=org || scope=user
 
 # ponytail: first 50 PRs and 100 threads per PR, no pagination; enough for one sprint.
-gh api graphql -f q="org:$owner is:pr reviewed-by:$me updated:>=$since" -f query='
+result=$(gh api graphql -f q="$scope:$owner is:pr reviewed-by:$me updated:>=$since" -f query='
 query($q: String!) {
   search(query: $q, type: ISSUE, first: 50) {
+    issueCount
     nodes { ... on PullRequest {
       number state repository { name }
       reviewThreads(first: 100) { nodes {
@@ -21,7 +23,10 @@ query($q: String!) {
       } }
     } }
   }
-}' | jq -r --arg me "$me" '
+}')
+count=$(jq '.data.search.issueCount' <<<"$result")
+((count <= 50)) || echo "review-outcomes.sh: $count PRs match; only the first 50 are listed" >&2
+jq -r --arg me "$me" <<<"$result" '
   def clip: gsub("[\r\n]+"; " ") | gsub("\\|"; "\\|") | .[0:120];
   "| PR | Label | Resolved | Outdated | PR state | Reply | Thread |",
   "| --- | --- | --- | --- | --- | --- | --- |",
