@@ -13,15 +13,16 @@
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/lib/git.sh"
 
-KEY="${1:?usage: shipped.sh KEY [owner]}"
-OWNER="${2:-$(default_owner)}"
+for tool in gh jq; do command -v "$tool" >/dev/null || { echo "shipped.sh: needs $tool" >&2; exit 1; }; done
+key="${1:?usage: shipped.sh KEY [owner]}"
+owner="${2:-$(default_owner)}"
 
-echo "## PRs whose TITLE names $KEY"
+echo "## PRs whose TITLE names $key"
 echo
 
-gh search prs "$KEY" --owner "$OWNER" --limit 50 \
+gh search prs "$key" --owner "$owner" --limit 50 \
   --json number,title,repository,state,url \
-| jq -r --arg key "$KEY" '.[] | select(.title | test("\\b" + $key + "\\b"))
+| jq -r --arg key "$key" '.[] | select(.title | test("\\b" + $key + "\\b"))
     | "\(.repository.nameWithOwner)\t\(.number)\t\(.state)\t\(.title)"' \
 | while IFS=$'\t' read -r repo num state title; do
     echo "### $repo#$num [$state]"

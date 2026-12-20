@@ -8,9 +8,11 @@
 #   deps      advisories for a changed lockfile: osv-scanner, else the package manager's audit
 #   actions   actionlint and zizmor on changed workflow files
 # Exit 0 clean, 1 findings, 2 usage. Findings in a changed file may be older than the branch.
+# -e is off on purpose: each scanner's exit status is collected, not fatal.
 set -uo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/lib/usage.sh"
 base=${1:-}; repo=${2:-.}
-[[ -n $base ]] || { sed -n '2,10p' "$0"; exit 2; }
+[[ -n $base ]] || { usage; exit 2; }
 cd "$repo" && cd "$(git rev-parse --show-toplevel)" || exit 2
 mb=$(git merge-base "$base" HEAD) || { echo "sec-scan.sh: no merge-base with $base" >&2; exit 2; }
 
@@ -48,7 +50,7 @@ else
   run sast semgrep scan "${args[@]}" --metrics=off --disable-version-check --error --quiet "${files[@]}"
 fi
 
-locks=$(changed '(^|/)(yarn\.lock|pnpm-lock\.yaml|package-lock\.json|uv\.lock|poetry\.lock|requirements[^/]*\.txt|go\.sum|Cargo\.lock|Gemfile\.lock)$' || true)
+locks=$(changed "$LOCKFILES" || true)
 if [[ -z $locks ]]; then report deps "skipped (no lockfile changed)"
 elif have osv-scanner; then
   args=()

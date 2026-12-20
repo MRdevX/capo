@@ -8,20 +8,20 @@
 # .claude/worktree-setup.sh, untracked is fine), run inside the new worktree; none means no setup.
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/lib/git.sh"
-if [[ -n ${WORKTREE_ROOT:-} ]]; then M=$WORKTREE_ROOT
-elif root=$(main_root 2>/dev/null); then M=$(dirname "$root")
-else M=$PWD; fi
+. "$(dirname "${BASH_SOURCE[0]}")/lib/usage.sh"
+if [[ -n ${WORKTREE_ROOT:-} ]]; then root_parent=$WORKTREE_ROOT
+elif root=$(main_root 2>/dev/null); then root_parent=$(dirname "$root")
+else root_parent=$PWD; fi
 die() { echo "worktree.sh: $*" >&2; exit 1; }
-default_branch() { git -C "$1" symbolic-ref --short refs/remotes/origin/HEAD | sed 's|^origin/||'; }
 # PR state per branch, one API call per repo: "<branch>\t<STATE>" lines
-pr_states() { gh pr list --repo "$(git -C "$1" remote get-url origin | sed -E 's|.*github.com[:/]||; s|\.git$||')" \
+pr_states() { gh pr list --repo "$(repo_slug "$1")" \
   --author @me --state all --limit 300 --json headRefName,state -q '.[] | "\(.headRefName)\t\(.state)"' 2>/dev/null || true; }
 quiet() { # run a setup command, print its output only when it fails
   local output; output=$("$@" 2>&1) || { tail -40 <<<"$output"; die "setup failed: $*"; }; }
 
 case ${1:-} in
 new)
-  repo=$M/${2:?repo}; branch=${3:?branch}; wt=$repo/.claude/worktrees/${branch##*/}
+  repo=$root_parent/${2:?repo}; branch=${3:?branch}; wt=$repo/.claude/worktrees/${branch##*/}
   [[ -d $repo/.git ]] || die "no repo at $repo"
   def=$(default_branch "$repo")
   git -C "$repo" fetch -q origin "$def"
@@ -49,7 +49,7 @@ done)
   echo "removed $wt (branch $branch kept)" ;;
 
 list)
-  repo=$(cd "$M/${2:?repo}" && pwd -P); def=$(default_branch "$repo"); prs=$(pr_states "$repo")
+  repo=$(cd "$root_parent/${2:?repo}" && pwd -P); def=$(default_branch "$repo"); prs=$(pr_states "$repo")
   printf '%-52s %-44s %-10s %s\n' WORKTREE BRANCH STATE PLANS
   git -C "$repo" worktree list --porcelain | sed -n 's/^worktree //p' | while IFS= read -r wt; do
     [[ $wt == "$repo" ]] && continue
@@ -65,5 +65,5 @@ list)
     printf '%-52s %-44s %-10s %s\n' "${wt#"$repo"/.claude/worktrees/}" "${branch:-(detached)}" "$state" "$plans"
   done ;;
 
-*) sed -n '2,8p' "$0"; exit 2 ;;
+*) usage; exit 2 ;;
 esac

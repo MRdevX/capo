@@ -20,3 +20,19 @@ fact_rows() {
   [ $# -gt 0 ] || return 0
   grep -hE "^\|[[:space:]]*(\*\*)?$name(\*\*)?[[:space:]]*\|" "$@" 2>/dev/null || true
 }
+
+# service_map_path [dir]: the file the first Service map fact names, resolved against the file it is in.
+service_map_path() {
+  local file value
+  while IFS= read -r file; do
+    value=$(fact_rows 'Service map' "$file" | head -1 | grep -oE '`[^`]+\.md`' | head -1 | tr -d '`') || true
+    [ -n "$value" ] || continue
+    case $value in
+      \~/*) echo "$HOME/${value#\~/}" ;;
+      /*) echo "$value" ;;
+      *) echo "$(dirname "$file")/$value" ;;
+    esac
+    return 0
+  done < <(fact_files "${1:-.}")
+  return 1
+}

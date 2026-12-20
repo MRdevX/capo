@@ -22,10 +22,11 @@ set -euo pipefail
 export LC_ALL=C # one sort order on every machine: the lists below are compared and diffed
 . "$(dirname "${BASH_SOURCE[0]}")/lib/git.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/lib/facts.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/lib/usage.sh"
 
 base=${1:-}
 head=${2:-}
-[ -n "$base" ] || { sed -n '2,5p' "$0" >&2; exit 2; }
+[ -n "$base" ] || { usage; exit 2; }
 top=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "diff-facts: not a git repository" >&2; exit 2; }
 cd "$top"
 mb=$(git merge-base "$base" "${head:-HEAD}" 2>/dev/null) || { echo "diff-facts: no merge-base with $base" >&2; exit 2; }
@@ -54,7 +55,7 @@ SURFACE_PARTS=(
   'crypt|secret|signature|signing'
   '(^|[/._-])(hash(ing)?|keys?|kms|vault|certs?)([/._-]|$)|(^|/)\.env'
   # supply chain: the lockfiles sec-scan.sh audits (deploy files are the infra key)
-  '(^|/)(yarn\.lock|pnpm-lock\.yaml|package-lock\.json|uv\.lock|poetry\.lock|requirements[^/]*\.txt|go\.sum|Cargo\.lock|Gemfile\.lock)$'
+  "$LOCKFILES"
 )
 SURFACE=$(IFS='|'; echo "${SURFACE_PARTS[*]}")
 
