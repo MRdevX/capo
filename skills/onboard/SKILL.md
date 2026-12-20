@@ -46,7 +46,7 @@ directly. Sync also merges the house hooks (Bash guard, format on edit, context 
 into `.claude/settings.json`. Then link the skills:
 
 ```bash
-pnpm house-rules:sync        # or: node ~/.house-rules/bin/house-rules.mjs sync --project=.
+pnpm house-rules:sync        # or: node ~/.house-rules/tools/cli/house-rules.mjs sync --project=.
 mkdir -p .claude .cursor
 ln -sfn ../.agents/skills .claude/skills
 ln -sfn ../.agents/skills .cursor/skills
@@ -93,7 +93,7 @@ deployable on one target: no map, and no row.
 
 - [`facts-check.sh`](../../shared/scripts/facts-check.sh) prints `0 stale`: every path, rule glob,
   command and service-map row the new facts name exists (`/facts-check` explains a hit).
-- `node "$HR/bin/house-rules.mjs" status` lists the project with no drift.
+- `node "$HR/tools/cli/house-rules.mjs" status` lists the project with no drift.
 - The gate passes.
 - One commit per concern (`docs(agents): …`, `chore(agents): vendor house rules`), and a PR in
   the `pr` format.

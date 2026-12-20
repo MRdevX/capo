@@ -38,4 +38,4 @@ Load your checkout as a plugin for one session:
 claude --plugin-dir /path/to/house-rules
 ```
 
-To see what a project receives, `node bin/house-rules.mjs sync --project=<scratch folder>`.
+To see what a project receives, `node tools/cli/house-rules.mjs sync --project=<scratch folder>`.

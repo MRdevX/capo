@@ -10,7 +10,7 @@
   },
   "type": "module",
   "bin": {
-    "house-rules": "bin/house-rules.mjs"
+    "house-rules": "tools/cli/house-rules.mjs"
   },
   "engines": {
     "node": ">=20"
