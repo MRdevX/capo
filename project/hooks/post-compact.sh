@@ -9,16 +9,17 @@ branch=$(git branch --show-current 2>/dev/null)
 
 ticket=$(grep -oE '([A-Z]+-[0-9]+|gh-[0-9]+)' <<<"$branch" | head -1)
 if [ -z "$ticket" ]; then
-  ticket=$(grep -oE '[a-z]+-[0-9]+' <<<"$branch" | head -1 | tr '[:lower:]' '[:upper:]')
+  ticket=$(grep -oE '/[a-z]+-[0-9]+' <<<"$branch" | head -1 | tr -d / | tr '[:lower:]' '[:upper:]')
 fi
-# The Gate fact, looked up like shared/scripts/lib/facts.sh (not sourced: hooks land in another folder): this
-# checkout, then the main checkout, where an untracked CLAUDE.local.md lives, then its parent folder.
+# The Gate fact, looked up like fact_files and fact_rows in shared/scripts/lib/facts.sh (not sourced: hooks land in
+# another folder): the main checkout, where an untracked CLAUDE.local.md lives, then its parent folder.
 main=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
 main=${main%/.git}
+main=${main:-$PWD}
 gate=""
-for dir in . ${main:+"$main" "$(dirname "$main")"}; do
+for dir in "$main" "$(dirname "$main")"; do
   for name in AGENTS.md CLAUDE.md CLAUDE.local.md; do
-    [ -n "$gate" ] || gate=$(grep -m1 -hE '^\|[[:space:]]*(\*\*)?Gate(\*\*)?[[:space:]]*\|' "$dir/$name" 2>/dev/null | cut -d'|' -f3 | xargs)
+    [ -n "$gate" ] || gate=$(grep -m1 -hE '^\|[[:space:]]*(\*\*)?Gate(\*\*)?[[:space:]]*\|' "$dir/$name" 2>/dev/null | cut -d'|' -f3 | sed -E 's/^[[:space:]]+|[[:space:]]+$//g')
   done
 done
 
