@@ -67,6 +67,24 @@ const blocked = [
   'rm -rf ../sibling',
   'psql postgres://user@prod.example.com/db -c "DROP TABLE users"',
   'echo "DROP TABLE users" | psql postgres://user@prod.example.com/db',
+  'git -c k=v push --force origin x',
+  'git --no-pager push origin main',
+  'git -C repo -c core.pager=cat push origin +feat',
+  'rm -rf "/etc"',
+  "rm -rf '/'",
+  'rm -r -f /',
+  'rm --recursive --force ~',
+  'rm -R -f ~/projects',
+  'rm -rf /tmp/../etc',
+  'rm -rf /work/project/../other',
+  'rm -rf $CLAUDE_PROJECT_DIR/../x',
+  'psql postgres://u@prod.example.com/app -c "select 1; drop table t"',
+  'kubectl create secret generic x --from-literal=a=b',
+  'kubectl replace -f deploy.yaml',
+  'kubectl set image deployment/api api=img:2',
+  'kubectl label node node-1 role=db',
+  'kubectl annotate pod api-0 note=x',
+  'kubectl run debug --image=busybox',
 ];
 
 const allowed = [
@@ -106,6 +124,11 @@ const allowed = [
   'rm file.txt',
   'psql postgres://postgres@localhost:5432/app -c "TRUNCATE TABLE jobs"',
   'echo "git push origin main is blocked"',
+  'git --no-pager log --oneline',
+  'git -c color.ui=never push origin feat',
+  'rm -r docs/old',
+  'rm -rf "/work/project/dist"',
+  'kubectl config set-context --current --namespace=x',
 ];
 
 for (const command of blocked) {
@@ -157,6 +180,32 @@ test('blocks a commit whose staged changes contain a secret', { skip: !hasGitlea
   git('add', 'config.js');
   assert.equal(guard('git commit -m leak', {}, dir), 2);
   assert.equal(guard(`git -C ${dir} commit -m leak`, {}, '/'), 2);
+});
+
+test('scans tracked edits that commit -a takes, and fails open when gitleaks itself fails', { skip: !hasGitleaks }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'guard-leak-'));
+  const git = (...args) => spawnSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args]);
+  git('init', '-q');
+  writeFileSync(join(dir, 'config.js'), 'const key = null;\n');
+  git('add', 'config.js');
+  git('commit', '-qm', 'init');
+  writeFileSync(join(dir, 'config.js'), "const key = 'ghp_" + 'a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8' + "';\n");
+  assert.equal(guard('git commit -m tracked', {}, dir), 0);
+  assert.equal(guard('git commit -am tracked', {}, dir), 2);
+  assert.equal(guard('git -c a=b commit --all -m tracked', {}, dir), 2);
+
+  writeFileSync(join(dir, '.gitleaks.toml'), 'this is [not toml\n');
+  assert.equal(guard('git commit -am tracked', {}, dir), 0);
+});
+
+test('warns and allows everything when jq is missing', () => {
+  const result = spawnSync('/bin/bash', [join(hooks, 'guard-bash.sh')], {
+    input: JSON.stringify({ tool_input: { command: 'git push --force' } }),
+    env: { PATH: '/nonexistent' },
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 0);
+  assert.match(result.stderr, /jq is not installed/);
 });
 
 test('post-compact prints the branch, ticket and gate', () => {

@@ -126,6 +126,12 @@ const table = {
       'kubectl cordon node-1',
       'kubectl rollout restart deployment/api',
       'kubectl rollout undo deployment/api',
+      'kubectl create secret generic x --from-literal=a=b',
+      'kubectl replace -f deploy.yaml',
+      'kubectl run debug --image=busybox',
+      'kubectl set image deployment/api api=img:2',
+      'kubectl label node node-1 role=db',
+      'kubectl annotate pod api-0 note=x',
     ],
     not: [
       'kubectl get pods',
