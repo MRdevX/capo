@@ -40,5 +40,6 @@ Template: [`project/templates/decision-record.md`](../../project/templates/decis
 | [HR-0029](0029-facts-check-runs-on-node.md) | Run facts-check on Node, split into one module per check | `accepted` | 2026-12-20 |
 | [HR-0030](0030-retro-is-a-machine-skill.md) | Keep retro out of projects, as a skill only a machine install gets | `accepted` | 2026-12-20 |
 | [HR-0031](0031-one-plugin-for-the-directory.md) | List one plugin in the plugin directory, the same one the marketplace serves, with no lite copy | `accepted` | 2026-12-20 |
+| [HR-0032](0032-verified-before-the-directory.md) | Get the publishing organization Verified before submitting to the plugin directory, and appeal what the guard needs | `accepted` | 2026-12-20 |
 
 Cite these as **HR-NNNN** so they never collide with a project's own **DR-NNNN**.

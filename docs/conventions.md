@@ -99,6 +99,7 @@ The plugin is the repo root, and the plugin directory lists the same commit this
 | No file over 256 KiB, no binary that is not an image, no more than 512 files | yes |
 | `claude plugin validate .claude-plugin/plugin.json --strict --profile directory` passes | in CI |
 | A finding from the directory's scan is fixed on `main`, never in a variant made for the directory | no |
+| A finding on code a safety hook or the Linear client needs is appealed, not coded around ([HR-0032](decisions/0032-verified-before-the-directory.md)). The portal's Validate takes a branch and finds more than the CI check | no |
 
 ## Code
 
