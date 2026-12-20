@@ -1,6 +1,6 @@
 {
   "name": "capo",
-  "version": "2.3.1",
+  "version": "3.0.0",
   "private": true,
   "description": "Capo: house rules, skills and subagents for Claude Code, as a plugin or vendored into each project",
   "license": "MIT",
@@ -10,7 +10,7 @@
   },
   "type": "module",
   "bin": {
-    "house-rules": "bin/house-rules.mjs"
+    "house-rules": "tools/cli/house-rules.mjs"
   },
   "engines": {
     "node": ">=20"

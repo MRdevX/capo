@@ -16,9 +16,8 @@ if (!existsSync(checkout)) {
   execFileSync('git', ['-C', checkout, 'pull', '--quiet', '--ff-only'], { stdio: 'inherit' });
 }
 
+const cli = ['tools/cli/house-rules.mjs', 'bin/house-rules.mjs']
+  .map((path) => join(checkout, path))
+  .find((path) => existsSync(path));
 const projectArgs = command === 'sync' ? [`--project=${root}`] : [];
-execFileSync(
-  process.execPath,
-  [join(checkout, 'bin/house-rules.mjs'), command, ...projectArgs, ...args],
-  { stdio: 'inherit' },
-);
+execFileSync(process.execPath, [cli, command, ...projectArgs, ...args], { stdio: 'inherit' });

@@ -247,6 +247,15 @@ function brokenSkills(project) {
   ];
 }
 
+function oldWrapper(project) {
+  const wrapper = join(project, 'scripts/house-rules.mjs');
+  if (!existsSync(wrapper)) return [];
+  const text = readFileSync(wrapper, 'utf8');
+  return text.includes('bin/house-rules.mjs') && !text.includes('tools/cli/house-rules.mjs')
+    ? ['scripts/house-rules.mjs runs bin/house-rules.mjs; change it to tools/cli/house-rules.mjs']
+    : [];
+}
+
 function status() {
   const rootFlag = rest.find((arg) => arg.startsWith('--root='));
   const root = resolve(
@@ -294,6 +303,7 @@ function status() {
       denyRules.length ? `missing ${denyRules.length} house deny rule(s); run sync` : null,
       agentsLines > 200 ? `AGENTS.md is ${agentsLines} lines; keep it under 200` : null,
       ...brokenSkills(project),
+      ...oldWrapper(project),
     ].filter(Boolean);
     report(problems.length ? 'drift' : 'unchanged', project, problems.join('; '));
   }

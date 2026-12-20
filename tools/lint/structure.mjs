@@ -136,6 +136,10 @@ function tracked(root, pattern) {
     .filter((file) => file && existsSync(join(root, file)));
 }
 
+export function layoutProblems(root) {
+  return existsSync(join(root, 'bin')) ? ['top-level `bin/` folder; claude.ai and Cowork refuse the plugin (HR-0028)'] : [];
+}
+
 export function repoProblems(root = source) {
   const at = (path) => join(root, path);
   const read = (path) => readFileSync(at(path), 'utf8');
@@ -146,6 +150,7 @@ export function repoProblems(root = source) {
     return rows.join() === projectFacts.join() ? [] : [`Project facts are ${rows.join(', ')}; install-map.mjs lists ${projectFacts.join(', ')}`];
   };
   return [
+    ...layoutProblems(root),
     ...readdirSync(sourcePaths.skills).flatMap((name) => report(`skills/${name}`, [...skillProblems(join(sourcePaths.skills, name)), ...labelProblems(read(`skills/${name}/SKILL.md`), SKILL_JOBS)])),
     ...readdirSync(sourcePaths.agents).flatMap((name) => report(`agents/${name}`, [...agentProblems(join(sourcePaths.agents, name)), ...labelProblems(read(`agents/${name}`), AGENT_ROLES)])),
     ...docs.flatMap((file) => report(file, linkProblems(at(file), read(file), root))),

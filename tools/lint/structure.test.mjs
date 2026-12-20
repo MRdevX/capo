@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { agentProblems, labelProblems, linkProblems, repoProblems, scriptProblems, skillProblems, triggerProblems, wordingProblems } from './structure.mjs';
+import { agentProblems, labelProblems, layoutProblems, linkProblems, repoProblems, scriptProblems, skillProblems, triggerProblems, wordingProblems } from './structure.mjs';
 
 function skill(text, extra = []) {
   const dir = join(mkdtempSync(join(tmpdir(), 'lint-skill-')), 'demo');
@@ -88,4 +88,11 @@ test('a script needs the bash shebang, a purpose line and strict mode', () => {
   assert.deepEqual(scriptProblems('/repo/shared/scripts/a.sh', '#!/usr/bin/env bash\n# Does a.\nset -euo pipefail\n', root), []);
   assert.deepEqual(scriptProblems('/repo/project/hooks/a.sh', '#!/usr/bin/env bash\n# Hook. Fails open.\nset -uo pipefail\n', root), []);
   assert.equal(scriptProblems('/repo/shared/scripts/a.sh', '#!/bin/bash\nset -u\n', root).length, 3);
+});
+
+test('a top-level bin folder fails, since claude.ai and Cowork refuse a plugin that has one', () => {
+  const root = mkdtempSync(join(tmpdir(), 'lint-layout-'));
+  assert.deepEqual(layoutProblems(root), []);
+  mkdirSync(join(root, 'bin'));
+  assert.match(layoutProblems(root).join(), /top-level `bin\/` folder/);
 });

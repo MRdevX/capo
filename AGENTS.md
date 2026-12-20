@@ -19,7 +19,7 @@ Shared coding rules, capo's skills and subagents: a public Claude Code plugin, a
 | `npm run lint` | Only the structure lint, with one line per problem |
 | `node tools/cli/index.mjs --write` | Regenerates the README index after a skill or agent is added, renamed or redescribed |
 | `claude plugin validate .claude-plugin/plugin.json --strict` | Checks both manifests the way users and the plugin directory will |
-| `node bin/house-rules.mjs sync --project=<dir>` | Copies the current checkout into a project; use a scratch folder to see what a change does to projects |
+| `node tools/cli/house-rules.mjs sync --project=<dir>` | Copies the current checkout into a project; use a scratch folder to see what a change does to projects |
 
 ## Guardrails
 
