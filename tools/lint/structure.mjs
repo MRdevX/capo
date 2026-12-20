@@ -112,15 +112,31 @@ export function wordingProblems(text) {
   ].filter(Boolean);
 }
 
+const GIT_LOOKUP = /rev-parse[^\n]*--git-common-dir|gh repo view --json owner/;
+const OWN_GIT_LOOKUP = ['shared/scripts/lib/git.sh', 'project/hooks/post-compact.sh'];
+
 export function scriptProblems(file, text, root) {
   const [shebang, second = ''] = text.split('\n');
-  const zsh = relative(root, file).startsWith('user/hooks/');
-  const sourced = relative(root, file).includes('/lib/');
+  const path = relative(root, file);
+  const zsh = path.startsWith('user/hooks/');
+  const sourced = path.includes('/lib/');
   return [
+    /^[a-z0-9]+(-[a-z0-9]+)*\.sh$/.test(basename(file)) ? null : 'file name is not kebab-case',
+    GIT_LOOKUP.test(text) && !OWN_GIT_LOOKUP.includes(path) ? 'looks up the main checkout or owner itself; use shared/scripts/lib/git.sh' : null,
     shebang === '#!/usr/bin/env bash' || (zsh && shebang === '#!/bin/zsh') ? null : `shebang is \`${shebang}\`; want \`#!/usr/bin/env bash\``,
     second.startsWith('#') ? null : 'line 2 is not a comment saying what the script does',
     zsh || sourced || /^set -e?uo pipefail$/m.test(text) ? null : 'no `set -euo pipefail` (or `set -uo pipefail` for a hook that fails open)',
   ].filter(Boolean);
+}
+
+export function loopScriptProblems(text) {
+  return text.includes("from './lib/cli.mjs'") ? [] : ['does not import ./lib/cli.mjs, so it prints and fails differently from the other loop scripts'];
+}
+
+export function versionProblems(root) {
+  const version = (path) => JSON.parse(readFileSync(join(root, path), 'utf8')).version;
+  const [plugin, pkg] = [version('.claude-plugin/plugin.json'), version('package.json')];
+  return plugin === pkg ? [] : [`.claude-plugin/plugin.json is ${plugin} and package.json is ${pkg}; they must match`];
 }
 
 function factRows(text, heading) {
@@ -151,6 +167,8 @@ export function repoProblems(root = source) {
   };
   return [
     ...layoutProblems(root),
+    ...versionProblems(root),
+    ...tracked(root, 'project/loop/*.mjs').filter((file) => dirname(file) === 'project/loop' && !isTestFile(file)).flatMap((file) => report(file, loopScriptProblems(read(file)))),
     ...readdirSync(sourcePaths.skills).flatMap((name) => report(`skills/${name}`, [...skillProblems(join(sourcePaths.skills, name)), ...labelProblems(read(`skills/${name}/SKILL.md`), SKILL_JOBS)])),
     ...readdirSync(sourcePaths.agents).flatMap((name) => report(`agents/${name}`, [...agentProblems(join(sourcePaths.agents, name)), ...labelProblems(read(`agents/${name}`), AGENT_ROLES)])),
     ...docs.flatMap((file) => report(file, linkProblems(at(file), read(file), root))),
