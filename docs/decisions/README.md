@@ -34,7 +34,7 @@ Template: [`project/templates/decision-record.md`](../../project/templates/decis
 | [HR-0023](0023-six-skills-for-drift-contracts-alerts-and-infra.md) | Six skills for facts drift, consumer contracts, security alerts, migrations, infrastructure and incidents | `accepted` | 2026-12-15 |
 | [HR-0024](0024-releases-from-conventional-commits.md) | Versions, the changelog and the draft release come from conventional commits on every merge | `accepted` | 2026-12-16 |
 | [HR-0025](0025-investigator-and-loop-decisions.md) | An investigator researches every open decision, and the loop may take its recommendation only when told to | `accepted` | 2026-12-17 |
-| [HR-0026](0026-native-deny-rules-before-the-bash-guard.md) | Add native deny rules in front of the Bash guard, and keep the guard for every form a rule cannot match | `proposed` | 2026-12-20 |
+| [HR-0026](0026-native-deny-rules-before-the-bash-guard.md) | Add native deny rules in front of the Bash guard, and keep the guard for every form a rule cannot match | `accepted` | 2026-12-20 |
 | [HR-0027](0027-contract-check-uses-buf-and-oasdiff-when-installed.md) | contract-check uses buf and oasdiff when they are installed, and its own parser otherwise | `proposed` | 2026-12-20 |
 | [HR-0028](0028-no-top-level-bin-in-the-plugin.md) | Run the CLI from tools/cli, with no top-level bin folder, so claude.ai and Cowork can install the plugin | `accepted` | 2026-12-20 |
 

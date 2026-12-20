@@ -18,6 +18,7 @@ import { homedir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { isTestFile, legacyNames, legacyPrefixes, projectFacts, projectPaths, source, sourcePaths } from './install-map.mjs';
 import { mergeHouseHooks, missingHouseHooks } from './settings-hooks.mjs';
+import { mergeHouseDenyRules, missingHouseDenyRules } from './settings-permissions.mjs';
 
 const { rules: rulesFile, skills: skillsDir, agents: agentsDir, hooks: hooksDir, loop: loopDir, shared: sharedDir } = sourcePaths;
 const hookScripts = readdirSync(hooksDir).filter((name) => name.endsWith('.sh'));
@@ -153,15 +154,19 @@ function readSettings(project) {
   return { path, settings: existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : {} };
 }
 
-function syncSettings(project) {
+function syncSettings(project, writtenDenyRules) {
   const { path, settings } = readSettings(project);
-  const merged = mergeHouseHooks(settings);
-  if (JSON.stringify(merged) === JSON.stringify(settings)) return report('unchanged', path);
+  const { settings: merged, written } = mergeHouseDenyRules(mergeHouseHooks(settings), writtenDenyRules);
+  if (JSON.stringify(merged) === JSON.stringify(settings)) {
+    report('unchanged', path);
+    return written;
+  }
   if (!dryRun) {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, `${JSON.stringify(merged, null, 2)}\n`);
   }
-  report(existsSync(path) ? 'updated' : 'added', path, 'house hooks');
+  report(existsSync(path) ? 'updated' : 'added', path, 'house hooks and deny rules');
+  return written;
 }
 
 function sync() {
@@ -202,10 +207,13 @@ function sync() {
 
   // Subagents live in .claude/agents and cite ../shared, so .claude needs the folder beside them.
   link(join(project, projectPaths.shared), join(project, projectPaths.sharedLink), { relativeTarget: true });
-  syncSettings(project);
+  const denyRules = syncSettings(project, previous?.denyRules);
 
-  const lock = { source: 'github.com/MRdevX/capo', commit: sourceCommit(), files };
-  const same = previous?.commit === lock.commit && JSON.stringify(previous?.files) === JSON.stringify(files);
+  const lock = { source: 'github.com/MRdevX/capo', commit: sourceCommit(), files, denyRules };
+  const same =
+    previous?.commit === lock.commit &&
+    JSON.stringify(previous?.files) === JSON.stringify(files) &&
+    JSON.stringify(previous?.denyRules) === JSON.stringify(denyRules);
   if (same) return report('unchanged', lockPath);
   if (!dryRun) writeFileSync(lockPath, `${JSON.stringify(lock, null, 2)}\n`);
   report(previous ? 'updated' : 'added', lockPath, lock.commit);
@@ -281,7 +289,9 @@ function status() {
       ([from, to]) => !existsSync(to) || sha256(from) !== sha256(to),
     );
     const missing = missingFacts(project);
-    const hooks = missingHouseHooks(readSettings(project).settings);
+    const { settings } = readSettings(project);
+    const hooks = missingHouseHooks(settings);
+    const denyRules = missingHouseDenyRules(settings);
     const agentsLines = existsSync(join(project, 'AGENTS.md'))
       ? readFileSync(join(project, 'AGENTS.md'), 'utf8').split('\n').length
       : 0;
@@ -290,6 +300,7 @@ function status() {
       edited.length ? `${edited.length} vendored file(s) edited or missing` : null,
       missing.length ? `missing facts: ${missing.join(', ')}` : null,
       hooks.length ? `missing hooks: ${hooks.join(', ')}; run sync` : null,
+      denyRules.length ? `missing ${denyRules.length} house deny rule(s); run sync` : null,
       agentsLines > 200 ? `AGENTS.md is ${agentsLines} lines; keep it under 200` : null,
       ...brokenSkills(project),
       ...oldWrapper(project),

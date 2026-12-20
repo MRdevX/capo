@@ -30,6 +30,8 @@ const blocked = [
   'git push origin refs/heads/main',
   'cd apps/api && git push origin master',
   'git -C /work/project push origin main',
+  '/usr/bin/git push --force',
+  '/opt/homebrew/bin/git push origin main',
   'wrangler deploy',
   'pnpm exec wrangler deploy --env production',
   'wrangler d1 execute db --remote --command "select 1"',
@@ -70,6 +72,7 @@ const blocked = [
 const allowed = [
   'git push -u origin claude/hooks',
   'git push origin feature/main-menu',
+  '/usr/bin/git push origin claude/hooks',
   'git status',
   'wrangler dev',
   'wrangler d1 execute db --local --command "select 1"',

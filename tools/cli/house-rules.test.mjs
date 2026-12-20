@@ -15,6 +15,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { houseDenyRules } from './settings-permissions.mjs';
 
 const source = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 const skills = readdirSync(join(source, 'skills'));
@@ -184,4 +185,29 @@ test('shared files reach a global install as a link and a project as a copy besi
   assert.ok(existsSync(join(project, '.agents/shared/references/output.md')));
   assert.equal(readlinkSync(join(project, '.claude/shared')), '../.agents/shared');
   assert.equal(existsSync(join(project, '.agents/shared/scripts/fixtures')), false);
+});
+
+test('sync writes the house deny rules, replaces the ones it wrote, and keeps the project rules', () => {
+  const project = mkdtempSync(join(tmpdir(), 'house-rules-project-'));
+  execFileSync('git', ['init', '--quiet'], { cwd: project });
+  const sync = () =>
+    execFileSync('node', [join(source, 'tools/cli/house-rules.mjs'), 'sync', `--project=${project}`], { encoding: 'utf8' });
+  const settingsPath = join(project, '.claude/settings.json');
+  const lockPath = join(project, '.agents/house-rules.lock.json');
+  const deny = () => JSON.parse(readFileSync(settingsPath, 'utf8')).permissions.deny;
+  const own = ['Read(./.env)', houseDenyRules[0]];
+  mkdirSync(dirname(settingsPath), { recursive: true });
+  writeFileSync(settingsPath, JSON.stringify({ permissions: { deny: own } }));
+
+  sync();
+  assert.deepEqual(deny(), [...own, ...houseDenyRules.slice(1)]);
+  assert.deepEqual(JSON.parse(readFileSync(lockPath, 'utf8')).denyRules, houseDenyRules.slice(1));
+  assert.doesNotMatch(sync(), /settings\.json|lock\.json/);
+
+  const stale = 'Bash(git push --mirror *)';
+  const lock = JSON.parse(readFileSync(lockPath, 'utf8'));
+  writeFileSync(lockPath, JSON.stringify({ ...lock, denyRules: [...lock.denyRules, stale] }));
+  writeFileSync(settingsPath, JSON.stringify({ permissions: { deny: [...deny(), stale] } }));
+  sync();
+  assert.deepEqual(deny(), [...own, ...houseDenyRules.slice(1)]);
 });

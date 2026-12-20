@@ -105,6 +105,19 @@ whose job it echoes, and shows up in results with its role beside it: `paulie (s
 - **State lives in a file, not the chat:** `docs/plans/<ticket>.md` in your project, so a fresh session picks up where the last one stopped.
 - **The plugin turns on no hooks.** Each one is opt-in; see [the hooks](docs/reference.md#opt-in-hooks).
 
+## What stops a destructive command
+
+`sync` puts two layers in each project ([HR-0026](docs/decisions/0026-native-deny-rules-before-the-bash-guard.md)). Neither replaces the server-side one.
+
+| Layer | Catches | Misses |
+| --- | --- | --- |
+| House `permissions.deny` rules in `.claude/settings.json` | Force pushes, pushes to `main` or `master`, deploys, cluster and infrastructure changes, also inside `$()` and subshells | Flags before the subcommand (`kubectl -n prod delete`), most runner prefixes, absolute paths |
+| [`guard-bash.sh`](project/hooks/guard-bash.sh), a `PreToolUse` hook | The same commands with runner prefixes, flags first and absolute paths | `$()` and subshells |
+| GitHub rulesets: "Block force pushes", "Require a pull request" on the default branch | Every push to GitHub from any client, Claude or not | Anything outside GitHub; each repo sets its own |
+| The Bash [sandbox](https://code.claude.com/docs/en/sandboxing), in user settings | `bash -c`, scripts and whatever they run, by limiting writes and network | It filters by host, so it cannot tell a push from a fetch |
+
+Both local layers miss `bash -c "…"`, `eval`, a script that pushes, a push through the implicit upstream (`git push` while on `main`) and combined short flags (`git push -uf`). Rulesets cover those for git; the sandbox is the opt-in for the rest. A rule that blocks a command you meant to run: run it yourself with `!`.
+
 ## More
 
 - [Reference](docs/reference.md): where each rule lives, other installs, hooks, names from before 2.0
