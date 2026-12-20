@@ -1,3 +1,40 @@
+// The buckets `gh pr checks` uses, for a check run's conclusion (or status while it runs) or a commit status.
+// startup_failure is red here: a workflow that never started has not passed.
+const BUCKETS = {
+  success: 'pass',
+  neutral: 'skipping',
+  skipped: 'skipping',
+  failure: 'fail',
+  error: 'fail',
+  timed_out: 'fail',
+  action_required: 'fail',
+  startup_failure: 'fail',
+  cancelled: 'cancel',
+};
+const bucketOf = (state) => BUCKETS[String(state).toLowerCase()] ?? 'pending';
+
+/**
+ * The check list `gh pr checks --json name,state,bucket,link,workflow` gives, built from REST: the head
+ * commit's latest check runs, the Actions runs that name their workflow, and its commit statuses.
+ */
+export function checksFrom(checkRuns, workflowRuns, statuses) {
+  const workflows = new Map(workflowRuns.map((run) => [run.check_suite_id, run.name]));
+  return [
+    ...checkRuns.map((run) => {
+      const state = run.status === 'completed' ? run.conclusion : run.status;
+      const workflow = workflows.get(run.check_suite?.id) ?? '';
+      return { name: run.name, state: String(state).toUpperCase(), bucket: bucketOf(state), link: run.html_url, workflow };
+    }),
+    ...statuses.map((status) => ({
+      name: status.context,
+      state: String(status.state).toUpperCase(),
+      bucket: bucketOf(status.state),
+      link: status.target_url,
+      workflow: '',
+    })),
+  ];
+}
+
 const unmet = (checks, required) =>
   required.filter((name) => !checks.some((check) => check.name === name && check.bucket === 'pass'));
 

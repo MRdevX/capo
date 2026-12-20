@@ -15,12 +15,27 @@ any_file() {
 }
 run() { "$@" >/dev/null 2>&1; }
 
+# A package's bin under Yarn PnP, run by node directly: `yarn exec` adds about 300 ms of Yarn start-up per edit.
+pnp_main='const { dirname, join } = require("path"); const manifest = require.resolve(`${process.env.PNP_PKG}/package.json`); const { bin } = require(manifest); const file = join(dirname(manifest), typeof bin === "string" ? bin : bin[process.env.PNP_BIN]); process.argv.splice(1, 0, file); require(file);'
+pnp_run() {
+  local pkg=$1 bin=$2 loader=()
+  shift 2
+  [ -f .pnp.cjs ] && has node || return 1
+  [ -f .pnp.loader.mjs ] && loader=(--experimental-loader ./.pnp.loader.mjs)
+  PNP_PKG=$pkg PNP_BIN=$bin run node --require ./.pnp.cjs ${loader[@]+"${loader[@]}"} -e "$pnp_main" -- "$@"
+}
+
 # The project's own prettier binary, never its `prettier` script, which may format the whole repo.
 with_prettier() {
   any_file .prettierrc .prettierrc.* prettier.config.* \
     || jq -e '.prettier // .dependencies.prettier // .devDependencies.prettier' package.json >/dev/null 2>&1 \
     || return 0
-  if [ -f yarn.lock ]; then
+  local args=(--write --ignore-unknown "$file")
+  if [ -x node_modules/.bin/prettier ]; then
+    run node_modules/.bin/prettier "${args[@]}"
+  elif pnp_run prettier prettier "${args[@]}"; then
+    return 0
+  elif [ -f yarn.lock ]; then
     has yarn && run yarn exec prettier --write --ignore-unknown "$file"
   elif [ -f pnpm-lock.yaml ]; then
     has pnpm && run pnpm exec prettier --write --ignore-unknown "$file"
@@ -62,7 +77,12 @@ case "$file" in
   *.swift) has swift-format && run swift-format format --in-place "$file" ;;
   *)
     if any_file biome.json biome.jsonc; then
-      [ -x node_modules/.bin/biome ] && run node_modules/.bin/biome format --write --no-errors-on-unmatched "$file"
+      biome_args=(format --write --no-errors-on-unmatched "$file")
+      if [ -x node_modules/.bin/biome ]; then
+        run node_modules/.bin/biome "${biome_args[@]}"
+      else
+        pnp_run @biomejs/biome biome "${biome_args[@]}" || { [ -f .pnp.cjs ] && has yarn && run yarn exec biome "${biome_args[@]}"; }
+      fi
     else
       case "$file" in
         *.js | *.jsx | *.mjs | *.cjs | *.ts | *.tsx | *.mts | *.cts | *.json | *.jsonc | *.md | *.mdx | *.yaml | *.yml | *.css | *.scss | *.less | *.vue) with_prettier ;;

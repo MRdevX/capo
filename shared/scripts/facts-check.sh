@@ -19,6 +19,7 @@
 # Exit 0: clean. 1: stale entries found. 2: nothing to check (no facts or rule file found).
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/lib/git.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/lib/facts.sh"
 
 root=$(main_root . 2>/dev/null || pwd)
 parent=$(dirname "$root")
@@ -35,9 +36,7 @@ add_file() {
   for seen in ${files[@]+"${files[@]}"}; do [ "$seen" -ef "$file" ] && return 0; done
   files+=("$file")
 }
-for dir in "$root" "$parent"; do
-  for name in AGENTS.md CLAUDE.md CLAUDE.local.md; do add_file "$dir/$name"; done
-done
+while IFS= read -r fact_file; do add_file "$fact_file"; done < <(fact_files .)
 for extra in "$@"; do
   [ -f "$extra" ] || { echo "facts-check: no such file: $extra" >&2; exit 2; }
   add_file "$extra"
@@ -231,7 +230,7 @@ check_commands() {
 map_of() {
   local file value dir
   for file in ${files[@]+"${files[@]}"}; do
-    value=$(grep -m1 -E '^\|[[:space:]]*(\*\*)?Service map(\*\*)?[[:space:]]*\|' "$file" | grep -oE '`[^`]+\.md`' | head -1 | tr -d '`') || true
+    value=$(fact_rows 'Service map' "$file" | head -1 | grep -oE '`[^`]+\.md`' | head -1 | tr -d '`') || true
     [ -n "$value" ] || continue
     dir=$(dirname "$file")
     case $value in

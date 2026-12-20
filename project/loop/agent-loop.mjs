@@ -83,27 +83,17 @@ function mergedOnBranch(ref) {
   return hasRef(ref) ? mergedKeysInLog(`origin/main..${ref}`) : new Set();
 }
 
+function ghApi(path) {
+  const result = spawnSync('gh', ['api', path], { encoding: 'utf8' });
+  return result.status === 0 ? JSON.parse(result.stdout) : null;
+}
+
+// REST search, not `gh pr list`: cloud sessions block `gh pr` (GraphQL).
 function mergedPrOnMain(id) {
-  const result = spawnSync(
-    'gh',
-    [
-      'pr',
-      'list',
-      '--state',
-      'merged',
-      '--search',
-      `${id} in:body`,
-      '--limit',
-      '20',
-      '--json',
-      'url,body,mergeCommit',
-    ],
-    { encoding: 'utf8' },
-  );
-  if (result.status !== 0) return null;
-  const pr = JSON.parse(result.stdout).find((p) => closingKeysIn(p.body, ids.source).includes(id));
-  const sha = pr?.mergeCommit?.oid;
-  return sha && gitOk(['merge-base', '--is-ancestor', sha, 'origin/main']) ? pr.url : null;
+  const query = `repo:{owner}/{repo}+is:pr+is:merged+in:body+${encodeURIComponent(`"${id}"`)}`;
+  const pr = ghApi(`search/issues?q=${query}&per_page=20`)?.items.find((p) => closingKeysIn(p.body ?? '', ids.source).includes(id));
+  const sha = pr && ghApi(`repos/{owner}/{repo}/pulls/${pr.number}`)?.merge_commit_sha;
+  return sha && gitOk(['merge-base', '--is-ancestor', sha, 'origin/main']) ? pr.html_url : null;
 }
 
 function onMainCheck(onMain) {

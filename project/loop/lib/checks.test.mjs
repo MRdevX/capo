@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { verdict } from './checks.mjs';
+import { checksFrom, verdict } from './checks.mjs';
 
 const check = (name, bucket) => ({ name, bucket, workflow: 'Gate' });
 
@@ -25,4 +25,40 @@ test('a failing or cancelled check is red whatever is required', () => {
 
 test('without required checks a PR with no checks is green', () => {
   assert.equal(verdict([], []).state, 'green');
+});
+
+const run = (name, status, conclusion, suite) => ({ name, status, conclusion, html_url: `https://ci/${name}`, check_suite: { id: suite } });
+
+test('REST check runs and statuses map to the buckets gh pr checks gives', () => {
+  const checks = checksFrom(
+    [
+      run('gate', 'completed', 'success', 1),
+      run('lint', 'completed', 'failure', 1),
+      run('ios', 'completed', 'skipped', 2),
+      run('e2e', 'in_progress', null, 1),
+      run('old', 'completed', 'cancelled', 1),
+      run('boot', 'completed', 'startup_failure', 1),
+      run('bot', 'completed', 'neutral', 9),
+    ],
+    [{ check_suite_id: 1, name: 'Verify' }, { check_suite_id: 2, name: 'Mobile' }],
+    [{ context: 'deploy/preview', state: 'pending', target_url: 'https://preview' }],
+  );
+  assert.deepEqual(
+    checks.map((check) => [check.name, check.bucket, check.workflow]),
+    [
+      ['gate', 'pass', 'Verify'],
+      ['lint', 'fail', 'Verify'],
+      ['ios', 'skipping', 'Mobile'],
+      ['e2e', 'pending', 'Verify'],
+      ['old', 'cancel', 'Verify'],
+      ['boot', 'fail', 'Verify'],
+      ['bot', 'skipping', ''],
+      ['deploy/preview', 'pending', ''],
+    ],
+  );
+  assert.equal(checks[0].link, 'https://ci/gate');
+});
+
+test('a check run from no workflow has no workflow name, so it never counts as a gate', () => {
+  assert.equal(checksFrom([run('codesmith', 'completed', 'success', 5)], [], [])[0].workflow, '');
 });

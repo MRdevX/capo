@@ -20,6 +20,10 @@ a consumer dir does not exist (an empty tree is never OK).
 """
 import argparse, json, os, re, subprocess, sys
 
+sys.dont_write_bytecode = True  # no __pycache__ in the installed skill folder
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # -I leaves the script's own folder off the path
+from proto_diff import diff_proto, parse_proto
+
 SKIP_DIRS = {".git", "node_modules", "vendor", "dist", "build", "target", ".venv", "coverage", ".next"}; SKIP_FILES = (".lock", ".min.js", ".map", ".pb.go")
 REQUEST = re.compile(r"(Request|Input|Body|Params|Query|Payload|Command|Dto|DTO)$")
 VERBS = "get|post|put|patch|delete|head|options|all"
@@ -32,98 +36,8 @@ def glob_re(glob):
     out = re.escape(glob).replace(r"\*\*/", "(.*/)?").replace(r"\*\*", ".*").replace(r"\*", "[^/]*").replace(r"\?", "[^/]")
     return re.compile(out + "$")
 
-def variants(name):
-    words = re.findall(r"[A-Z]+(?![a-z])|[A-Z]?[a-z0-9]+", name) or [name]
-    low = [w.lower() for w in words]
-    return {name, "_".join(low), low[0] + "".join(w.capitalize() for w in low[1:])}
-
 def distinct(name):
     return len(name) >= 6 or bool(re.search(r"[a-z][A-Z]|_", name))
-
-def statements(text):
-    text = re.sub(r"/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m.group()), text, flags=re.S)
-    buf, start, line = "", 1, 1
-    for ch in re.sub(r"//[^\n]*", "", text):
-        if ch in "{};":
-            yield buf.strip(), ch, start
-            buf = ""
-        else:
-            if not buf.strip() and not ch.isspace():
-                start = line
-            buf += ch
-        line += ch == "\n"
-
-def parse_proto(path, text, rpcs, types):
-    stack = []
-    for stmt, end, line in statements(text):
-        if end == "}":
-            stack and stack.pop()
-            continue
-        r = re.match(r"rpc\s+(\w+)\s*\(\s*(?:stream\s+)?([\w.]+)\s*\)\s*returns\s*\(\s*(?:stream\s+)?([\w.]+)", stmt)
-        if r:
-            rpcs[r.group(1)] = (r.group(2).split(".")[-1], r.group(3).split(".")[-1], path, line)
-        if end == "{":
-            m = re.match(r"(message|enum)\s+(\w+)", stmt)
-            if m:
-                types[m.group(2)] = {"kind": m.group(1), "at": (path, line), "fields": {}}
-            stack.append(m.group(2) if m else stack[-1] if stmt.startswith("oneof") and stack else None)
-            continue
-        owner = stack[-1] if stack else None
-        if owner is None or stmt.startswith(("option", "reserved", "extensions")):
-            continue
-        f = re.match(r"(required\s+|optional\s+|repeated\s+)?(map\s*<[^>]+>|[\w.]+)\s+(\w+)\s*=\s*(-?\d+)", stmt)
-        e = re.match(r"(\w+)\s*=\s*(-?\d+)", stmt)
-        if f:
-            label = (f.group(1) or "").strip()
-            kind = ("repeated " if label == "repeated" else "") + re.sub(r"\s+", "", f.group(2))
-            types[owner]["fields"][f.group(3)] = (f.group(4), kind, line, label == "required")
-        elif e:
-            types[owner]["fields"][e.group(1)] = (e.group(2), "enum value", line, False)
-
-def reach(names, types):
-    seen, todo = set(), list(names)
-    while todo:
-        t = todo.pop()
-        if t in seen or t not in types:
-            continue
-        seen.add(t)
-        for _, kind, _, _ in types[t]["fields"].values():
-            todo += [part.split(".")[-1] for part in re.split(r"[<>,\s]+", kind)]
-    return seen
-
-def diff_proto(old, new, found):
-    (old_rpcs, old_types), (new_rpcs, new_types) = old, new
-    callers = lambda t: {v for n, r in old_rpcs.items() if t in reach(r[:2], old_types) for v in variants(n)} | {t}
-    for name, (req, res, path, line) in sorted(old_rpcs.items()):
-        if name not in new_rpcs:
-            found.append((path, line, f"rpc `{name}` removed", variants(name)))
-        elif new_rpcs[name][:2] != (req, res):
-            found.append((path, line, f"rpc `{name}` ({req}) -> ({res}) is now ({new_rpcs[name][0]}) -> ({new_rpcs[name][1]})", variants(name)))
-    for name in sorted(set(new_rpcs) - set(old_rpcs)):
-        found.append((new_rpcs[name][2], new_rpcs[name][3], f"rpc `{name}` added", None))
-    for t, spec in sorted(old_types.items()):
-        path = spec["at"][0]
-        if t not in new_types:
-            found.append((path, spec["at"][1], f"{spec['kind']} `{t}` removed", callers(t)))
-            continue
-        fields = new_types[t]["fields"]
-        by_number = {v[0]: k for k, v in fields.items()}
-        for f, (number, kind, line, _) in sorted(spec["fields"].items()):
-            if f not in fields:
-                change = f"renamed to `{by_number[number]}`" if number in by_number else "removed"
-            elif fields[f][0] != number:
-                change = f"number {number} is now {fields[f][0]}"
-            elif fields[f][1] != kind:
-                change = f"type `{kind}` is now `{fields[f][1]}`"
-            else:
-                continue
-            found.append((path, line, f"`{t}.{f}` = {number}: {change}", callers(t)))
-        old_numbers = {v[0] for v in spec["fields"].values()}
-        for f, (number, kind, line, required) in sorted(fields.items()):
-            if f not in spec["fields"] and number not in old_numbers:
-                found.append((new_types[t]["at"][0], line, f"`{t}.{f}` = {number} added" + (" as required" if required else ""), callers(t) if required else None))
-    for t in sorted(set(new_types) - set(old_types)):
-        found.append((*new_types[t]["at"], f"{new_types[t]['kind']} `{t}` added", None))
 
 # --- routes, shapes, exports, keys: each returns {name: (line, detail)} ----------------------------
 def yaml_keys(text):
@@ -345,6 +259,7 @@ def selftest():
         "src/orders.types.ts": "export interface CreateOrderRequest {\n  sku: string;\n  note?: string;\n}\nexport function formatTotal() {}\n",
         "schema/order-placed.json": '{"properties": {"orderId": {}, "placedAt": {}}, "required": ["orderId"]}\n',
         "openapi.yaml": "paths:\n  /orders/{id}/refund:\n    post:\n      summary: x\n",
+        "proto/billing.proto": "package billing;\nmessage Order { string invoice = 1; }\n",
     }
     consumer = {"lib/client.rb": "stub.get_order(query)\n", "src/api.ts": "http.get(`/v2/orders/${id}/invoice`)\nimport { formatTotal } from 'orders'\nconst body: CreateOrderRequest = {}\n",
                 "src/events.ts": "on('order-placed', (e) => e.placedAt)\nhttp.post('/orders/' + id + '/refund')\n", "node_modules/x/index.js": "purge_orders()\n"}
@@ -354,6 +269,7 @@ def selftest():
         ("field added", edit("proto/orders.proto", "Money total = 2;", "Money total = 2; string note = 3;"), 0, "`Order.note` = 3 added"),
         ("field renumbered", edit("proto/orders.proto", "Money total = 2;", "Money total = 5;"), 2, "number 2 is now 5"),
         ("nested type retyped", edit("proto/orders.proto", "int64 cents", "string cents"), 2, "web/lib/client.rb:1"),
+        ("same name in another package", edit("proto/billing.proto", "invoice = 1", "invoice = 2"), 2, "`Order.invoice` = 1: number 1 is now 2"),
         ("field renamed", edit("proto/orders.proto", "string id = 1; Money", "string order_id = 1; Money"), 2, "renamed to `order_id`"),
         ("used rpc removed", edit("proto/orders.proto", "rpc GetOrder (OrderQuery) returns (Order);", ""), 2, "rpc `GetOrder` removed"),
         ("unused rpc removed", edit("proto/orders.proto", "rpc PurgeOrders (OrderQuery) returns (Audit);", ""), 1, "no use found"),

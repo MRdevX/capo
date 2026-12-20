@@ -11,7 +11,16 @@ ticket=$(grep -oE '([A-Z]+-[0-9]+|gh-[0-9]+)' <<<"$branch" | head -1)
 if [ -z "$ticket" ]; then
   ticket=$(grep -oE '[a-z]+-[0-9]+' <<<"$branch" | head -1 | tr '[:lower:]' '[:upper:]')
 fi
-gate=$(grep -E '^\|[[:space:]]*Gate[[:space:]]*\|' AGENTS.md 2>/dev/null | cut -d'|' -f3 | xargs)
+# The Gate fact, looked up like shared/scripts/lib/facts.sh (not sourced: hooks land in another folder): this
+# checkout, then the main checkout, where an untracked CLAUDE.local.md lives, then its parent folder.
+main=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
+main=${main%/.git}
+gate=""
+for dir in . ${main:+"$main" "$(dirname "$main")"}; do
+  for name in AGENTS.md CLAUDE.md CLAUDE.local.md; do
+    [ -n "$gate" ] || gate=$(grep -m1 -hE '^\|[[:space:]]*(\*\*)?Gate(\*\*)?[[:space:]]*\|' "$dir/$name" 2>/dev/null | cut -d'|' -f3 | xargs)
+  done
+done
 
 echo "Context restored after compaction:"
 echo "- Branch: $branch"

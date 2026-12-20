@@ -10,30 +10,27 @@
 # Exit 0: row printed. 1: the map has no row for it (say so, never guess a source). 2: no map.
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/lib/git.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/lib/facts.sh"
 
 query=${1:?usage: facts-route.sh <service-or-path> [map.md]}
 map=${2:-${SERVICE_MAP:-}}
 
 fact_path() {
-  local dir=$1 file value
-  for file in AGENTS.md CLAUDE.md CLAUDE.local.md; do
-    [ -f "$dir/$file" ] || continue
-    value=$(grep -m1 -E '^\|[[:space:]]*Service map[[:space:]]*\|' "$dir/$file" | grep -oE '`[^`]+\.md`' | head -1 | tr -d '`') || true
+  local file value
+  while IFS= read -r file; do
+    value=$(fact_rows 'Service map' "$file" | head -1 | grep -oE '`[^`]+\.md`' | head -1 | tr -d '`') || true
     [ -n "$value" ] || continue
     case $value in
       \~/*) echo "$HOME/${value#\~/}" ;;
       /*) echo "$value" ;;
-      *) echo "$dir/$value" ;;
+      *) echo "$(dirname "$file")/$value" ;;
     esac
     return 0
-  done
+  done < <(fact_files .)
   return 1
 }
 
-if [ -z "$map" ]; then
-  root=$(main_root . 2>/dev/null || pwd)
-  map=$(fact_path "$root" || fact_path "$(dirname "$root")" || true)
-fi
+[ -n "$map" ] || map=$(fact_path || true)
 if [ -z "$map" ] || [ ! -f "$map" ]; then
   echo "facts-route: no service map (no Service map fact, or its file is missing${map:+: $map})" >&2
   exit 2

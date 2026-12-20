@@ -28,17 +28,20 @@
 // long the runner takes to pick it up, so a gate that never ran never reads as green.
 //
 // No pnpm install, no dependencies beyond the `gh` CLI, so a cloud routine costs a checkout
-// and nothing else.
+// and nothing else. Pull requests go through REST `gh api`: cloud sessions block `gh pr` (GraphQL).
 //
 // Exit codes: 0 done, 1 error, 4 checks red, 5 timed out, 6 blocked, 7 main is red.
 
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { verdict } from './lib/checks.mjs';
+import { checksFrom, verdict } from './lib/checks.mjs';
 import { fail, out } from './lib/cli.mjs';
 import { CONFIG_FILE, checkoutRoot, loopConfig } from './lib/config.mjs';
 import { mergeMethod } from './lib/merge-method.mjs';
+import { prNumber, pullRequestFrom } from './lib/pull-request.mjs';
+
+const REPO = 'repos/{owner}/{repo}';
 
 const EXIT = { ok: 0, error: 1, red: 4, timeout: 5, blocked: 6, mainRed: 7 };
 
@@ -64,7 +67,7 @@ function stop(payload, code) {
   process.exit(code);
 }
 
-/** `gh pr checks` exits non-zero for red and for pending alike, so the status is data here. */
+/** A failed call is data here: the caller decides whether it stops the run. */
 function gh(args) {
   try {
     return { status: 0, stdout: execFileSync('gh', args, { encoding: 'utf8' }) };
@@ -94,21 +97,18 @@ function ghJson(args, what) {
 
 const sleep = (seconds) => new Promise((resolve) => setTimeout(resolve, seconds * 1000));
 
-const PR_FIELDS = [
-  'number',
-  'url',
-  'title',
-  'state',
-  'isDraft',
-  'mergeable',
-  'mergeStateStatus',
-  'reviewDecision',
-  'headRefName',
-  'headRefOid',
-].join(',');
+function pullPath(pr) {
+  const n = prNumber(pr);
+  if (!n) fail(`Not a pull request number or URL: ${pr}`);
+  return `${REPO}/pulls/${n}`;
+}
+
+const listAll = (path, what) => ghJson(['api', '--paginate', '--slurp', path], what);
 
 function readPr(pr) {
-  return ghJson(['pr', 'view', pr, '--json', PR_FIELDS], `pull request ${pr}`);
+  const pull = ghJson(['api', pullPath(pr)], `pull request ${pr}`);
+  const reviews = listAll(`${pullPath(pr)}/reviews?per_page=100`, `the reviews of ${pr}`).flat();
+  return pullRequestFrom(pull, reviews);
 }
 
 /**
@@ -125,21 +125,17 @@ function blockedReason(pr) {
   return null;
 }
 
-function readChecks(pr) {
-  const result = gh(['pr', 'checks', pr, '--json', 'name,state,bucket,link,workflow']);
-  const text = result.stdout.trim();
-  // Path-filtered workflows never report, and neither does a run that has not been queued
-  // yet. Both arrive here as this one message.
-  if (!text) {
-    if (/no checks reported/i.test(result.stderr ?? '')) return [];
-    fail(`Could not read checks for ${pr}: ${result.stderr?.trim() || 'no output'}`);
-  }
-
-  try {
-    return JSON.parse(text);
-  } catch {
-    fail(`Could not parse the check list for ${pr}.`);
-  }
+// Path-filtered workflows never report, and neither does a run that has not been queued yet: both are an
+// empty list. Check runs default to the latest run of each name, as `gh pr checks` shows them.
+function readChecks(detail) {
+  const sha = detail.headRefOid;
+  const what = `the checks of ${detail.url}`;
+  const runs = listAll(`${REPO}/commits/${sha}/check-runs?per_page=100`, what).flatMap((page) => page.check_runs);
+  const workflows = listAll(`${REPO}/actions/runs?head_sha=${sha}&per_page=100`, what).flatMap((page) => page.workflow_runs);
+  const statuses = listAll(`${REPO}/commits/${sha}/statuses?per_page=100`, what).flat();
+  const latest = new Map();
+  for (const status of statuses) if (!latest.has(status.context)) latest.set(status.context, status);
+  return checksFrom(runs, workflows, [...latest.values()]);
 }
 
 /**
@@ -176,7 +172,7 @@ async function settle(pr, { timeoutMins, pollSecs, graceSecs, onTick }) {
     const blocked = blockedReason(detail);
     if (blocked) return { outcome: 'blocked', reason: blocked, detail, checks: [] };
 
-    const checks = readChecks(pr);
+    const checks = readChecks(detail);
     const { state, failing, pending, waitingFor } = verdict(checks, required);
 
     if (state === 'red') return { outcome: 'red', detail, checks, failing };
@@ -202,7 +198,7 @@ async function cmdStatus(pr) {
 
   const detail = readPr(pr);
   const blocked = blockedReason(detail);
-  const checks = readChecks(pr);
+  const checks = readChecks(detail);
   const { state, waitingFor } = verdict(checks, requiredChecks());
 
   out({
@@ -240,7 +236,7 @@ async function cmdMerge(pr) {
   // can land, which is a situation for a human rather than a retry.
   if (result.outcome === 'green' && result.detail.mergeStateStatus === 'BEHIND') {
     console.error('branch is behind main, updating it and re-checking');
-    const updated = gh(['pr', 'update-branch', pr]);
+    const updated = gh(['api', '-X', 'PUT', `${pullPath(pr)}/update-branch`]);
     if (updated.status !== 0) {
       stop(
         {
@@ -288,12 +284,14 @@ async function cmdMerge(pr) {
     );
   }
 
-  const method = mergeMethod(ghJson(['api', 'repos/{owner}/{repo}'], 'the repository settings'));
+  const method = mergeMethod(ghJson(['api', REPO], 'the repository settings'));
   if (!method) fail('The repository allows no merge method.');
-  const merged = gh(['pr', 'merge', pr, method, '--delete-branch']);
+  const merged = gh(['api', '-X', 'PUT', `${pullPath(pr)}/merge`, '-f', `merge_method=${method}`, '-f', `sha=${result.detail.headRefOid}`]);
   if (merged.status !== 0) {
     fail(`Checks were green but the merge failed: ${merged.stderr?.trim() || 'unknown error'}`);
   }
+  // The remote branch only; a repository that deletes head branches itself makes this a no-op that fails.
+  gh(['api', '-X', 'DELETE', `${REPO}/git/refs/heads/${result.detail.headRefName}`]);
 
   const after = readPr(pr);
   out({

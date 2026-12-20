@@ -60,6 +60,36 @@ test('prettier config with yarn.lock runs yarn exec prettier', () => {
   assert.deepEqual(ran, ['yarn exec prettier --write --ignore-unknown src/a.vue']);
 });
 
+test('the local prettier binary wins over the package manager', () => {
+  const ran = format('src/a.ts', { files: { '.prettierrc': '{}', 'yarn.lock': '' }, stubs: [...everything, 'node_modules/.bin/prettier'] });
+  assert.deepEqual(ran, ['prettier --write --ignore-unknown src/a.ts']);
+});
+
+const pnpRun = /^node --require \.\/\.pnp\.cjs --experimental-loader \.\/\.pnp\.loader\.mjs -e .+ -- /;
+
+test('under yarn pnp, prettier runs through node with the pnp loader, not yarn exec', () => {
+  const files = { '.prettierrc': '{}', 'yarn.lock': '', '.pnp.cjs': '', '.pnp.loader.mjs': '' };
+  const ran = format('src/a.ts', { files, stubs: [...everything, 'node'] });
+  assert.equal(ran.length, 1);
+  assert.match(ran[0], pnpRun);
+  assert.ok(ran[0].endsWith(' -- --write --ignore-unknown src/a.ts'));
+});
+
+test('under yarn pnp, a failing direct run falls back to yarn exec', () => {
+  const files = { '.prettierrc': '{}', 'yarn.lock': '', '.pnp.cjs': '', '.pnp.loader.mjs': '' };
+  const ran = format('src/a.ts', { files, stubs: [...everything, 'node'], exit: 1 });
+  assert.match(ran[0], pnpRun);
+  assert.deepEqual(ran.slice(1), ['yarn exec prettier --write --ignore-unknown src/a.ts']);
+});
+
+test('under yarn pnp, biome runs through node instead of being skipped', () => {
+  const files = { 'biome.json': '{}', 'yarn.lock': '', '.pnp.cjs': '' };
+  const stubs = [...everything.filter((name) => !name.includes('biome')), 'node'];
+  const ran = format('src/a.ts', { files, stubs });
+  assert.equal(ran.length, 1);
+  assert.match(ran[0], /^node --require \.\/\.pnp\.cjs -e .+ -- format --write --no-errors-on-unmatched src\/a\.ts$/);
+});
+
 test('prettier dependency with pnpm-lock.yaml runs pnpm exec prettier', () => {
   const pkg = JSON.stringify({ devDependencies: { prettier: '^3.0.0' } });
   const ran = format('docs/a.md', { files: { 'package.json': pkg, 'pnpm-lock.yaml': '' }, stubs: everything });
