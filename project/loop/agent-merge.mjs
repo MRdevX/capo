@@ -3,7 +3,6 @@
 // decides which ticket is worked on (ranked by agent-loop.mjs); this decides whether the PR
 // that came out of it may land without a human.
 //
-//   status <pr>  -> the verdict for one PR, reads only
 //   merge  <pr>  -> poll until the checks settle, then merge with the repository's allowed method
 //                   (squash, else a merge commit, else rebase), or exit non-zero
 //   main-health  -> was the last run of `mainWorkflow` (docs/agent/ticket-loop.json, else any
@@ -45,22 +44,9 @@ let REPO = 'repos/{owner}/{repo}';
 
 const EXIT = { ok: 0, error: 1, red: 4, timeout: 5, blocked: 6, mainRed: 7 };
 
-const DEFAULT_TIMEOUT_MINS = 25;
-const DEFAULT_POLL_SECS = 20;
-const DEFAULT_GRACE_SECS = 120;
-
-function arg(name, fallback) {
-  const index = process.argv.indexOf(`--${name}`);
-  return index === -1 ? fallback : process.argv[index + 1];
-}
-
-function num(name, fallback) {
-  const raw = arg(name);
-  if (raw === undefined) return fallback;
-  const value = Number(raw);
-  if (!Number.isFinite(value) || value < 0) fail(`--${name} must be a non-negative number.`);
-  return value;
-}
+const TIMEOUT_MINS = 25;
+const POLL_SECS = 20;
+const GRACE_SECS = 120;
 
 function stop(payload, code) {
   out(payload);
@@ -192,36 +178,12 @@ async function settle(pr, { deadline, pollSecs, graceSecs, onTick }) {
   }
 }
 
-async function cmdStatus(pr) {
-  if (!pr) fail('status needs a PR number or URL.');
-
-  const detail = readPr(pr);
-  const blocked = blockedReason(detail);
-  const checks = readChecks(detail);
-  const { state, waitingFor } = verdict(checks, requiredChecks());
-
-  out({
-    ok: true,
-    action: 'status',
-    pr: detail.url,
-    title: detail.title,
-    branch: detail.headRefName,
-    prState: detail.state,
-    blocked,
-    checkState: blocked ? 'n/a' : state,
-    gated: checks.some(isActionsCheck),
-    waitingFor,
-    behind: detail.mergeStateStatus === 'BEHIND',
-    checks: describe(checks),
-  });
-}
-
 async function cmdMerge(pr) {
   if (!pr) fail('merge needs a PR number or URL.');
 
-  const timeoutMins = num('timeout-mins', DEFAULT_TIMEOUT_MINS);
-  const pollSecs = num('poll-secs', DEFAULT_POLL_SECS);
-  const graceSecs = num('grace-secs', DEFAULT_GRACE_SECS);
+  const timeoutMins = TIMEOUT_MINS;
+  const pollSecs = POLL_SECS;
+  const graceSecs = GRACE_SECS;
 
   const onTick = ({ state, pending, waitingFor }) => {
     const names = [...new Set([...pending.map((check) => check.name), ...waitingFor])].join(', ');
@@ -365,27 +327,13 @@ async function main() {
   const target = prRef(positional);
   if (target?.repo) REPO = `repos/${target.repo}`;
 
-  if (!command || command === 'help') {
-    console.log(
-      [
-        'Usage:',
-        '  agent-merge.mjs status <pr>',
-        '  agent-merge.mjs merge  <pr> [--timeout-mins 25] [--poll-secs 20] [--grace-secs 120]',
-        '  agent-merge.mjs main-health',
-      ].join('\n'),
-    );
-    process.exit(command ? EXIT.ok : EXIT.error);
-  }
-
   switch (command) {
-    case 'status':
-      return cmdStatus(positional);
     case 'merge':
       return cmdMerge(positional);
     case 'main-health':
       return cmdMainHealth();
     default:
-      fail(`Unknown command "${command}". Try: status, merge, main-health.`);
+      fail('Usage: agent-merge.mjs merge <pr> | main-health');
   }
 }
 

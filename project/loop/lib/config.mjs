@@ -66,7 +66,7 @@ function trackersOf(raw) {
   return { [raw.tracker]: raw.tracker === 'linear' ? { team: raw.team } : {} };
 }
 
-export function idShapes(names) {
+function idShapes(names) {
   const shapes = names.map((name) => ID_SHAPES[name]);
   const source = shapes.length === 1 ? shapes[0].source : `(?:${shapes.map((s) => s.source).join('|')})`;
   const dirSource = source.replace('#', 'gh-');

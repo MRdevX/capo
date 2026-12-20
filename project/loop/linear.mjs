@@ -12,7 +12,7 @@
 //          [--add-label L]... [--remove-label L]... [--blocked-by TEAM-x]...
 //          [--description-file F | --patch-file F]
 //   comment <TEAM-nn> --body-file F
-//   create --project P --title T --description-file F [--team TEAM] [--parent TEAM-n]
+//   create --project P --title T --description-file F [--parent TEAM-n]
 //          [--state S] [--label L]... [--blocked-by TEAM-x]...
 //
 // Exit codes: 0 ok, 1 error, 3 LINEAR_API_KEY not set.
@@ -342,12 +342,10 @@ async function create(args) {
   }
   const teams = await gql(
     `query($key: String!) { teams(filter: { key: { eq: $key } }) { nodes { id } } }`,
-    {
-      key: args.one('team') ?? teamKey,
-    },
+    { key: teamKey },
   );
   const teamId = teams.teams.nodes[0]?.id;
-  if (!teamId) fail(`No team with key ${args.one('team') ?? teamKey}`);
+  if (!teamId) fail(`No team with key ${teamKey}`);
   const team = await teamContext(teamId);
   const input = {
     teamId,

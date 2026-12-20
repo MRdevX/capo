@@ -4,7 +4,6 @@
 // here. Ids are `<TEAM>-nn` for Linear and `#nn` for GitHub, per docs/agent/ticket-loop.json.
 //
 //   rank                                 <- graph JSON on stdin -> claimable, waiting, stale, merged
-//   on-main <id>...                      -> is each issue's code on origin/main (exit 2 if any is not)
 //   epic open|status <branch>            -> the run's epic branch and worktree, merged ids, unpushed merges
 //   epic merge <id> <subject> --into <branch>
 //                                        -> land the ticket branch in the epic branch, drop its worktree
@@ -17,7 +16,7 @@
 // `Fixes <id>` in its body, so `gh` is the last resort, and a missing `gh` means "not on main"
 // rather than an error.
 //
-// Exit codes: 0 ok, 1 error, 2 not on main / nothing claimable, 3 epic moved under the ticket.
+// Exit codes: 0 ok, 1 error, 2 nothing claimable, 3 epic moved under the ticket.
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -301,15 +300,6 @@ function dispatch() {
     case 'rank':
       rank();
       break;
-    case 'on-main': {
-      if (rest.length === 0) fail('on-main needs at least one issue id.');
-      rest.forEach(issueNumber);
-      gitFetch('main');
-      const results = rest.map(onMainCheck(mergedOnMain()));
-      out({ ok: true, results });
-      process.exit(results.every((r) => r.onMain) ? EXIT.ok : EXIT.no);
-      break;
-    }
     case 'epic': {
       const [action, first, second] = rest;
       if (action === 'open' && first) epicOpen(first);
@@ -343,7 +333,7 @@ function dispatch() {
     }
     default:
       fail(
-        'Usage: agent-loop.mjs rank | on-main <id>... | epic open|status|merge|close … | worktree add|remove|sweep …',
+        'Usage: agent-loop.mjs rank | epic open|status|merge|close … | worktree add|remove|sweep …',
       );
   }
 }
