@@ -40,7 +40,7 @@ areas: [tooling]
 
 - **Gains:** each check is a function with its own tests; no awk to review; one glob matcher.
 - **Costs:** `lib/facts.sh` and `lib/facts.mjs` both read the facts, so a change to the fact
-  format touches both. The structure lint and the tests of each pin that they agree on bold rows.
+  format touches both. `lib/facts.test.mjs` pins that they find the same rows.
 - **Accepted risks:** a project that called `facts-check.sh` from its own scripts breaks on the
   next sync; no such caller is known, and the skills are the documented way to run it.
 

@@ -91,7 +91,7 @@ deployable on one target: no map, and no row.
 
 ## Done when
 
-- [`facts-check.sh`](../../shared/scripts/facts-check.sh) prints `0 stale`: every path, rule glob,
+- [`facts-check.mjs`](../../shared/scripts/facts-check.mjs) prints `0 stale`: every path, rule glob,
   command and service-map row the new facts name exists (`/facts-check` explains a hit).
 - `node "$HR/tools/cli/house-rules.mjs" status` lists the project with no drift.
 - The gate passes.

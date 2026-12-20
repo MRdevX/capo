@@ -16,7 +16,7 @@ entries. It reads files and git only, and never edits a facts or rule file befor
 
 ## 1. Run the check
 
-[`facts-check.sh`](../../shared/scripts/facts-check.sh) `[extra facts file ...]`, from the repo. It
+[`facts-check.mjs`](../../shared/scripts/facts-check.mjs) `[extra facts file ...]`, run with `node` from the repo. It
 reads `AGENTS.md`, `CLAUDE.md` and `CLAUDE.local.md` of the main checkout and of its parent folder,
 `.claude/rules/*.md`, and any file passed (a reference the facts point at, a service map kept
 elsewhere).

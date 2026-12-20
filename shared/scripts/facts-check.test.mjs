@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const script = join(dirname(fileURLToPath(import.meta.url)), 'facts-check.sh');
+const script = join(dirname(fileURLToPath(import.meta.url)), 'facts-check.mjs');
 
 function project(files) {
   const parent = mkdtempSync(join(tmpdir(), 'facts-check-'));
@@ -24,7 +24,7 @@ function project(files) {
 }
 
 function check(dir, args = []) {
-  const result = spawnSync('bash', [script, ...args], { cwd: dir, env: { ...process.env, HOME: dirname(dir) }, encoding: 'utf8' });
+  const result = spawnSync(process.execPath, [script, ...args], { cwd: dir, env: { ...process.env, HOME: dirname(dir) }, encoding: 'utf8' });
   return { status: result.status, out: result.stdout, err: result.stderr };
 }
 
