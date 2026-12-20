@@ -1,6 +1,16 @@
 # Changelog
 
 - - -
+## [v3.2.0](https://github.com/MRdevX/capo/compare/15b68ddcb54a1123b810fc6bf5ee0167d7da5750..v3.2.0) - 2026-12-20
+#### Features
+- (**hooks**) ask before stdin goes to HTTPie and read bundled curl flags - ([fb8350f](https://github.com/MRdevX/capo/commit/fb8350f20effefaa1334e9391774b88cd71b43c6)) - Mahdi Rashidi
+- (**hooks**) ask before HTTPie sends data items as an implicit POST - ([a7fd08f](https://github.com/MRdevX/capo/commit/a7fd08f952c8d2ef6426dd80af231efe8dbd5522)) - Mahdi Rashidi
+- (**hooks**) ask before curl or wget sends data off the machine - ([15b68dd](https://github.com/MRdevX/capo/commit/15b68ddcb54a1123b810fc6bf5ee0167d7da5750)) - Mahdi Rashidi
+#### Bug Fixes
+- (**scripts**) name osv-scanner errors as skipped, not findings - ([8c9406e](https://github.com/MRdevX/capo/commit/8c9406efad83bb6194a3f2affe7d490f5743ac04)) - Mahdi Rashidi
+
+- - -
+
 ## [v3.1.0](https://github.com/MRdevX/capo/compare/535bf4801d58063634c7e11126d8e01999c2be02..v3.1.0) - 2026-12-20
 #### Features
 - (**sync**) write house deny rules into project settings - ([535bf48](https://github.com/MRdevX/capo/commit/535bf4801d58063634c7e11126d8e01999c2be02)) - Mahdi Rashidi
