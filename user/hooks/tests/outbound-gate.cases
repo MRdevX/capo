@@ -37,6 +37,10 @@ ask	wget --method=DELETE https://example.com/x/1
 ask	http POST https://api.example.com/x a=1
 ask	https --json PATCH api.example.com/x a=1
 ask	xh put example.com/x a=1
+ask	http example.com/api name=x
+ask	http https://api.example.com/x tags:='["a"]'
+ask	https -f example.com/upload file@report.pdf
+ask	xh example.com/x user[name]=x
 # --- deny: Sentry writes in every spelling, secret reads
 deny	sentry api issues/1/ -X PUT -F status=resolved
 deny	sentry api issues/1/ -XPUT -F status=resolved
@@ -91,6 +95,9 @@ pass	wget https://example.com/file.tar.gz
 pass	wget --method=GET https://example.com
 pass	http POST :3000/x a=1
 pass	xh GET https://example.com
+pass	http "example.com/search?q=x" page==2 Authorization:token
+pass	http :3000/api name=x
+pass	xh localhost:8080/x a:=1
 # --- pass: the unattended security routine on security/* branches
 pass	git -C {SEC} push -u origin HEAD
 pass	git -C {SEC} commit -m "chore(deps): [ABC-0] bump x"

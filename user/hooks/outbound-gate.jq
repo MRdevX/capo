@@ -44,7 +44,9 @@ def secrets: "(^|[\\s\"'=/])(\\.env(?!\\.(example|sample|template)([\"'\\s]|$))(
       elif ((test("\\bcurl\\b") and (test("\\s(-[sSfLvki]*X\\s*|--request(\\s+|=))['\"]?" + writes)
                                      or test("\\s(-[sSfLvki]*[dFT]|--data(-[a-z]+)?(\\s|=)|--json(\\s|=)|--form(-string)?(\\s|=)|--upload-file(\\s|=))")))
             or (test("\\bwget\\b") and test("\\s--((post|body)-(data|file)(\\s|=)|method(\\s+|=)['\"]?(?!(?i:GET)\\b)\\w)"))
-            or test("(^|[\\s/])(https?|xhs?)(\\s+-\\S+)*\\s+" + writes))
+            or (test("(^|[\\s/])(https?|xhs?)\\s")
+                and (test("(^|[\\s/])(https?|xhs?)(\\s+-\\S+)*\\s+" + writes)
+                     or test("\\s['\"]?[\\w\\[][\\w.\\[\\]-]*(=(?!=)|:=|@)"))))
            and (test("(^|[\\s\"'=])" + localhost + "|\\s:\\d*(/|\\s|$)") as $bare
                 | [match("\\b[a-zA-Z][\\w+.-]*://([^/@\\s\"']*@)?(\\[[^\\]]*\\]|[^/:?#\\s\"']+)"; "g") | .captures[-1].string]
                 | (all(test("^" + localhost)) and (length > 0 or $bare)) | not)
