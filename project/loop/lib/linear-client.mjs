@@ -1,13 +1,12 @@
 import { fail } from './cli.mjs';
 import { descendants } from './tree.mjs';
 
-const API = 'https://api.linear.app/graphql';
 export const PAGE = 100;
 export const LIST_PAGE = 25;
 
 // The key is read on each call: linear.mjs loads it from the root .env after the imports have run.
 export async function gql(query, variables = {}) {
-  const res = await fetch(API, {
+  const res = await fetch('https://api.linear.app/graphql', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: process.env.LINEAR_API_KEY },
     body: JSON.stringify({ query, variables }),

@@ -150,7 +150,7 @@ while IFS= read -r segment; do
           *) continue ;;
         esac
         resolved="${word/#\~/$HOME}"
-        [[ "$word" != *..* && -n "${CLAUDE_PROJECT_DIR:-}" && "$resolved" == "$CLAUDE_PROJECT_DIR"/* ]] && continue
+        [[ "$word" != *..* && -n "${CLAUDE_PROJECT_DIR:-}" && "${resolved#"$CLAUDE_PROJECT_DIR/"}" != "$resolved" ]] && continue
         block "rm -rf outside the project ($word)"
       done
     done <<<"$(subcommands_all rm)"

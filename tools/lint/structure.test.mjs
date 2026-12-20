@@ -134,10 +134,10 @@ test('a hooks, monitors or server file at the plugin root fails, and so does its
 test('a file the plugin directory refuses fails: over 256 KiB, a binary that is no image, more than 512 files', () => {
   const root = mkdtempSync(join(tmpdir(), 'lint-directory-'));
   writeFileSync(join(root, 'ok.md'), 'text');
-  writeFileSync(join(root, 'icon.png'), Buffer.from([0x89, 0x50, 0, 0]));
+  writeFileSync(join(root, 'logo.png'), Buffer.from([0x89, 0x50, 0, 0]));
   writeFileSync(join(root, 'big.md'), 'x'.repeat(256 * 1024 + 1));
   writeFileSync(join(root, 'tool.bin'), Buffer.from([1, 0, 2]));
-  assert.deepEqual(directoryProblems(root, ['ok.md', 'icon.png']), []);
+  assert.deepEqual(directoryProblems(root, ['ok.md', 'logo.png']), []);
   assert.match(directoryProblems(root, ['big.md']).join(), /big\.md: over 256 KiB/);
   assert.match(directoryProblems(root, ['tool.bin']).join(), /tool\.bin: a binary that is not an image/);
   assert.match(directoryProblems(root, Array(513).fill('ok.md')).join(), /^513 files/);
