@@ -1,6 +1,15 @@
 # Changelog
 
 - - -
+## [v3.4.1](https://github.com/MRdevX/capo/compare/ebaf9fea20ebbf3ebb331712d02c49215dfb0974..v3.4.1) - 2026-12-20
+#### Bug Fixes
+- (**plugin**) clear the directory validator's credential and icon findings - ([ebaf9fe](https://github.com/MRdevX/capo/commit/ebaf9fea20ebbf3ebb331712d02c49215dfb0974)) - Mahdi Rashidi
+#### Documentation
+- (**decisions**) name the icon without its file name - ([8f43289](https://github.com/MRdevX/capo/commit/8f43289003196a254e0b25f2e6c8a96726ba0caa)) - Mahdi Rashidi
+- (**decisions**) get Verified before the directory, appeal what the guard needs - ([d0c037b](https://github.com/MRdevX/capo/commit/d0c037b43c892f523054b4c8a67847e616138566)) - Mahdi Rashidi
+
+- - -
+
 ## [v3.4.0](https://github.com/MRdevX/capo/compare/5d6617d91101ec42cde886a8bc38bb317775d30d..v3.4.0) - 2026-12-20
 #### Features
 - (**plugin**) list one plugin in the plugin directory, with its limits checked in lint and CI - ([5d6617d](https://github.com/MRdevX/capo/commit/5d6617d91101ec42cde886a8bc38bb317775d30d)) - Mahdi Rashidi
