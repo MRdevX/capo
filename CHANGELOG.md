@@ -1,6 +1,12 @@
 # Changelog
 
 - - -
+## [v3.4.0](https://github.com/MRdevX/capo/compare/5d6617d91101ec42cde886a8bc38bb317775d30d..v3.4.0) - 2026-12-20
+#### Features
+- (**plugin**) list one plugin in the plugin directory, with its limits checked in lint and CI - ([5d6617d](https://github.com/MRdevX/capo/commit/5d6617d91101ec42cde886a8bc38bb317775d30d)) - Mahdi Rashidi
+
+- - -
+
 ## [v3.3.0](https://github.com/MRdevX/capo/compare/a7a0bf57d57fa536cb854764e52f6a27c51b0670..v3.3.0) - 2026-12-20
 #### Features
 - (**sync**) keep retro out of projects - ([0f1e1b3](https://github.com/MRdevX/capo/commit/0f1e1b3160fcbb88ad7a52ee9a62d12964338eb3)) - Mahdi Rashidi
