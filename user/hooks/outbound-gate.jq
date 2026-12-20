@@ -1,6 +1,6 @@
 # Classify one Bash command for outbound-gate.sh.
 # Prints one TSV line (decision, kind, reason, dir) for the first rule that matches, else nothing.
-# Text matching per command segment: a net, not a sandbox. Cases: tests/outbound-gate.cases
+# Text matching per command segment: a net, not a sandbox. Cases: fixtures/outbound-gate.cases
 
 def gitopts: "(\\s+(-[Cc]\\s+(\"[^\"]*\"|'[^']*'|\\S+)|--?[\\w-]+(=\\S+)?))*";
 def method: "(\\s-X|\\s--method)(\\s+|=)?";
