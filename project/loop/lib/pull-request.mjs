@@ -1,6 +1,5 @@
 // A pull request read over REST, in the shape `gh pr view --json` gives: cloud sessions block `gh pr` (GraphQL).
 
-// A number means the current repo (`repo` null); a URL keeps its own owner/repo.
 export function prRef(pr) {
   const text = String(pr ?? '').trim();
   const bare = /^#?(\d+)$/.exec(text);

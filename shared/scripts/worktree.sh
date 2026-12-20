@@ -16,7 +16,7 @@ die() { echo "worktree.sh: $*" >&2; exit 1; }
 # PR state per branch, one API call per repo: "<branch>\t<STATE>" lines
 pr_states() { gh pr list --repo "$(repo_slug "$1")" \
   --author @me --state all --limit 300 --json headRefName,state -q '.[] | "\(.headRefName)\t\(.state)"' 2>/dev/null || true; }
-quiet() { # run a setup command, print its output only when it fails
+quiet() {
   local output; output=$("$@" 2>&1) || { tail -40 <<<"$output"; die "setup failed: $*"; }; }
 
 case ${1:-} in

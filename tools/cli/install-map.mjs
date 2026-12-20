@@ -1,5 +1,4 @@
-// The one place that says where each folder of this repo lives and where it lands in a project.
-// The installer, the README index and the settings merge read it; nothing else hard-codes a path.
+// Where each folder of this repo lives and where it lands in a project; nothing else hard-codes a path.
 import { existsSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

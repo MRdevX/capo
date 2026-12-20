@@ -14,10 +14,6 @@
 // Verify run failed as perfectly mergeable, so the green/red call cannot be delegated to it
 // and has to be made from the check runs themselves.
 //
-// Why a script rather than the agent's judgement, same reasoning as agent-loop.mjs: the
-// merge is the one step of the loop that the loop cannot undo, so it is an exit code rather
-// than a model reading a screenful of CI output and deciding it looks fine.
-//
 // Some projects run no workflow on a PR at all (some dispatch them on demand), so a PR
 // with no Actions check is green rather than pending -- but only once the grace window
 // has passed, because an empty check list is also what GitHub returns in the seconds between
@@ -26,8 +22,7 @@
 // (docs/agent/ticket-loop.json): until each named check has passed, the PR is pending, however
 // long the runner takes to pick it up, so a gate that never ran never reads as green.
 //
-// No pnpm install, no dependencies beyond the `gh` CLI, so a cloud routine costs a checkout
-// and nothing else. Pull requests go through REST `gh api`: cloud sessions block `gh pr` (GraphQL).
+// Pull requests go through REST `gh api`: cloud sessions block `gh pr` (GraphQL).
 //
 // Exit codes: 0 done, 1 error, 4 checks red, 5 timed out, 6 blocked, 7 main is red.
 

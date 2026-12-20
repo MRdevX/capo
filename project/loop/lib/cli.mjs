@@ -1,7 +1,4 @@
-// What every loop script shares: JSON on stdout, one way to fail, one flag parser.
 export const LOOP_PARK_MARKER = 'Parked by the ticket loop';
-// Exit codes of the tracker scripts (github.mjs, linear.mjs, tracker.mjs). agent-loop.mjs and
-// agent-merge.mjs have their own, listed in their headers.
 export const TRACKER_EXIT = { ok: 0, error: 1, noAuth: 3 };
 export const MAX_BUFFER = 64 * 1024 * 1024;
 

@@ -6,7 +6,7 @@
 set -uo pipefail
 
 command -v jq >/dev/null || { echo "house-rules guard: jq is not installed, so Bash commands are not checked" >&2; exit 0; }
-# One jq call: cwd on the first line, then the command with its own newlines intact.
+# One jq call; the command keeps its newlines.
 { IFS= read -r cwd; command=$(cat); } < <(jq -r '(.cwd // ""), (.tool_input.command // "")' 2>/dev/null)
 [ -n "$command" ] || exit 0
 cwd=${cwd:-$PWD}
@@ -83,7 +83,6 @@ while IFS= read -r segment; do
     [[ "$segment" =~ [[:space:]:](refs/heads/)?(main|master)([[:space:]]|$) ]] && block "push to the default branch"
   fi
 
-  # Secret scan of the staged changes before an agent commits. Skipped where gitleaks is not installed.
   if [[ "$segment" =~ ${git_global}commit([[:space:]]|$) ]] && command -v gitleaks >/dev/null; then
     repo=$cwd
     read -r -a options <<<"${BASH_REMATCH[2]}"

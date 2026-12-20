@@ -24,7 +24,6 @@ fi
 awk -v query="$query" -v file="$map" '
 function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
 function cell(line, n,   parts) { split(line, parts, "|"); return trim(parts[n + 1]) }
-# every `token` of text into tokens[], returns the count
 function ticks(text, tokens,   n, rest, start) {
   n = 0; rest = text
   while ((start = index(rest, "`")) > 0) {

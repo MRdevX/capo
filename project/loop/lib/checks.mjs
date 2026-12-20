@@ -1,4 +1,3 @@
-// The buckets `gh pr checks` uses, for a check run's conclusion (or status while it runs) or a commit status.
 // startup_failure is red here: a workflow that never started has not passed.
 const BUCKETS = {
   success: 'pass',
