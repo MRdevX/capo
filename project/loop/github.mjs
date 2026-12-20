@@ -20,7 +20,7 @@
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { fail, LOOP_PARK_MARKER, out, parseArgs, TRACKER_EXIT } from './lib/cli.mjs';
+import { fail, failWith, LOOP_PARK_MARKER, out, parseArgs, TRACKER_EXIT } from './lib/cli.mjs';
 import { checkoutRoot, loopConfig } from './lib/config.mjs';
 import { applyPatch, PatchError } from './lib/description-patch.mjs';
 import { descendants } from './lib/tree.mjs';
@@ -171,7 +171,6 @@ function queue() {
 function issue(args) {
   const n = number(args.positional[0]);
   const data = api('GET', `${repo}/issues/${n}`);
-  const parent = spawnSync('gh', ['api', `${repo}/issues/${n}/parent`], { encoding: 'utf8' });
   const comment = latestComment(data);
   out({
     ok: true,
@@ -181,7 +180,7 @@ function issue(args) {
     labels: data.labels.map((l) => l.name),
     assignee: data.assignee?.login ?? null,
     branch: branchFor(data),
-    parent: parent.status === 0 ? `#${JSON.parse(parent.stdout).number}` : null,
+    parent: parentOf(n),
     children: childrenCount(data) > 0
       ? list(`${repo}/issues/${n}/sub_issues`).map((child) => ({ id: `#${child.number}`, title: child.title }))
       : [],
@@ -189,6 +188,13 @@ function issue(args) {
     description: data.body ?? '',
     latestComment: comment ? { body: comment.body, author: comment.user.login, at: comment.created_at } : null,
   });
+}
+
+function parentOf(n) {
+  const result = spawnSync('gh', ['api', `${repo}/issues/${n}/parent`], { encoding: 'utf8' });
+  if (result.status === 0) return `#${JSON.parse(result.stdout).number}`;
+  if (/HTTP 404/.test(result.stderr)) return null;
+  fail(`gh api ${repo}/issues/${n}/parent: ${result.stderr.trim()}`);
 }
 
 function stateChange(target) {
@@ -199,16 +205,22 @@ function stateChange(target) {
   fail(`Unknown state "${target}". Known: ${[states.todo, ...Object.keys(STATE_LABELS), ...states.shipped, ...states.dropped].join(', ')}`);
 }
 
-function addBlockers(n, ids) {
-  for (const id of ids) {
-    const blocker = api('GET', `${repo}/issues/${number(id)}`);
+function resolveIssues(ids) {
+  return ids.map((id) => api('GET', `${repo}/issues/${number(id)}`));
+}
+
+function addBlockers(n, blockers, existing = []) {
+  for (const blocker of blockers) {
+    if (existing.includes(`#${blocker.number}`)) continue;
     api('POST', `${repo}/issues/${n}/dependencies/blocked_by`, { issue_id: blocker.id });
   }
 }
 
 function update(args) {
   const n = number(args.positional[0]);
+  if (args.one('description-file') && args.one('patch-file')) fail('Pass --description-file or --patch-file, not both');
   const current = api('GET', `${repo}/issues/${n}`);
+  const blockers = resolveIssues(args.many('blocked-by'));
   let labels = current.labels.map((l) => l.name);
   const patch = {};
 
@@ -244,7 +256,7 @@ function update(args) {
   else if (assignee) fail('--assignee takes me or none');
 
   const updated = api('PATCH', `${repo}/issues/${n}`, patch);
-  addBlockers(n, args.many('blocked-by'));
+  addBlockers(n, blockers, blockers.length ? blockersOf(current) : []);
   out({
     ok: true,
     id: `#${n}`,
@@ -268,15 +280,15 @@ function create(args) {
   if (!title || !descriptionFile) fail('create needs --title and --description-file');
   const change = stateChange(args.one('state') ?? states.backlog);
   const labels = [...args.many('label'), ...(change.label ? [change.label] : [])];
+  const [parent] = resolveIssues(args.many('parent').slice(-1));
+  const blockers = resolveIssues(args.many('blocked-by'));
   const created = api('POST', `${repo}/issues`, {
     title,
     body: readFileSync(descriptionFile, 'utf8'),
     labels,
   });
-  if (args.one('parent')) {
-    api('POST', `${repo}/issues/${number(args.one('parent'))}/sub_issues`, { sub_issue_id: created.id });
-  }
-  addBlockers(created.number, args.many('blocked-by'));
+  if (parent) api('POST', `${repo}/issues/${parent.number}/sub_issues`, { sub_issue_id: created.id });
+  addBlockers(created.number, blockers);
   out({ ok: true, id: `#${created.number}`, url: created.html_url, branch: branchFor(created) });
 }
 
@@ -285,4 +297,6 @@ const [command, ...argv] = process.argv.slice(2);
 if (!commands[command]) {
   fail('Usage: github.mjs whoami | graph <#epic> | queue | issue <#n> | update <#n> … | comment <#n> … | create …');
 }
-await commands[command](parseArgs(argv));
+await Promise.resolve()
+  .then(() => commands[command](parseArgs(argv)))
+  .catch(failWith);

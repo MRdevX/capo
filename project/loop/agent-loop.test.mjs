@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { loopRepo } from './fixtures/loop-repo.mjs';
 
 const loop = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_EXEC_BUFFER = 1024 * 1024;
@@ -172,5 +173,68 @@ test('a project without ticket-loop.json fails with a pointer to the config', ()
     assert.match(result.error, /docs\/agent\/ticket-loop\.json/);
   } finally {
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+function repoWithWorktrees() {
+  const loop = loopRepo({ tracker: 'linear', team: 'ABC' }, { remote: '/nonexistent/origin.git' });
+  const { repo } = loop;
+  git(repo, 'config', 'user.email', 'test@example.test');
+  git(repo, 'config', 'user.name', 'test');
+  writeFileSync(join(repo, 'shared.txt'), 'base\n');
+  git(repo, 'add', 'shared.txt');
+  commit(repo, 'chore: base');
+  const worktree = (name, branch, base = 'main') => {
+    const path = join(repo, '.claude', 'worktrees', name);
+    git(repo, 'worktree', 'add', '--quiet', '-b', branch, path, base);
+    return path;
+  };
+  return { loop, repo, worktree };
+}
+
+test('worktree sweep keeps a ticket worktree with uncommitted work and removes the clean one', () => {
+  const { loop, worktree } = repoWithWorktrees();
+  try {
+    writeFileSync(join(worktree('ABC-1', 'abc-1-dirty'), 'work.txt'), 'not committed');
+    worktree('ABC-2', 'abc-2-clean');
+    const result = loop.run('agent-loop.mjs', ['worktree', 'sweep']);
+    assert.equal(result.status, 0, result.stdout);
+    assert.deepEqual(result.json.kept, ['ABC-1']);
+    assert.deepEqual(result.json.removed.map((entry) => entry.id), ['ABC-2']);
+    assert.ok(existsSync(join(loop.repo, '.claude', 'worktrees', 'ABC-1', 'work.txt')));
+  } finally {
+    loop.cleanup();
+  }
+});
+
+test('epic merge that git refuses fails as JSON and leaves the epic branch where it was', () => {
+  const { loop, repo, worktree } = repoWithWorktrees();
+  try {
+    const epic = worktree('epic-epic-x', 'epic-x');
+    const ticket = worktree('ABC-3', 'abc-3-change', 'epic-x');
+    writeFileSync(join(ticket, 'shared.txt'), 'ticket\n');
+    git(ticket, 'commit', '--quiet', '-am', 'feat: change');
+    writeFileSync(join(epic, 'shared.txt'), 'local edit in the epic worktree\n');
+    const before = git(repo, 'rev-parse', 'epic-x');
+    const result = loop.run('agent-loop.mjs', ['epic', 'merge', 'ABC-3', 'feat: change', '--into', 'epic-x']);
+    assert.equal(result.status, 1);
+    assert.match(result.json.error, /failed and was aborted/);
+    assert.equal(git(repo, 'rev-parse', 'epic-x'), before);
+    assert.ok(existsSync(ticket));
+  } finally {
+    loop.cleanup();
+  }
+});
+
+test('a git failure ends in the JSON error, not a stack trace', () => {
+  const { loop } = repoWithWorktrees();
+  try {
+    const result = loop.run('agent-loop.mjs', ['worktree', 'add', 'ABC-4', 'abc-4-x', '--base', 'no-such-ref']);
+    assert.equal(result.status, 1);
+    assert.equal(result.json.ok, false);
+    assert.match(result.json.error, /no-such-ref/);
+    assert.doesNotMatch(result.stderr, /at .*agent-loop\.mjs/);
+  } finally {
+    loop.cleanup();
   }
 });

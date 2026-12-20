@@ -79,3 +79,27 @@ test('update refuses --description-file together with --patch-file', () => {
     assert.match(result.json.error, /not both/);
   });
 });
+
+test('an unknown blocker fails before the issue is changed', () => {
+  withLinear(
+    [
+      { match: 'issueUpdate', data: { issueUpdate: { success: true } } },
+      { match: 'issueLabels', data: TEAM_CONTEXT },
+      { match: 'inverseRelations(first: 50)', data: { issue: null } },
+    ],
+    (loop) => {
+      const result = loop.linearRun(['update', 'ABC-1', '--state', 'In Progress', '--blocked-by', 'ABC-404']);
+      assert.equal(result.status, 1);
+      assert.deepEqual(mutations(loop), []);
+    },
+  );
+});
+
+test('the key is read from an `export LINEAR_API_KEY=...` line in the root .env', () => {
+  withLinear([{ match: 'viewer', data: { viewer: { name: 'me' }, organization: { urlKey: 'ws' } } }], (loop) => {
+    writeFileSync(join(loop.repo, '.env'), 'export LINEAR_API_KEY=from-dotenv\n');
+    const result = loop.linearRun(['whoami'], {});
+    assert.equal(result.status, 0, result.stdout);
+    assert.equal(result.json.user, 'me');
+  });
+});

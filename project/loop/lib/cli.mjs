@@ -13,6 +13,10 @@ export function fail(message, code = 1) {
   process.exit(code);
 }
 
+export function failWith(error) {
+  fail(String(error?.stderr ?? '').trim() || error?.message || String(error));
+}
+
 export function parseArgs(argv) {
   const positional = [];
   const flags = {};

@@ -22,10 +22,11 @@ const EXIT = TRACKER_EXIT;
 const here = dirname(fileURLToPath(import.meta.url));
 
 function run(tracker, command, argv) {
-  const result = spawnSync('node', [join(here, `${tracker}.mjs`), command, ...argv], {
+  const result = spawnSync(process.execPath, [join(here, `${tracker}.mjs`), command, ...argv], {
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
   });
+  if (result.error) return { status: EXIT.error, payload: { ok: false, error: `${tracker}.mjs: ${result.error.message}` } };
   if (result.stderr) process.stderr.write(result.stderr);
   let payload;
   try {

@@ -70,7 +70,7 @@ function stop(payload, code) {
 /** A failed call is data here: the caller decides whether it stops the run. */
 function gh(args) {
   try {
-    return { status: 0, stdout: execFileSync('gh', args, { encoding: 'utf8' }) };
+    return { status: 0, stdout: execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }) };
   } catch (error) {
     if (error.code === 'ENOENT') {
       fail('The `gh` CLI is not installed. https://cli.github.com');
@@ -162,9 +162,8 @@ function describe(checks) {
   }));
 }
 
-async function settle(pr, { timeoutMins, pollSecs, graceSecs, onTick }) {
+async function settle(pr, { deadline, pollSecs, graceSecs, onTick }) {
   const required = requiredChecks();
-  const deadline = Date.now() + timeoutMins * 60_000;
   const graceUntil = Date.now() + graceSecs * 1000;
 
   for (;;) {
@@ -229,7 +228,8 @@ async function cmdMerge(pr) {
     console.error(`waiting: ${state}${names ? ` (${names})` : ' (no workflow run yet)'}`);
   };
 
-  let result = await settle(pr, { timeoutMins, pollSecs, graceSecs, onTick });
+  const deadline = Date.now() + timeoutMins * 60_000;
+  let result = await settle(pr, { deadline, pollSecs, graceSecs, onTick });
 
   // One catch-up merge of main into the branch, no more. CI proved the branch green against
   // an older base, and a second pass would mean another loop is merging faster than this one
@@ -250,7 +250,7 @@ async function cmdMerge(pr) {
       );
     }
     await sleep(pollSecs);
-    result = await settle(pr, { timeoutMins, pollSecs, graceSecs, onTick });
+    result = await settle(pr, { deadline, pollSecs, graceSecs, onTick });
   }
 
   const base = { action: 'merge', pr: result.detail?.url ?? pr, checks: describe(result.checks) };

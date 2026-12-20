@@ -19,8 +19,9 @@ const body = args.includes('--input') ? JSON.parse(readFileSync(0, 'utf8')) : un
 appendFileSync(process.env.FAKE_GH_LOG, JSON.stringify({ method, path, body }) + '\\n');
 const page = /issues\\/\\d+\\/comments\\?per_page=1&page=(\\d+)$/.exec(path ?? '')?.[1];
 if (page) { process.stdout.write(JSON.stringify([{ body: 'comment ' + page, user: { login: 'someone' }, created_at: 'then' }])); process.exit(0); }
+if (/\\/parent$/.test(path ?? '')) { process.stderr.write('gh: Not Found (HTTP 404)'); process.exit(1); }
 const n = /issues\\/(\\d+)$/.exec(path ?? '')?.[1];
-if (!n) { process.stderr.write('fake gh: unsupported ' + args.join(' ')); process.exit(1); }
+if (!n || !issues[n]) { process.stderr.write('fake gh: unsupported ' + args.join(' ')); process.exit(1); }
 const issue = issues[n];
 if (method === 'PATCH') {
   if (body.state) issue.state = body.state;
@@ -141,6 +142,33 @@ test('the latest comment is read as the last page of one comment', () => {
   try {
     assert.equal(run('issue', '#5').latestComment.body, 'comment 3');
     assert.ok(paths().includes('repos/example/app/issues/5/comments?per_page=1&page=3'));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('update refuses --description-file together with --patch-file before any request', () => {
+  const { root, run, paths } = setup(issueFixture());
+  try {
+    writeFileSync(join(root, 'd.md'), 'x');
+    assert.throws(() => run('update', '#5', '--description-file', join(root, 'd.md'), '--patch-file', join(root, 'd.md')), (error) => {
+      assert.match(JSON.parse(error.stdout).error, /not both/);
+      return true;
+    });
+    assert.deepEqual(paths(), []);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('an unknown blocker fails before the issue is patched', () => {
+  const { root, run, patches } = setup(issueFixture());
+  try {
+    assert.throws(() => run('update', '#5', '--state', 'In Review', '--blocked-by', '#404'), (error) => {
+      assert.equal(JSON.parse(error.stdout).ok, false);
+      return true;
+    });
+    assert.deepEqual(patches(), []);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

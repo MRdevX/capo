@@ -18,7 +18,7 @@
 // Exit codes: 0 ok, 1 error, 3 LINEAR_API_KEY not set.
 
 import { readFileSync } from 'node:fs';
-import { fail, LOOP_PARK_MARKER, out, parseArgs, TRACKER_EXIT } from './lib/cli.mjs';
+import { fail, failWith, LOOP_PARK_MARKER, out, parseArgs, TRACKER_EXIT } from './lib/cli.mjs';
 import { applyPatch, PatchError } from './lib/description-patch.mjs';
 import { loadRootEnv, loopConfig } from './lib/config.mjs';
 import { linearGraphql } from './lib/linear-api.mjs';
@@ -260,20 +260,22 @@ async function issueRef(id) {
        inverseRelations(first: 50) { nodes { type issue { identifier } } } } }`,
     { id },
   );
+  if (!data.issue) fail(`No Linear issue ${id}`);
   return data.issue;
 }
 
-async function addBlockers(target, blockerIds) {
+const resolveIssues = (ids) => Promise.all(ids.map(issueRef));
+
+async function addBlockers(target, blockers) {
   const existing = new Set(blockersOf(target));
   const added = [];
-  for (const blockerId of blockerIds) {
-    if (existing.has(blockerId)) continue;
-    const blocker = await issueRef(blockerId);
+  for (const blocker of blockers) {
+    if (existing.has(blocker.identifier)) continue;
     await gql(
       `mutation($input: IssueRelationCreateInput!) { issueRelationCreate(input: $input) { success } }`,
       { input: { issueId: blocker.id, relatedIssueId: target.id, type: 'blocks' } },
     );
-    added.push(blockerId);
+    added.push(blocker.identifier);
   }
   return added;
 }
@@ -290,6 +292,7 @@ async function update(args) {
   if (args.one('description-file') && args.one('patch-file'))
     fail('Pass --description-file or --patch-file, not both');
   const target = await issueRef(id);
+  const blockers = await resolveIssues(args.many('blocked-by'));
   const team = await teamContext(target.team.id);
   const input = {};
   if (args.one('state')) input.stateId = team.stateId(args.one('state'));
@@ -301,14 +304,11 @@ async function update(args) {
     input.removedLabelIds = args.many('remove-label').map((l) => team.labelId(l));
   if (args.one('description-file')) input.description = readText(args.one('description-file'));
   if (args.one('patch-file')) {
-    const ops = JSON.parse(readText(args.one('patch-file')));
     try {
-      input.description = applyPatch(
-        target.description ?? '',
-        Array.isArray(ops) ? ops : ops.patch,
-      );
+      const ops = JSON.parse(readText(args.one('patch-file')));
+      input.description = applyPatch(target.description ?? '', Array.isArray(ops) ? ops : ops.patch);
     } catch (error) {
-      if (error instanceof PatchError) fail(error.message);
+      if (error instanceof PatchError || error instanceof SyntaxError) fail(`${args.one('patch-file')}: ${error.message}`);
       throw error;
     }
   }
@@ -318,7 +318,7 @@ async function update(args) {
       { id: target.id, input },
     );
   }
-  const blockersAdded = await addBlockers(target, args.many('blocked-by'));
+  const blockersAdded = await addBlockers(target, blockers);
   out({ ok: true, id: target.identifier, updated: Object.keys(input), blockersAdded });
 }
 
@@ -358,13 +358,14 @@ async function create(args) {
     labelIds: args.many('label').map((l) => team.labelId(l)),
   };
   if (args.one('parent')) input.parentId = (await issueRef(args.one('parent'))).id;
+  const blockers = await resolveIssues(args.many('blocked-by'));
   const data = await gql(
     `mutation($input: IssueCreateInput!) { issueCreate(input: $input) { issue { id identifier branchName url
        inverseRelations(first: 1) { nodes { type issue { identifier } } } } } }`,
     { input },
   );
   const created = data.issueCreate.issue;
-  const blockersAdded = await addBlockers(created, args.many('blocked-by'));
+  const blockersAdded = await addBlockers(created, blockers);
   out({
     ok: true,
     id: created.identifier,
@@ -390,4 +391,4 @@ if (!token) {
     EXIT.noAuth,
   );
 }
-await run(parseArgs(rest));
+await run(parseArgs(rest)).catch(failWith);

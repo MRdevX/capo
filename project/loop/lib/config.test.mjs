@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
-import { parseLoopConfig } from './config.mjs';
+import { loopConfig, parseLoopConfig } from './config.mjs';
 
 test('a single tracker config keeps working', () => {
   const config = parseLoopConfig({ tracker: 'linear', team: 'ABC' });
@@ -34,4 +37,15 @@ test('linear without a team is refused', () => {
 test('requiredChecks must be a list of names', () => {
   assert.deepEqual(parseLoopConfig({ tracker: 'github', requiredChecks: ['gate'] }).requiredChecks, ['gate']);
   assert.throws(() => parseLoopConfig({ tracker: 'github', requiredChecks: 'gate' }), /requiredChecks/);
+});
+
+test('a ticket-loop.json that is not JSON names the file', () => {
+  const root = mkdtempSync(join(tmpdir(), 'loop-config-'));
+  try {
+    mkdirSync(join(root, 'docs', 'agent'), { recursive: true });
+    writeFileSync(join(root, 'docs', 'agent', 'ticket-loop.json'), '{ "tracker": ');
+    assert.throws(() => loopConfig(root), /docs\/agent\/ticket-loop\.json is not valid JSON/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

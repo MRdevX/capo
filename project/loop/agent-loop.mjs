@@ -20,9 +20,9 @@
 // Exit codes: 0 ok, 1 error, 2 not on main / nothing claimable, 3 epic moved under the ticket.
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fail, out } from './lib/cli.mjs';
+import { fail, failWith, out } from './lib/cli.mjs';
 import { checkoutRoot, loopConfig, mainRoot } from './lib/config.mjs';
 import { closingKeysIn, mergedKeysIn } from './lib/issue-refs.mjs';
 import { rankGraph } from './lib/rank.mjs';
@@ -115,7 +115,7 @@ function epicPath(branch) {
 function readGraph() {
   let raw = '';
   try {
-    raw = execFileSync('cat', [], { encoding: 'utf8', stdio: ['inherit', 'pipe', 'inherit'] });
+    raw = readFileSync(0, 'utf8');
   } catch {
     fail('rank reads the graph as JSON on stdin.');
   }
@@ -142,8 +142,13 @@ function rank() {
   process.exit(result.claimable.length > 0 ? EXIT.ok : EXIT.no);
 }
 
-function fetch(...refs) {
-  for (const ref of refs) spawnSync('git', ['fetch', '--quiet', 'origin', ref], { cwd: main });
+function gitFetch(...refs) {
+  for (const ref of refs) {
+    const result = spawnSync('git', ['fetch', '--quiet', 'origin', ref], { cwd: main, encoding: 'utf8' });
+    if (result.status !== 0 && ref === 'main') {
+      console.error(`agent-loop: could not fetch origin main, working from the last fetch: ${result.stderr.trim()}`);
+    }
+  }
 }
 
 function bootstrap(path) {
@@ -171,7 +176,7 @@ function epicState(branch) {
 }
 
 function epicOpen(branch) {
-  fetch('main', branch);
+  gitFetch('main', branch);
   const path = epicPath(branch);
   const remote = hasRef(`origin/${branch}`);
   let created = false;
@@ -216,7 +221,11 @@ function epicMerge(id, subject, branch) {
   if (git(['rev-list', '--count', `${tip}..${ticketBranch}`]) === '0')
     fail(`${ticketBranch} has no commits beyond ${branch}.`);
 
-  git(['merge', '--no-ff', ticketBranch, '-m', `${subject} (${id})`], epic);
+  const merge = spawnSync('git', ['merge', '--no-ff', ticketBranch, '-m', `${subject} (${id})`], { cwd: epic, encoding: 'utf8' });
+  if (merge.status !== 0) {
+    spawnSync('git', ['merge', '--abort'], { cwd: epic });
+    fail(`Merging ${ticketBranch} into ${branch} failed and was aborted: ${(merge.stdout + merge.stderr).trim()}`);
+  }
   git(['worktree', 'remove', '--force', ticket]);
   git(['branch', '-D', ticketBranch]);
   out({ ok: true, id, branch, sha: git(['rev-parse', '--short', 'HEAD'], epic), ticketBranch });
@@ -226,7 +235,7 @@ function worktreeAdd(id, branch, base = 'origin/main') {
   if (!branch) fail(`worktree add needs the issue's branch name: worktree add ${ids.example} <branch>`);
   const path = worktreePath(id);
   if (existsSync(path)) fail(`${path} already exists; remove it first (worktree remove ${id}).`);
-  fetch('main');
+  gitFetch('main');
   const reused = hasRef(`refs/heads/${branch}`);
   git(reused ? ['worktree', 'add', path, branch] : ['worktree', 'add', path, '-b', branch, base]);
   const boot = bootstrap(path);
@@ -264,7 +273,7 @@ function worktreeRemove(id) {
 }
 
 function epicClose(branch) {
-  fetch(branch);
+  gitFetch(branch);
   const path = epicPath(branch);
   if (!existsSync(path)) return { branch, removed: false };
   if (!isClean(path)) fail(`${path} has uncommitted changes.`);
@@ -274,66 +283,73 @@ function epicClose(branch) {
 
 function worktreeSweep() {
   const names = existsSync(worktrees) ? readdirSync(worktrees) : [];
-  const removed = names
-    .filter(ids.isDirName)
-    .map((name) => name.replace(/^gh-/, '#'))
-    .map(worktreeRemove);
+  const tickets = names.filter(ids.isDirName).map((name) => name.replace(/^gh-/, '#'));
+  const kept = tickets.filter((id) => !isClean(worktreePath(id)));
+  const removed = tickets.filter((id) => !kept.includes(id)).map(worktreeRemove);
   const closedEpics = names
     .filter((name) => name.startsWith('epic-'))
     .map((name) => join(worktrees, name))
     .filter((path) => isClean(path) && isPushed(path, branchAt(path)))
     .map(removeWorktree);
-  out({ ok: true, removed, closedEpics });
+  out({ ok: true, removed, kept, closedEpics });
 }
 
 const [command, ...rest] = process.argv.slice(2);
 
-switch (command) {
-  case 'rank':
-    rank();
-    break;
-  case 'on-main': {
-    if (rest.length === 0) fail('on-main needs at least one issue id.');
-    rest.forEach(issueNumber);
-    fetch('main');
-    const results = rest.map(onMainCheck(mergedOnMain()));
-    out({ ok: true, results });
-    process.exit(results.every((r) => r.onMain) ? EXIT.ok : EXIT.no);
-    break;
-  }
-  case 'epic': {
-    const [action, first, second] = rest;
-    if (action === 'open' && first) epicOpen(first);
-    else if (action === 'status' && first) {
-      fetch('main', first);
-      out({ ok: true, ...epicState(first) });
-    } else if (action === 'merge' && first) {
-      issueNumber(first);
-      epicMerge(first, second, flag(rest, 'into'));
-    } else if (action === 'close' && first) out({ ok: true, ...epicClose(first) });
-    else
+function dispatch() {
+  switch (command) {
+    case 'rank':
+      rank();
+      break;
+    case 'on-main': {
+      if (rest.length === 0) fail('on-main needs at least one issue id.');
+      rest.forEach(issueNumber);
+      gitFetch('main');
+      const results = rest.map(onMainCheck(mergedOnMain()));
+      out({ ok: true, results });
+      process.exit(results.every((r) => r.onMain) ? EXIT.ok : EXIT.no);
+      break;
+    }
+    case 'epic': {
+      const [action, first, second] = rest;
+      if (action === 'open' && first) epicOpen(first);
+      else if (action === 'status' && first) {
+        gitFetch('main', first);
+        out({ ok: true, ...epicState(first) });
+      } else if (action === 'merge' && first) {
+        issueNumber(first);
+        epicMerge(first, second, flag(rest, 'into'));
+      } else if (action === 'close' && first) out({ ok: true, ...epicClose(first) });
+      else
+        fail(
+          'Usage: epic open|status|close <branch> | epic merge <id> "<subject>" --into <branch>',
+        );
+      break;
+    }
+    case 'worktree': {
+      const [action, id, branch] = rest;
+      if (action === 'sweep') worktreeSweep();
+      else if (action === 'add' && id) {
+        issueNumber(id);
+        worktreeAdd(id, branch, flag(rest, 'base'));
+      } else if (action === 'remove' && id) {
+        issueNumber(id);
+        out({ ok: true, ...worktreeRemove(id) });
+      } else
+        fail(
+          'Usage: worktree add <id> <branch> [--base <ref>] | worktree remove <id> | worktree sweep',
+        );
+      break;
+    }
+    default:
       fail(
-        'Usage: epic open|status|close <branch> | epic merge <id> "<subject>" --into <branch>',
+        'Usage: agent-loop.mjs rank | on-main <id>... | epic open|status|merge|close … | worktree add|remove|sweep …',
       );
-    break;
   }
-  case 'worktree': {
-    const [action, id, branch] = rest;
-    if (action === 'sweep') worktreeSweep();
-    else if (action === 'add' && id) {
-      issueNumber(id);
-      worktreeAdd(id, branch, flag(rest, 'base'));
-    } else if (action === 'remove' && id) {
-      issueNumber(id);
-      out({ ok: true, ...worktreeRemove(id) });
-    } else
-      fail(
-        'Usage: worktree add <id> <branch> [--base <ref>] | worktree remove <id> | worktree sweep',
-      );
-    break;
-  }
-  default:
-    fail(
-      'Usage: agent-loop.mjs rank | on-main <id>... | epic open|status|merge|close … | worktree add|remove|sweep …',
-    );
+}
+
+try {
+  dispatch();
+} catch (error) {
+  failWith(error);
 }

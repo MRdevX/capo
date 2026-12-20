@@ -45,7 +45,7 @@ export function loadRootEnv() {
         if (!trimmed || trimmed.startsWith('#')) continue;
         const eq = trimmed.indexOf('=');
         if (eq === -1) continue;
-        const key = trimmed.slice(0, eq).trim();
+        const key = trimmed.slice(0, eq).replace(/^export\s+/, '').trim();
         if (!key || process.env[key] !== undefined) continue;
         let value = trimmed.slice(eq + 1).trim();
         if (
@@ -113,5 +113,11 @@ export function loopConfig(root = checkoutRoot) {
   if (!existsSync(path)) {
     throw new Error(`No ${CONFIG_FILE} in ${root}; see the autopilot skill for its shape.`);
   }
-  return parseLoopConfig(JSON.parse(readFileSync(path, 'utf8')));
+  let raw;
+  try {
+    raw = JSON.parse(readFileSync(path, 'utf8'));
+  } catch (error) {
+    throw new Error(`${CONFIG_FILE} is not valid JSON: ${error.message}`);
+  }
+  return parseLoopConfig(raw);
 }
