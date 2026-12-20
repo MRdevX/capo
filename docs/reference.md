@@ -37,7 +37,7 @@ The plugin turns on no hooks ([HR-0016](decisions/0016-public-plugin-distributio
 
 | Hook | Event | Does |
 | --- | --- | --- |
-| [`outbound-gate.sh`](../user/hooks/outbound-gate.sh) | `PreToolUse`, matcher `Bash`, in `~/.claude/settings.json` | Asks before any command that leaves the machine (push, PR, comment, deploy). Branch globs in `~/.config/outbound-gate/auto-branches` push and open draft PRs without asking |
+| [`outbound-gate.sh`](../user/hooks/outbound-gate.sh) | `PreToolUse`, matcher `Bash`, in `~/.claude/settings.json` | Asks before any command that leaves the machine (push, PR, comment, deploy, HTTP send). Branch globs in `~/.config/outbound-gate/auto-branches` push and open draft PRs without asking |
 | [`guard-bash.sh`](../project/hooks/guard-bash.sh) | `PreToolUse`, matcher `Bash` | Blocks force pushes, pushes to the default branch, deploys, cluster and infrastructure changes (`kubectl`, `helm`, `terraform`, `tofu`, `terragrunt`, `gcloud`), `rm -rf` outside the project, and DROP/TRUNCATE run against a remote database |
 | [`format-on-edit.sh`](../project/hooks/format-on-edit.sh) | `PostToolUse`, matcher `Edit\|Write\|MultiEdit` | Runs the formatter the project already has (Biome, Prettier, Ruff, RuboCop or Standard, swift-format) on the edited file |
 | [`post-compact.sh`](../project/hooks/post-compact.sh) | `SessionStart`, matcher `compact` | Puts the branch and ticket back into context after `/compact` |

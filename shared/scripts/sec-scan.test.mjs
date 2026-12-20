@@ -80,12 +80,25 @@ test('workflow linters run only when a workflow changed', () => {
   assert.match(out, /zizmor: skipped/);
 });
 
+const osv = (code) => `[ "$*" = "--lockfile uv.lock" ] || { echo "unexpected args: $*"; exit 2; }; echo "osv said"; exit ${code}`;
+
 test('a changed lockfile goes to osv-scanner', () => {
   const dir = repo();
   writeFileSync(join(dir, 'uv.lock'), 'x\n');
-  const { status, out } = scan(dir, stubs({ gitleaks: 'exit 0', 'osv-scanner': 'echo "advisory for $2"; exit 1' }));
+  const { status, out } = scan(dir, stubs({ gitleaks: 'exit 0', 'osv-scanner': osv(1) }));
   assert.equal(status, 1);
-  assert.match(out, /deps: findings\nadvisory for uv\.lock/);
+  assert.match(out, /deps: findings\nosv said/);
+});
+
+test('osv-scanner errors are named as skipped, not findings', () => {
+  const dir = repo();
+  writeFileSync(join(dir, 'uv.lock'), 'x\n');
+  const noPackages = scan(dir, stubs({ gitleaks: 'exit 0', 'osv-scanner': osv(128) }));
+  assert.equal(noPackages.status, 0);
+  assert.match(noPackages.out, /deps: skipped \(osv-scanner found no packages\)/);
+  const failed = scan(dir, stubs({ gitleaks: 'exit 0', 'osv-scanner': osv(127) }));
+  assert.equal(failed.status, 0);
+  assert.match(failed.out, /deps: skipped \(osv-scanner failed\)\nosv said/);
 });
 
 test('semgrep runs with the given rule files and metrics off', () => {

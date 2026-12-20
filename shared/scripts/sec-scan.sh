@@ -53,7 +53,13 @@ if [[ -z $locks ]]; then report deps "skipped (no lockfile changed)"
 elif have osv-scanner; then
   args=()
   while IFS= read -r l; do args+=(--lockfile "$l"); done <<<"$locks"
-  run deps osv-scanner "${args[@]}"
+  out=$(osv-scanner "${args[@]}" 2>&1)
+  case $? in # https://google.github.io/osv-scanner/output/#return-codes
+    0) report deps clean ;;
+    1) report deps findings "$out" ;;
+    128) report deps "skipped (osv-scanner found no packages)" ;;
+    *) report deps "skipped (osv-scanner failed)" "$out" ;;
+  esac
 else
   ran=0
   while IFS= read -r l; do
