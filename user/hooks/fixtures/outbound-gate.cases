@@ -64,57 +64,57 @@ deny	head -5 "packages/backend/x/.env.local"
 deny	cat .env.production
 deny	cat .env.example.local
 deny	grep password cert/README.md
-# --- pass: look-alikes that must stay quiet
-pass	git log --oneline -5
-pass	git status --short
-pass	git stash push -u -m wip
-pass	git commit-graph write
-pass	git -C {TMP} diff master...HEAD
-pass	rg -n "process.env" packages
-pass	rg '\.env' .gitignore
-pass	cat .env.example
-pass	head -5 "packages/api/.env.sample"
-pass	grep -n PORT .env.template
-pass	gh pr view 12 --json title
-pass	gh pr checks 12 --repo acme/api
-pass	gh api "repos/acme/api/dependabot/alerts?state=open&per_page=100" --paginate
-pass	gh api -X GET search/issues -f q=x
-pass	gh api markdown -f mode=gfm -f text="**x**"
-pass	gh api graphql -F n=1 -f query='query($n:Int!){repository(owner:"o",name:"r"){pullRequest(number:$n){id}}}'
-pass	sentry api organizations/ -f per_page=2 --json
-pass	sentry api issues/1/ -X GET
-pass	sentry api issues/1/ --method=GET --dry-run
-pass	sentry api issues/ | grep -i error
-pass	sentry issue view API-1 --json
-pass	acli jira workitem view ABC-1 --fields '*all' --json
-pass	acli jira workitem search --jql 'project = ABC'
-pass	acli jira workitem comment list --key ABC-1 --json
-pass	chmod 600 packages/backend/lib-db/certs/server.key
-pass	yarn workspace @acme/e2e exec playwright test
-pass	curl https://example.com
-pass	curl -I https://example.com
-pass	curl -fsSL -o file https://example.com/install.sh
-pass	curl -X GET https://api.example.com/v1/x
-pass	curl -X POST http://localhost:3000/api -d '{"a":1}'
-pass	curl -sd a=1 127.0.0.1:8080/form
-pass	curl --json '{}' http://[::1]:3000/x https://app.localhost/y
-pass	curl -T x.bin http://api.test/upload
-pass	wget https://example.com/file.tar.gz
-pass	wget --method=GET https://example.com
-pass	http POST :3000/x a=1
-pass	xh GET https://example.com
-pass	http "example.com/search?q=x" page==2 Authorization:token
-pass	http :3000/api name=x
-pass	xh localhost:8080/x a:=1
-pass	http user@example.com
-pass	http GET example.com/x?a=b
-pass	cat body.json | http -I example.com/x
-pass	echo x || http example.com/x
-pass	cat body.json | http :3000/x
-pass	curl -od https://example.com/file
-pass	curl -sSLo out.tar.gz https://example.com/x.tar.gz
-# --- pass: the unattended security routine on security/* branches
-pass	git -C {SEC} push -u origin HEAD
-pass	git -C {SEC} commit -m "chore(deps): [ABC-0] bump x"
-pass	git push -u origin security/critical-20261128
-pass	gh pr create --draft --base master --head security/critical-20261128 --title t
+# --- allow: look-alikes that must stay quiet
+allow	git log --oneline -5
+allow	git status --short
+allow	git stash push -u -m wip
+allow	git commit-graph write
+allow	git -C {TMP} diff master...HEAD
+allow	rg -n "process.env" packages
+allow	rg '\.env' .gitignore
+allow	cat .env.example
+allow	head -5 "packages/api/.env.sample"
+allow	grep -n PORT .env.template
+allow	gh pr view 12 --json title
+allow	gh pr checks 12 --repo acme/api
+allow	gh api "repos/acme/api/dependabot/alerts?state=open&per_page=100" --paginate
+allow	gh api -X GET search/issues -f q=x
+allow	gh api markdown -f mode=gfm -f text="**x**"
+allow	gh api graphql -F n=1 -f query='query($n:Int!){repository(owner:"o",name:"r"){pullRequest(number:$n){id}}}'
+allow	sentry api organizations/ -f per_page=2 --json
+allow	sentry api issues/1/ -X GET
+allow	sentry api issues/1/ --method=GET --dry-run
+allow	sentry api issues/ | grep -i error
+allow	sentry issue view API-1 --json
+allow	acli jira workitem view ABC-1 --fields '*all' --json
+allow	acli jira workitem search --jql 'project = ABC'
+allow	acli jira workitem comment list --key ABC-1 --json
+allow	chmod 600 packages/backend/lib-db/certs/server.key
+allow	yarn workspace @acme/e2e exec playwright test
+allow	curl https://example.com
+allow	curl -I https://example.com
+allow	curl -fsSL -o file https://example.com/install.sh
+allow	curl -X GET https://api.example.com/v1/x
+allow	curl -X POST http://localhost:3000/api -d '{"a":1}'
+allow	curl -sd a=1 127.0.0.1:8080/form
+allow	curl --json '{}' http://[::1]:3000/x https://app.localhost/y
+allow	curl -T x.bin http://api.test/upload
+allow	wget https://example.com/file.tar.gz
+allow	wget --method=GET https://example.com
+allow	http POST :3000/x a=1
+allow	xh GET https://example.com
+allow	http "example.com/search?q=x" page==2 Authorization:token
+allow	http :3000/api name=x
+allow	xh localhost:8080/x a:=1
+allow	http user@example.com
+allow	http GET example.com/x?a=b
+allow	cat body.json | http -I example.com/x
+allow	echo x || http example.com/x
+allow	cat body.json | http :3000/x
+allow	curl -od https://example.com/file
+allow	curl -sSLo out.tar.gz https://example.com/x.tar.gz
+# --- allow: the unattended security routine on security/* branches
+allow	git -C {SEC} push -u origin HEAD
+allow	git -C {SEC} commit -m "chore(deps): [ABC-0] bump x"
+allow	git push -u origin security/critical-20261128
+allow	gh pr create --draft --base master --head security/critical-20261128 --title t

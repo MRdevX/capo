@@ -19,7 +19,7 @@ function decision(command) {
     env: { ...process.env, OUTBOUND_GATE_AUTO_BRANCHES: join(tmp, 'auto-branches') },
     encoding: 'utf8',
   });
-  return result.stdout.trim() ? JSON.parse(result.stdout).hookSpecificOutput.permissionDecision : 'pass';
+  return result.stdout.trim() ? JSON.parse(result.stdout).hookSpecificOutput.permissionDecision : 'allow';
 }
 
 const cases = readFileSync(join(hooks, 'fixtures/outbound-gate.cases'), 'utf8')
