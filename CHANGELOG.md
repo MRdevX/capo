@@ -1,6 +1,12 @@
 # Changelog
 
 - - -
+## [v3.1.0](https://github.com/MRdevX/capo/compare/535bf4801d58063634c7e11126d8e01999c2be02..v3.1.0) - 2026-12-20
+#### Features
+- (**sync**) write house deny rules into project settings - ([535bf48](https://github.com/MRdevX/capo/commit/535bf4801d58063634c7e11126d8e01999c2be02)) - Mahdi Rashidi
+
+- - -
+
 ## [v3.0.0](https://github.com/MRdevX/capo/compare/153b6fce482264311af9b9d13b911b989d850235..v3.0.0) - 2026-12-20
 #### Features
 - ![BREAKING](https://img.shields.io/badge/BREAKING-red) (**cli**) run the cli from tools/cli and drop the top-level bin folder - ([153b6fc](https://github.com/MRdevX/capo/commit/153b6fce482264311af9b9d13b911b989d850235)) - Mahdi Rashidi
