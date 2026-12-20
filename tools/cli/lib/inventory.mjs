@@ -1,13 +1,11 @@
 import { readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { isTestFile, legacyPrefixes, listAgents, listSkills, machineSkills, projectPaths, source, sourcePaths } from '../install-map.mjs';
+import { isTestFile, listAgents, listSkills, machineSkills, projectPaths, source, sourcePaths } from '../install-map.mjs';
 import { filesUnder } from './fs.mjs';
 
 export const skills = listSkills();
 export const subagents = listAgents();
-export const projectSkills = skills.filter((name) => !machineSkills.includes(name));
-export const ownedName = (name) =>
-  skills.includes(name) || subagents.includes(name) || legacyPrefixes.some((prefix) => name.startsWith(prefix));
+const projectSkills = skills.filter((name) => !machineSkills.includes(name));
 
 export function vendoredCopies(project) {
   const to = (key, ...rest) => join(project, projectPaths[key], ...rest);

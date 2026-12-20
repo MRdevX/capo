@@ -80,12 +80,16 @@ test('install and sync remove copies and links left from earlier names', () => {
     mkdirSync(join(project, `.agents/skills/${name}`), { recursive: true });
     writeFileSync(join(project, `.agents/skills/${name}/SKILL.md`), 'old\n');
   }
-  writeFileSync(join(project, '.agents/house-rules.lock.json'), JSON.stringify({ files: { '.agents/skills/vet/SKILL.md': 'x' } }));
+  mkdirSync(join(project, '.agents/skills/house-notes'), { recursive: true });
+  writeFileSync(join(project, '.agents/skills/house-notes/SKILL.md'), 'mine\n');
+  const listed = ['.agents/skills/vet/SKILL.md', '.agents/skills/mr-review/SKILL.md', '.claude/agents/mr-sec.md'];
+  writeFileSync(join(project, '.agents/house-rules.lock.json'), JSON.stringify({ files: Object.fromEntries(listed.map((file) => [file, 'x'])) }));
   syncProject(project);
   assert.equal(existsSync(join(project, '.agents/skills/mr-review')), false);
   assert.equal(existsSync(join(project, '.claude/agents/mr-sec.md')), false);
   assert.equal(existsSync(join(project, '.agents/skills/vet')), false);
   assert.ok(existsSync(join(project, '.agents/skills/fetch/SKILL.md')), 'a skill the project owns is kept');
+  assert.ok(existsSync(join(project, '.agents/skills/house-notes/SKILL.md')), 'an own skill with an old capo prefix is kept');
   assert.ok(existsSync(join(project, '.agents/skills/review/SKILL.md')));
   assert.ok(existsSync(join(project, '.claude/agents/furio.md')));
 });

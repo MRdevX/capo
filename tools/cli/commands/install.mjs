@@ -3,7 +3,7 @@ import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { legacyNames, legacyPrefixes, machineSkills, source, sourcePaths } from '../install-map.mjs';
 import { isSymlink, link } from '../lib/fs.mjs';
-import { ownedName, skills, subagents } from '../lib/inventory.mjs';
+import { skills, subagents } from '../lib/inventory.mjs';
 
 function removeRulesImport(path, { dryRun, report }) {
   if (!existsSync(path)) return;
@@ -27,7 +27,7 @@ function pruneLinks(dir, keep, { dryRun, report }) {
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
     const renamed = legacyNames.includes(name) || legacyPrefixes.some((prefix) => name.startsWith(prefix));
-    if (!(ownedName(name) || renamed) || !isSymlink(path) || keep.includes(name) || !linksIntoSource(path)) continue;
+    if (!(skills.includes(name) || subagents.includes(name) || renamed) || !isSymlink(path) || keep.includes(name) || !linksIntoSource(path)) continue;
     if (!dryRun) unlinkSync(path);
     report('removed', path, renamed ? 'renamed' : 'projects vendor this skill');
   }

@@ -3,7 +3,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { projectPaths, source } from '../install-map.mjs';
 import { link, readJson, sha256, writeJson } from '../lib/fs.mjs';
-import { ownedName, projectSkills, subagents, vendoredCopies } from '../lib/inventory.mjs';
+import { vendoredCopies } from '../lib/inventory.mjs';
 import { mergeHouseHooks } from '../settings-hooks.mjs';
 import { mergeHouseDenyRules } from '../settings-permissions.mjs';
 
@@ -16,15 +16,6 @@ function sourceCommit() {
 export function readSettings(project) {
   const path = join(project, projectPaths.settings);
   return { path, settings: readJson(path, {}) };
-}
-
-function removeStale(dir, current, { dryRun, report }) {
-  if (!existsSync(dir)) return;
-  for (const name of readdirSync(dir)) {
-    if (!ownedName(name) || current.includes(name)) continue;
-    if (!dryRun) rmSync(join(dir, name), { recursive: true });
-    report('removed', join(dir, name));
-  }
 }
 
 function removeDropped(project, previousFiles, wanted, { dryRun, report }) {
@@ -75,9 +66,6 @@ export function sync({ project, ...context }) {
   const previous = readJson(lockPath, null);
   const settings = readSettings(project);
   const commit = sourceCommit();
-
-  removeStale(join(project, projectPaths.skills), projectSkills, context);
-  removeStale(join(project, projectPaths.agents), subagents, context);
 
   const copies = vendoredCopies(project);
   removeDropped(project, previous?.files ?? {}, new Set(copies.map(([, to]) => relative(project, to))), context);
