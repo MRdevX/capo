@@ -1,6 +1,16 @@
 # Changelog
 
 - - -
+## [v2.3.2](https://github.com/MRdevX/capo/compare/9ce1f2b67835317166d829d56bd091b5a0b5bc34..v2.3.2) - 2026-12-20
+#### Bug Fixes
+- (**loop**) leave fork branches alone and merge the repo a PR URL names - ([3f4ed5d](https://github.com/MRdevX/capo/commit/3f4ed5d5af9dddafc70923f92df651fa2048f797)) - Mahdi Rashidi
+- (**scripts**) faster hooks, one facts lookup, package-aware proto check, loop on REST only - ([9ce1f2b](https://github.com/MRdevX/capo/commit/9ce1f2b67835317166d829d56bd091b5a0b5bc34)) - Mahdi Rashidi
+#### Documentation
+- (**decisions**) leave HR-0028 to its implementation PR - ([84ad4dc](https://github.com/MRdevX/capo/commit/84ad4dcb24c7ae40f52837fe5cc80e4b005482fc)) - Mahdi Rashidi
+- (**decisions**) propose deny rules, contract engines and no bin folder - ([a4e4d62](https://github.com/MRdevX/capo/commit/a4e4d62d61d32d446c98187f05fc81bbd93aa8e3)) - Mahdi Rashidi
+
+- - -
+
 ## [v2.3.1](https://github.com/MRdevX/capo/compare/10423e03a76d88fa0ceec0c47034cff4602f23de..v2.3.1) - 2026-12-18
 #### Bug Fixes
 - (**loop**) merge with the method the repository allows - ([10423e0](https://github.com/MRdevX/capo/commit/10423e03a76d88fa0ceec0c47034cff4602f23de)) - Mahdi Rashidi
