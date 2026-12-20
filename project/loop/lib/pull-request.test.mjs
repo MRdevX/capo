@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { prNumber, pullRequestFrom } from './pull-request.mjs';
+import { prRef, pullRequestFrom } from './pull-request.mjs';
 
 const pull = (overrides) => ({
   number: 7,
@@ -11,17 +11,23 @@ const pull = (overrides) => ({
   draft: false,
   mergeable: true,
   mergeable_state: 'clean',
-  head: { ref: 'feature/7-a-change', sha: 'abc123' },
+  head: { ref: 'feature/7-a-change', sha: 'abc123', repo: { full_name: 'example/app' } },
+  base: { repo: { full_name: 'example/app' } },
   ...overrides,
 });
 const review = (login, state) => ({ user: { login }, state });
 
-test('a PR is named by number, #number or URL', () => {
-  assert.equal(prNumber('7'), 7);
-  assert.equal(prNumber('#7'), 7);
-  assert.equal(prNumber('https://github.com/example/app/pull/7'), 7);
-  assert.equal(prNumber('https://github.com/example/app/pull/7/checks'), 7);
-  assert.equal(prNumber('feature/7'), null);
+test('a PR number means this repo, a PR URL keeps its own repo', () => {
+  assert.deepEqual(prRef('7'), { repo: null, number: 7 });
+  assert.deepEqual(prRef('#7'), { repo: null, number: 7 });
+  assert.deepEqual(prRef('https://github.com/example/app/pull/7'), { repo: 'example/app', number: 7 });
+  assert.deepEqual(prRef('https://github.com/other/lib/pull/7/checks'), { repo: 'other/lib', number: 7 });
+  assert.equal(prRef('feature/7'), null);
+});
+
+test('a head branch in a fork, or in a deleted fork, is not in the base repo', () => {
+  assert.equal(pullRequestFrom(pull({ head: { ref: 'main', sha: 'x', repo: { full_name: 'someone/app' } } }), []).headInBaseRepo, false);
+  assert.equal(pullRequestFrom(pull({ head: { ref: 'main', sha: 'x', repo: null } }), []).headInBaseRepo, false);
 });
 
 test('REST fields map to the gh pr view shape', () => {
@@ -36,6 +42,7 @@ test('REST fields map to the gh pr view shape', () => {
     reviewDecision: null,
     headRefName: 'feature/7-a-change',
     headRefOid: 'abc123',
+    headInBaseRepo: true,
   });
 });
 

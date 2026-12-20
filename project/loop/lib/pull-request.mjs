@@ -1,11 +1,14 @@
 // A pull request read over REST, in the shape `gh pr view --json` gives: cloud sessions block `gh pr` (GraphQL).
 
-export function prNumber(pr) {
-  const match = /^#?(\d+)$|\/pull\/(\d+)(?:[/?#].*)?$/.exec(String(pr ?? '').trim());
-  return match ? Number(match[1] ?? match[2]) : null;
+// A number means the current repo (`repo` null); a URL keeps its own owner/repo.
+export function prRef(pr) {
+  const text = String(pr ?? '').trim();
+  const bare = /^#?(\d+)$/.exec(text);
+  if (bare) return { repo: null, number: Number(bare[1]) };
+  const url = /github\.com\/([^/]+\/[^/]+)\/pull\/(\d+)(?:[/?#].*)?$/.exec(text);
+  return url ? { repo: url[1], number: Number(url[2]) } : null;
 }
 
-// Each reviewer's latest decision counts, as on GitHub: a later approval or a dismissal clears a change request.
 function changesRequested(reviews) {
   const latest = new Map();
   for (const review of reviews) {
@@ -26,5 +29,6 @@ export function pullRequestFrom(pull, reviews) {
     reviewDecision: changesRequested(reviews) ? 'CHANGES_REQUESTED' : null,
     headRefName: pull.head.ref,
     headRefOid: pull.head.sha,
+    headInBaseRepo: Boolean(pull.head.repo) && pull.head.repo.full_name === pull.base?.repo?.full_name,
   };
 }

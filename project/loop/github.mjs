@@ -100,8 +100,6 @@ function branchFor(issue) {
   return `feature/${issue.number}-${slug(issue.title)}`;
 }
 
-// The issue's own counts save a request each: no blocked_by call when it has no blockers, and one page of one
-// comment, the last, instead of every comment.
 function blockersOf(issue) {
   if (issue.issue_dependencies_summary?.total_blocked_by === 0) return [];
   return list(`${repo}/issues/${issue.number}/dependencies/blocked_by`).map((blocker) => `#${blocker.number}`);

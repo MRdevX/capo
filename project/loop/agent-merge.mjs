@@ -21,7 +21,7 @@
 //
 // Some projects run no workflow on a PR at all (some dispatch them on demand), so a PR
 // with no Actions check is green rather than pending -- but only once the grace window
-// has passed, because "no checks reported" is also what GitHub says in the seconds between
+// has passed, because an empty check list is also what GitHub returns in the seconds between
 // the push and a dispatched run being queued. Merging inside that window merges before it starts.
 // A project whose PR gate must have passed lists it in `requiredChecks`
 // (docs/agent/ticket-loop.json): until each named check has passed, the PR is pending, however
@@ -39,9 +39,9 @@ import { checksFrom, verdict } from './lib/checks.mjs';
 import { fail, out } from './lib/cli.mjs';
 import { CONFIG_FILE, checkoutRoot, loopConfig } from './lib/config.mjs';
 import { mergeMethod } from './lib/merge-method.mjs';
-import { prNumber, pullRequestFrom } from './lib/pull-request.mjs';
+import { prRef, pullRequestFrom } from './lib/pull-request.mjs';
 
-const REPO = 'repos/{owner}/{repo}';
+let REPO = 'repos/{owner}/{repo}';
 
 const EXIT = { ok: 0, error: 1, red: 4, timeout: 5, blocked: 6, mainRed: 7 };
 
@@ -98,9 +98,9 @@ function ghJson(args, what) {
 const sleep = (seconds) => new Promise((resolve) => setTimeout(resolve, seconds * 1000));
 
 function pullPath(pr) {
-  const n = prNumber(pr);
-  if (!n) fail(`Not a pull request number or URL: ${pr}`);
-  return `${REPO}/pulls/${n}`;
+  const ref = prRef(pr);
+  if (!ref) fail(`Not a pull request number or URL: ${pr}`);
+  return `${REPO}/pulls/${ref.number}`;
 }
 
 const listAll = (path, what) => ghJson(['api', '--paginate', '--slurp', path], what);
@@ -291,7 +291,11 @@ async function cmdMerge(pr) {
     fail(`Checks were green but the merge failed: ${merged.stderr?.trim() || 'unknown error'}`);
   }
   // The remote branch only; a repository that deletes head branches itself makes this a no-op that fails.
-  gh(['api', '-X', 'DELETE', `${REPO}/git/refs/heads/${result.detail.headRefName}`]);
+  // A fork's branch is not ours: a base-repo branch of the same name must survive.
+  if (result.detail.headInBaseRepo) {
+    const ref = result.detail.headRefName.split('/').map(encodeURIComponent).join('/');
+    gh(['api', '-X', 'DELETE', `${REPO}/git/refs/heads/${ref}`]);
+  }
 
   const after = readPr(pr);
   out({
@@ -358,6 +362,8 @@ async function cmdMainHealth() {
 
 async function main() {
   const [command, positional] = process.argv.slice(2);
+  const target = prRef(positional);
+  if (target?.repo) REPO = `repos/${target.repo}`;
 
   if (!command || command === 'help') {
     console.log(

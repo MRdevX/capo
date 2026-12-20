@@ -13,10 +13,6 @@ const BUCKETS = {
 };
 const bucketOf = (state) => BUCKETS[String(state).toLowerCase()] ?? 'pending';
 
-/**
- * The check list `gh pr checks --json name,state,bucket,link,workflow` gives, built from REST: the head
- * commit's latest check runs, the Actions runs that name their workflow, and its commit statuses.
- */
 export function checksFrom(checkRuns, workflowRuns, statuses) {
   const workflows = new Map(workflowRuns.map((run) => [run.check_suite_id, run.name]));
   return [
