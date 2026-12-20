@@ -87,6 +87,19 @@ set -euo pipefail
 | The header doubles as help: `usage` from [`shared/scripts/lib/usage.sh`](../shared/scripts/lib/usage.sh) prints it | no |
 | `npm run lint:sh` (shellcheck) is clean | in CI |
 
+## What the plugin ships
+
+The plugin is the repo root, and the plugin directory lists the same commit this repo's marketplace serves ([HR-0031](decisions/0031-one-plugin-for-the-directory.md)). There is no second, smaller copy to keep in step.
+
+| Rule | Checked |
+| --- | --- |
+| No `bin/`, `hooks/`, `monitors/`, `.mcp.json` or `.lsp.json` at the root, and no `hooks`, `mcpServers`, `lspServers` or `monitors` key in `plugin.json`: the plugin acts only when a skill is invoked | yes |
+| What acts unasked or edits `.claude/settings.json` lives in `project/`, `user/` or `tools/`, and only `sync` switches it on | no |
+| A skill works on a plugin-only install: it reaches its scripts by relative link, and reports a missing optional tool instead of failing | the links |
+| No file over 256 KiB, no binary that is not an image, no more than 512 files | yes |
+| `claude plugin validate .claude-plugin/plugin.json --strict --profile directory` passes | in CI |
+| A finding from the directory's scan is fixed on `main`, never in a variant made for the directory | no |
+
 ## Code
 
 | Rule | Checked |

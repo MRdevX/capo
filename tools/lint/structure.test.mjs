@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { agentProblems, labelProblems, layoutProblems, linkProblems, loopScriptProblems, repoProblems, scriptProblems, skillProblems, triggerProblems, versionProblems, wordingProblems } from './structure.mjs';
+import { agentProblems, directoryProblems, labelProblems, layoutProblems, linkProblems, loopScriptProblems, repoProblems, scriptProblems, skillProblems, triggerProblems, versionProblems, wordingProblems } from './structure.mjs';
 
 function skill(text, extra = []) {
   const dir = join(mkdtempSync(join(tmpdir(), 'lint-skill-')), 'demo');
@@ -117,4 +117,28 @@ test('a top-level bin folder fails, since claude.ai and Cowork refuse a plugin t
   assert.deepEqual(layoutProblems(root), []);
   mkdirSync(join(root, 'bin'));
   assert.match(layoutProblems(root).join(), /top-level `bin\/` folder/);
+});
+
+test('a hooks, monitors or server file at the plugin root fails, and so does its key in plugin.json', () => {
+  const root = mkdtempSync(join(tmpdir(), 'lint-layout-'));
+  mkdirSync(join(root, 'hooks'));
+  writeFileSync(join(root, '.mcp.json'), '{}');
+  mkdirSync(join(root, '.claude-plugin'));
+  writeFileSync(join(root, '.claude-plugin/plugin.json'), '{"name":"demo","hooks":"./project/hooks.json"}');
+  const problems = layoutProblems(root).join('\n');
+  assert.match(problems, /top-level `hooks`/);
+  assert.match(problems, /top-level `\.mcp\.json`/);
+  assert.match(problems, /plugin\.json has `hooks`/);
+});
+
+test('a file the plugin directory refuses fails: over 256 KiB, a binary that is no image, more than 512 files', () => {
+  const root = mkdtempSync(join(tmpdir(), 'lint-directory-'));
+  writeFileSync(join(root, 'ok.md'), 'text');
+  writeFileSync(join(root, 'icon.png'), Buffer.from([0x89, 0x50, 0, 0]));
+  writeFileSync(join(root, 'big.md'), 'x'.repeat(256 * 1024 + 1));
+  writeFileSync(join(root, 'tool.bin'), Buffer.from([1, 0, 2]));
+  assert.deepEqual(directoryProblems(root, ['ok.md', 'icon.png']), []);
+  assert.match(directoryProblems(root, ['big.md']).join(), /big\.md: over 256 KiB/);
+  assert.match(directoryProblems(root, ['tool.bin']).join(), /tool\.bin: a binary that is not an image/);
+  assert.match(directoryProblems(root, Array(513).fill('ok.md')).join(), /^513 files/);
 });

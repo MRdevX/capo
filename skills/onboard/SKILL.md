@@ -43,7 +43,9 @@ For a Node project, copy `$HR/project/templates/house-rules-wrapper.mjs` to `scr
 `"house-rules:sync": "node scripts/house-rules.mjs sync"` to `package.json`. The wrapper clones or
 pulls `~/.house-rules`, so cloud sessions and colleagues need nothing else. Otherwise run the CLI
 directly. Sync also merges the house hooks (Bash guard, format on edit, context after compaction)
-into `.claude/settings.json`. Then link the skills:
+and the house `permissions.deny` rules into `.claude/settings.json`. Before the first sync, show the
+user what it will write (`sync --dry-run` lists every file and the settings change) and wait for
+their go. Then link the skills:
 
 ```bash
 pnpm house-rules:sync        # or: node ~/.house-rules/tools/cli/house-rules.mjs sync --project=.
