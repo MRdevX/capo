@@ -1,6 +1,33 @@
 # Changelog
 
 - - -
+## [v3.3.0](https://github.com/MRdevX/capo/compare/a7a0bf57d57fa536cb854764e52f6a27c51b0670..v3.3.0) - 2026-12-20
+#### Features
+- (**sync**) keep retro out of projects - ([0f1e1b3](https://github.com/MRdevX/capo/commit/0f1e1b3160fcbb88ad7a52ee9a62d12964338eb3)) - Mahdi Rashidi
+#### Bug Fixes
+- (**cli**) strict flags, clean failures on bad JSON, accurate sync report - ([545e30a](https://github.com/MRdevX/capo/commit/545e30a40631fd8cfd59722b5bc2e0342a79b97e)) - Mahdi Rashidi
+- (**hooks**) post-compact, format-on-edit, cloud start - ([a68831d](https://github.com/MRdevX/capo/commit/a68831d91487f4dfe700642d94702e78a31ae51d)) - Mahdi Rashidi
+- (**hooks**) close guard-bash bypasses - ([34e888c](https://github.com/MRdevX/capo/commit/34e888ca66fce88ee217e98345e0bcdc57c916ab)) - Mahdi Rashidi
+- (**loop**) keep uncommitted work, abort failed merges, fail as JSON - ([97cce7d](https://github.com/MRdevX/capo/commit/97cce7da5393d2ce35e3d5ddb52e1bca6a56bf3b)) - Mahdi Rashidi
+- (**scripts**) root fallback, exact matches, paths with spaces - ([46d6ff9](https://github.com/MRdevX/capo/commit/46d6ff980ac3f6a4545c103ac3f2fd095b9ecc76)) - Mahdi Rashidi
+- (**sync**) remove only what the lock lists, keep a project's own house- skills - ([3e515b1](https://github.com/MRdevX/capo/commit/3e515b144f1040f89811f1e6105508fbd4971e9d)) - Mahdi Rashidi
+#### Documentation
+- (**decisions**) facts-check in Node, retro stays out of projects - ([1f5ea99](https://github.com/MRdevX/capo/commit/1f5ea995d67a63fdd126d586fde2927d773d0663)) - Mahdi Rashidi
+- conventions and contributor docs match the code - ([2ae34c5](https://github.com/MRdevX/capo/commit/2ae34c56fff48a6b67beb4484d62e2ea973f2e9c)) - Mahdi Rashidi
+#### Tests
+- (**loop**) cover agent-merge, linear and tracker - ([a7a0bf5](https://github.com/MRdevX/capo/commit/a7a0bf57d57fa536cb854764e52f6a27c51b0670)) - Mahdi Rashidi
+#### Refactoring
+- (**cli**) split house-rules by command, one inventory - ([9caf8c7](https://github.com/MRdevX/capo/commit/9caf8c72102163ac9abe00da069e239e5c5654f6)) - Mahdi Rashidi
+- (**loop**) split agent-merge and linear by responsibility - ([29249b0](https://github.com/MRdevX/capo/commit/29249b07358732f9d62b8d27f7112a86fe5f7e06)) - Mahdi Rashidi
+- (**loop**) one helper per job - ([1667cdf](https://github.com/MRdevX/capo/commit/1667cdffa6e4c2182fec143ecfc5303e8b89fdc6)) - Mahdi Rashidi
+- (**loop**) remove commands and options nothing calls - ([19e4fc2](https://github.com/MRdevX/capo/commit/19e4fc228895932c9c5c0d251d4051901cf8f5b1)) - Mahdi Rashidi
+- (**scripts**) port facts-check to Node - ([bccad66](https://github.com/MRdevX/capo/commit/bccad6648da005e830078830d25559d8edd231d7)) - Mahdi Rashidi
+- (**scripts**) one home per shell helper - ([a0b6a28](https://github.com/MRdevX/capo/commit/a0b6a2894f0f864328a7fb90f7c97f7a19925ee7)) - Mahdi Rashidi
+- (**tests**) tests beside their file, fixtures in fixtures/ - ([a510ad7](https://github.com/MRdevX/capo/commit/a510ad78f7043a3619d290887d542bd357f08131)) - Mahdi Rashidi
+- remove comments that restate the code - ([0928fa7](https://github.com/MRdevX/capo/commit/0928fa7271ab910e803015e023b1320d14c9c0fa)) - Mahdi Rashidi
+
+- - -
+
 ## [v3.2.0](https://github.com/MRdevX/capo/compare/15b68ddcb54a1123b810fc6bf5ee0167d7da5750..v3.2.0) - 2026-12-20
 #### Features
 - (**hooks**) ask before stdin goes to HTTPie and read bundled curl flags - ([fb8350f](https://github.com/MRdevX/capo/commit/fb8350f20effefaa1334e9391774b88cd71b43c6)) - Mahdi Rashidi
