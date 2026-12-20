@@ -5,21 +5,15 @@ makes them more general is easier to accept than one that swaps one opinion for 
 
 ## Before you start
 
-- Read [`AGENTS.md`](AGENTS.md) (how this repo is laid out and checked) and
-  [`docs/conventions.md`](docs/conventions.md) (the shape of a skill, agent or script).
-- A change to more than wording needs a decision record in [`docs/decisions/`](docs/decisions/README.md).
-  Accepted records are not edited; a new one supersedes them.
-- A skill's `description` decides when it fires. Rewording one is a behaviour change: run
-  `claude plugin eval .` before and after.
-- Nothing project- or company-specific: no product, team, customer or ticket names. The example
-  ticket id is `ABC-123`.
+Read [`AGENTS.md`](AGENTS.md): how this repo is laid out and checked, and its guardrails (decision
+records, skill descriptions, nothing project-specific). [`docs/conventions.md`](docs/conventions.md)
+has the shape of a skill, agent or script.
 
 ## Making the change
 
 1. Fork, branch, edit.
 2. A new or renamed skill or agent: `node tools/cli/index.mjs --write` regenerates the README index.
-3. `npm run check` (tests, the structure lint, shellcheck, script self-tests). CI runs the same,
-   plus `claude plugin validate`.
+3. `npm run check`. CI runs it plus `claude plugin validate`.
 4. Open a pull request: a one-line conventional title (`<type>(<scope>): <subject>`), and a body
    that says what behaviour changes and how you tested it.
 

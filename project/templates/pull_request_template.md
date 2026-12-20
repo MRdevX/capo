@@ -30,4 +30,4 @@
 
 1.
 
-`pnpm ci:affected`
+`<gate>`

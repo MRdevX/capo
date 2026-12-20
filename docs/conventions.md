@@ -14,6 +14,7 @@ How files here are named, placed and shaped. `npm test` runs [`tools/lint/struct
 | Copied into a project by hand at onboarding | `project/templates/` |
 | Set up on a machine by hand | `user/` |
 | The CLI, the lint, their tests | `tools/` |
+| A trigger eval for a skill | `evals/<case>/`, see [`evals/README.md`](../evals/README.md) |
 | A test | beside the file it tests, named after it (`house-rules.test.mjs`). Fixtures in a `fixtures/` folder. `sync` copies neither |
 | An image the README or docs show | `docs/assets/` |
 | A new source or destination path | [`tools/cli/install-map.mjs`](../tools/cli/install-map.mjs), nowhere else |
@@ -80,9 +81,10 @@ set -euo pipefail
 | --- | --- |
 | `#!/usr/bin/env bash`. The scripts in `user/hooks/` are zsh, the shell they run under | yes |
 | Line 2 is a comment that says what the script does | yes |
-| `set -euo pipefail`. A hook uses `set -uo pipefail` and says "Fails open" in its header: a broken hook must not block the session | the `set` line |
-| kebab-case with the `.sh` suffix | no |
-| Git lookups come from [`shared/scripts/lib/git.sh`](../shared/scripts/lib/git.sh) (`main_root`, `default_owner`) | no |
+| `set -euo pipefail`. A hook uses `set -uo pipefail` and says "Fails open" in its header: a broken hook must not block the session. A script that collects each step's exit status (`sec-scan.sh`) also uses `-uo` and says why | the `set` line |
+| kebab-case with the `.sh` suffix | yes |
+| Git lookups come from [`shared/scripts/lib/git.sh`](../shared/scripts/lib/git.sh) (`main_root`, `default_branch`, `default_owner`, `repo_slug`); `post-compact.sh` keeps its own copy, pinned by a test | yes, for the main checkout and the owner |
+| The header doubles as help: `usage` from [`shared/scripts/lib/usage.sh`](../shared/scripts/lib/usage.sh) prints it | no |
 | `npm run lint:sh` (shellcheck) is clean | in CI |
 
 ## Code
@@ -90,7 +92,11 @@ set -euo pipefail
 | Rule | Checked |
 | --- | --- |
 | No code file over 400 lines, tests aside; split it by responsibility | yes |
-| Loop scripts take `out`, `fail`, `parseArgs` and the park marker from `project/loop/lib/cli.mjs`; a script's exit codes are listed in its header | no |
+| Loop scripts take `out`, `fail`, `parseArgs` and the park marker from `project/loop/lib/cli.mjs`; a script's exit codes are listed in its header | the import |
+| Loop tests fake `gh` and Linear with the helpers in `project/loop/fixtures/` (`loop-repo.mjs`, `fake-gh.mjs`, `fake-linear-fetch.mjs`) | no |
+| Python: a module another script imports is snake_case (`proto_diff.py`), a script run from the command line is kebab-case (`contract-check.py`) | no |
+| A Python script's `--selftest` runs in `npm test` through [`tools/selftest.test.mjs`](../tools/selftest.test.mjs) | no |
+| `.claude-plugin/plugin.json` and `package.json` carry the same version | yes |
 
 ## Words
 
