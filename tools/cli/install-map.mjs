@@ -22,7 +22,7 @@ export const listSkills = () => readdirSync(sourcePaths.skills).filter((name) =>
 export const listAgents = () => readdirSync(sourcePaths.agents).filter((name) => name.endsWith('.md'));
 
 // Skills a machine gets from `install` and projects never get from `sync`.
-export const machineSkills = ['onboard'];
+export const machineSkills = ['onboard', 'retro'];
 
 export const projectPaths = {
   rules: '.agents/house-rules.md',

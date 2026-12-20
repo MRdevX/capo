@@ -5,8 +5,8 @@
 set -euo pipefail
 since=${1:?usage: usage.sh YYYY-MM-DD [glob]}
 glob=${2:-*}
-skills=$(cd "$(dirname "$0")/../.." && pwd)
-agents=$(cd "$skills/.." && pwd)/agents
+skills=$(cd -P "$(dirname "$0")/../.." && pwd)
+agents=$(dirname "$skills")/agents
 cd ~/.claude/projects 2>/dev/null || { echo "usage.sh: no ~/.claude/projects to read" >&2; exit 1; }
 tmp=$(mktemp); trap 'rm -f "$tmp"' EXIT
 find . -path "./$glob/*" -name '*.jsonl' -newermt "$since" -print0 | xargs -0 jq -r --arg since "$since" '

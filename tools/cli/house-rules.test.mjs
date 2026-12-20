@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlink
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
-import { listAgents, listSkills, source } from './install-map.mjs';
+import { listAgents, listSkills, machineSkills, source } from './install-map.mjs';
 import { isSymlink as isLink } from './lib/fs.mjs';
 import { houseDenyRules } from './settings-permissions.mjs';
 
@@ -54,11 +54,11 @@ test('install --global links every skill and subagent and keeps skills from othe
   assert.ok(isLink(join(home, '.claude/skills/private-notes')));
 });
 
-test('plain install after --global goes back to the global-only skill and keeps foreign links', () => {
+test('plain install after --global goes back to the machine-only skills and keeps foreign links', () => {
   const home = homeWithForeignSkill();
   install(home, '--global');
   install(home);
-  assert.deepEqual(readdirSync(join(home, '.claude/skills')).sort(), ['onboard', 'private-notes']);
+  assert.deepEqual(readdirSync(join(home, '.claude/skills')).sort(), [...machineSkills, 'private-notes'].sort());
   assert.deepEqual(existsSync(join(home, '.claude/agents')) ? readdirSync(join(home, '.claude/agents')) : [], []);
 });
 
@@ -224,4 +224,19 @@ test('status accepts bold fact rows, as the scripts that read the facts do', () 
   writeFileSync(join(project, 'AGENTS.md'), rows);
   const result = cli(['status', `--root=${root}`]);
   assert.doesNotMatch(result.stdout, /missing facts/);
+});
+
+test('sync removes a machine-only skill a project got from an earlier sync', () => {
+  const project = gitProject();
+  syncProject(project);
+  const lockPath = join(project, '.agents/house-rules.lock.json');
+  const lock = JSON.parse(readFileSync(lockPath, 'utf8'));
+  const vendored = '.agents/skills/retro/SKILL.md';
+  mkdirSync(dirname(join(project, vendored)), { recursive: true });
+  writeFileSync(join(project, vendored), readFileSync(join(source, 'skills/retro/SKILL.md')));
+  writeFileSync(lockPath, JSON.stringify({ ...lock, files: { ...lock.files, [vendored]: 'abc' } }));
+
+  syncProject(project);
+  assert.equal(existsSync(join(project, '.agents/skills/retro')), false);
+  assert.ok(existsSync(join(project, '.agents/skills/review/SKILL.md')));
 });
