@@ -19,39 +19,26 @@
 
 import { fail, failWith, LOOP_PARK_MARKER, out, parseArgs, TRACKER_EXIT } from './lib/cli.mjs';
 import { loadRootEnv, loopConfigOrFail } from './lib/config.mjs';
-import { linearGraphql } from './lib/linear-api.mjs';
+import {
+  allIssues,
+  blockersOf,
+  gql,
+  ISSUE_NODE,
+  issueForWrite,
+  LIST_PAGE,
+  PAGE,
+  projectId,
+  resolveIssues,
+  scopeIssues,
+  teamContext,
+} from './lib/linear-client.mjs';
 import { assigneeChoice, descriptionChange, orderOf, readText } from './lib/tracker-args.mjs';
-import { descendants } from './lib/tree.mjs';
 
 const EXIT = TRACKER_EXIT;
-const PAGE = 100;
-const LIST_PAGE = 25;
 
 loadRootEnv();
-const token = process.env.LINEAR_API_KEY;
 const config = loopConfigOrFail();
 const { states, readyLabel, team: teamKey } = config;
-
-async function gql(query, variables) {
-  try {
-    return await linearGraphql(token, query, variables);
-  } catch (error) {
-    fail(error.message);
-  }
-}
-
-const ISSUE_NODE = `
-  id identifier title priority startedAt branchName
-  state { name } labels(first: 10) { nodes { name } } assignee { name }
-  children(first: 1) { nodes { id } }
-  inverseRelations(first: 20) { nodes { type issue { identifier } } }
-`;
-
-function blockersOf(node) {
-  return node.inverseRelations.nodes
-    .filter((r) => r.type === 'blocks')
-    .map((r) => r.issue.identifier);
-}
 
 function latest(comments) {
   return comments.toSorted((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null;
@@ -85,57 +72,6 @@ async function rankInput(mode, nodes, order) {
     });
   }
   return { mode, me: viewer.viewer.name, order, issues };
-}
-
-async function allIssues(query, variables, pick) {
-  const nodes = [];
-  let after = null;
-  do {
-    const page = pick(await gql(query, { ...variables, after }));
-    nodes.push(...page.nodes);
-    after = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null;
-  } while (after);
-  return nodes;
-}
-
-async function projectId(name) {
-  const data = await gql(
-    `query($name: String!) { projects(filter: { or: [{ name: { eqIgnoreCase: $name } }, { slugId: { eq: $name } }] }) { nodes { id name } } }`,
-    { name },
-  );
-  const [project, extra] = data.projects.nodes;
-  if (!project) fail(`No Linear project named ${name}`);
-  if (extra)
-    fail(
-      `More than one project matches ${name}: ${data.projects.nodes.map((p) => p.name).join(', ')}`,
-    );
-  return project.id;
-}
-
-async function childIssues(identifier) {
-  return allIssues(
-    `query($id: String!, $after: String) { issue(id: $id) { children(first: ${LIST_PAGE}, after: $after) {
-       pageInfo { hasNextPage endCursor } nodes { ${ISSUE_NODE} } } } }`,
-    { id: identifier },
-    (data) => data.issue.children,
-  );
-}
-
-async function scopeIssues(scope) {
-  if (/^[A-Z][A-Z0-9]*-\d+$/.test(scope)) {
-    return descendants(await childIssues(scope), {
-      childrenOf: (node) => childIssues(node.identifier),
-      hasChildren: (node) => node.children.nodes.length > 0,
-      key: (node) => node.identifier,
-    });
-  }
-  const id = await projectId(scope);
-  return allIssues(
-    `query($id: String!, $after: String) { project(id: $id) { issues(first: ${LIST_PAGE}, after: $after) {
-       pageInfo { hasNextPage endCursor } nodes { ${ISSUE_NODE} } } } }`,
-    { id },
-    (data) => data.project.issues,
-  );
 }
 
 async function graph(args) {
@@ -212,42 +148,6 @@ async function issue(args) {
   });
 }
 
-async function teamContext(teamId) {
-  const data = await gql(
-    `query($id: String!) { team(id: $id) { id key states { nodes { id name } } } issueLabels(first: 250) { nodes { id name team { id } } } }`,
-    { id: teamId },
-  );
-  const states = data.team.states.nodes;
-  const labels = data.issueLabels.nodes.filter((l) => !l.team || l.team.id === teamId);
-  return {
-    stateId(name) {
-      const state = states.find((s) => s.name.toLowerCase() === name.toLowerCase());
-      if (!state)
-        fail(
-          `Team ${data.team.key} has no state "${name}". Known: ${states.map((s) => s.name).join(', ')}`,
-        );
-      return state.id;
-    },
-    labelId(name) {
-      const label = labels.find((l) => l.name.toLowerCase() === name.toLowerCase());
-      if (!label) fail(`No label "${name}" for team ${data.team.key}`);
-      return label.id;
-    },
-  };
-}
-
-async function issueRef(id) {
-  const data = await gql(
-    `query($id: String!) { issue(id: $id) { id identifier description team { id }
-       inverseRelations(first: 50) { nodes { type issue { identifier } } } } }`,
-    { id },
-  );
-  if (!data.issue) fail(`No Linear issue ${id}`);
-  return data.issue;
-}
-
-const resolveIssues = (ids) => Promise.all(ids.map(issueRef));
-
 async function addBlockers(target, blockers) {
   const existing = new Set(blockersOf(target));
   const added = [];
@@ -271,7 +171,7 @@ async function update(args) {
   if (!id) fail(`update needs an id: update ${teamKey}-nn [flags]`);
   const assignee = assigneeChoice(args);
   const describe = descriptionChange(args);
-  const target = await issueRef(id);
+  const target = await issueForWrite(id);
   const blockers = await resolveIssues(args.many('blocked-by'));
   const team = await teamContext(target.team.id);
   const input = {};
@@ -298,7 +198,7 @@ async function comment(args) {
   const [id] = args.positional;
   const bodyFile = args.one('body-file');
   if (!id || !bodyFile) fail(`comment needs an id and a body file: comment ${teamKey}-nn --body-file F`);
-  const target = await issueRef(id);
+  const target = await issueForWrite(id);
   await gql(`mutation($input: CommentCreateInput!) { commentCreate(input: $input) { success } }`, {
     input: { issueId: target.id, body: readText(bodyFile) },
   });
@@ -327,7 +227,7 @@ async function create(args) {
     stateId: team.stateId(args.one('state') ?? states.backlog),
     labelIds: args.many('label').map((l) => team.labelId(l)),
   };
-  if (args.one('parent')) input.parentId = (await issueRef(args.one('parent'))).id;
+  if (args.one('parent')) input.parentId = (await issueForWrite(args.one('parent'))).id;
   const blockers = await resolveIssues(args.many('blocked-by'));
   const data = await gql(
     `mutation($input: IssueCreateInput!) { issueCreate(input: $input) { issue { id identifier branchName url
@@ -355,7 +255,7 @@ const COMMANDS = { whoami, graph, queue, issue, update, comment, create };
 const [command, ...rest] = process.argv.slice(2);
 const run = COMMANDS[command];
 if (!run) fail(`Usage: linear.mjs <${Object.keys(COMMANDS).join('|')}> ...`);
-if (!token) {
+if (!process.env.LINEAR_API_KEY) {
   fail(
     'LINEAR_API_KEY is not set. Put it in the main checkout .env (see docs/agent/ticket-loop.md), or use the Linear MCP.',
     EXIT.noAuth,

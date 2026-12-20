@@ -33,12 +33,12 @@
 
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { checksFrom, verdict } from './lib/checks.mjs';
 import { fail, failWith, out, parseArgs } from './lib/cli.mjs';
 import { CONFIG_FILE, checkoutRoot, loopConfig } from './lib/config.mjs';
 import { CURRENT_REPO, gh, ghApi } from './lib/gh.mjs';
+import { readChecks, readPr, settle } from './lib/merge-gate.mjs';
 import { mergeMethod } from './lib/merge-method.mjs';
-import { prRef, pullRequestFrom } from './lib/pull-request.mjs';
+import { prRef } from './lib/pull-request.mjs';
 
 const EXIT = { ok: 0, error: 1, red: 4, timeout: 5, blocked: 6, mainRed: 7 };
 
@@ -57,54 +57,10 @@ function pullPath(pr) {
   return `${REPO}/pulls/${ref.number}`;
 }
 
-const listAll = (path) => ghApi(path, { paginate: true });
-
-function readPr(pr) {
-  const pull = ghApi(pullPath(pr));
-  const reviews = listAll(`${pullPath(pr)}/reviews?per_page=100`);
-  return pullRequestFrom(pull, reviews);
-}
-
-/**
- * Everything that makes a PR unmergeable regardless of CI. `mergeStateStatus` is deliberately
- * not consulted for the green decision: with no required checks it reports UNSTABLE, which
- * GitHub is happy to merge, for exactly the failing Verify run this script exists to catch.
- */
-function blockedReason(pr) {
-  if (pr.state === 'MERGED') return 'already merged';
-  if (pr.state === 'CLOSED') return 'closed without merging';
-  if (pr.isDraft) return 'still a draft';
-  if (pr.mergeable === 'CONFLICTING') return 'conflicts with main';
-  if (pr.reviewDecision === 'CHANGES_REQUESTED') return 'a reviewer requested changes';
-  return null;
-}
-
-// Path-filtered workflows never report, and neither does a run that has not been queued yet: both are an
-// empty list. Check runs default to the latest run of each name, as `gh pr checks` shows them.
-function readChecks(detail) {
-  const sha = detail.headRefOid;
-  const runs = listAll(`${REPO}/commits/${sha}/check-runs?per_page=100`).flatMap((page) => page.check_runs);
-  const workflows = listAll(`${REPO}/actions/runs?head_sha=${sha}&per_page=100`).flatMap((page) => page.workflow_runs);
-  const statuses = listAll(`${REPO}/commits/${sha}/statuses?per_page=100`);
-  const latest = new Map();
-  for (const status of statuses) if (!latest.has(status.context)) latest.set(status.context, status);
-  return checksFrom(runs, workflows, [...latest.values()]);
-}
-
-/**
- * Only GitHub Actions check runs carry a workflow name. Third-party apps installed on the
- * repo report with an empty one, and at least one of those (`[code]smith`) attaches to every
- * PR within seconds of it opening. It is not a gate and must never be mistaken for one:
- * counting it as "a check has arrived" is what would let a PR look green before Verify has
- * been queued.
- */
-const isActionsCheck = (check) => Boolean(check.workflow);
-
 function requiredChecks() {
   if (!existsSync(join(checkoutRoot, CONFIG_FILE))) return [];
   return loopConfig().requiredChecks ?? [];
 }
-
 
 function checkSummaries(checks) {
   return checks.map((check) => ({
@@ -115,39 +71,20 @@ function checkSummaries(checks) {
   }));
 }
 
-async function settle(pr, { deadline, pollSecs, graceSecs, onTick }) {
-  const required = requiredChecks();
-  const graceUntil = Date.now() + graceSecs * 1000;
-
-  for (;;) {
-    const detail = readPr(pr);
-    const blocked = blockedReason(detail);
-    if (blocked) return { outcome: 'blocked', reason: blocked, detail, checks: [] };
-
-    const checks = readChecks(detail);
-    const { state, failing, pending, waitingFor } = verdict(checks, required);
-
-    if (state === 'red') return { outcome: 'red', detail, checks, failing };
-
-    // Green with an Actions run on it is green now. Green with nothing but third-party checks
-    // means either a PR no dispatched workflow gates, or a run that has not been queued yet,
-    // and those two are indistinguishable until the grace window closes.
-    const gated = checks.some(isActionsCheck);
-    const settled = state === 'green' && (gated || Date.now() >= graceUntil);
-    if (settled) return { outcome: 'green', detail, checks, gated };
-
-    if (Date.now() >= deadline) {
-      return { outcome: 'timeout', detail, checks, pending, waitingFor };
-    }
-
-    onTick?.({ state, checks, pending, waitingFor });
-    await sleep(pollSecs);
-  }
+function settlePr(pr, deadline, onTick) {
+  return settle({
+    read: () => readPr(pullPath(pr)),
+    checksOf: (detail) => readChecks(REPO, detail),
+    required: requiredChecks(),
+    deadline,
+    pollSecs: POLL_SECS,
+    graceSecs: GRACE_SECS,
+    onTick,
+  });
 }
 
 async function cmdMerge(pr) {
   if (!pr) fail('merge needs a PR number or URL.');
-
 
   const onTick = ({ state, pending, waitingFor }) => {
     const names = [...new Set([...pending.map((check) => check.name), ...waitingFor])].join(', ');
@@ -155,7 +92,7 @@ async function cmdMerge(pr) {
   };
 
   const deadline = Date.now() + TIMEOUT_MINS * 60_000;
-  let result = await settle(pr, { deadline, pollSecs: POLL_SECS, graceSecs: GRACE_SECS, onTick });
+  let result = await settlePr(pr, deadline, onTick);
 
   // One catch-up merge of main into the branch, no more. CI proved the branch green against
   // an older base, and a second pass would mean another loop is merging faster than this one
@@ -176,7 +113,7 @@ async function cmdMerge(pr) {
       );
     }
     await sleep(POLL_SECS);
-    result = await settle(pr, { deadline, pollSecs: POLL_SECS, graceSecs: GRACE_SECS, onTick });
+    result = await settlePr(pr, deadline, onTick);
   }
 
   const base = { action: 'merge', pr: result.detail?.url ?? pr, checks: checkSummaries(result.checks) };
@@ -223,7 +160,7 @@ async function cmdMerge(pr) {
     gh(['api', '-X', 'DELETE', `${REPO}/git/refs/heads/${ref}`]);
   }
 
-  const after = readPr(pr);
+  const after = readPr(pullPath(pr));
   out({
     ok: true,
     ...base,
