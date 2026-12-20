@@ -2,7 +2,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { source as root, sourcePaths } from './install-map.mjs';
+import { listAgents, listSkills, source as root, sourcePaths } from './install-map.mjs';
 
 const START = '<!-- index:start -->';
 const END = '<!-- index:end -->';
@@ -25,10 +25,10 @@ function count(dir, label) {
 }
 
 export function render() {
-  const skills = readdirSync(sourcePaths.skills).filter((name) => existsSync(join(sourcePaths.skills, name, 'SKILL.md'))).sort();
-  const agents = readdirSync(sourcePaths.agents).filter((name) => name.endsWith('.md')).sort();
+  const skills = listSkills().sort();
+  const agents = listAgents().sort();
   const entries = [
-    ...skills.map((name) => ({ name, kind: 'skill', path: `skills/${name}/SKILL.md`, dir: join(root, 'skills', name) })),
+    ...skills.map((name) => ({ name, kind: 'skill', path: `skills/${name}/SKILL.md`, dir: join(sourcePaths.skills, name) })),
     ...agents.map((file) => ({ name: file.replace(/\.md$/, ''), kind: 'agent', path: `agents/${file}` })),
   ].map((entry) => ({ ...entry, text: readFileSync(join(root, entry.path), 'utf8') }));
   const rows = entries.map((entry) => {
@@ -44,6 +44,7 @@ export function render() {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const file = sourcePaths.readme;
   const readme = readFileSync(file, 'utf8');
+  if (!readme.includes(START) || !readme.includes(END)) throw new Error(`${file} needs the ${START} and ${END} markers`);
   const next = readme.slice(0, readme.indexOf(START)) + render() + readme.slice(readme.indexOf(END) + END.length);
   if (process.argv.includes('--write')) writeFileSync(file, next);
   else process.stdout.write(`${render()}\n`);

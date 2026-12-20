@@ -18,21 +18,15 @@
 //
 // Exit codes: 0 ok, 1 error, 3 gh not signed in.
 
-import { execFileSync, spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { fail, LOOP_PARK_MARKER, out, parseArgs, TRACKER_EXIT } from './lib/cli.mjs';
-import { checkoutRoot, loopConfig } from './lib/config.mjs';
-import { applyPatch, PatchError } from './lib/description-patch.mjs';
+import { fail, failWith, LOOP_PARK_MARKER, out, parseArgs, TRACKER_EXIT } from './lib/cli.mjs';
+import { loopConfigOrFail } from './lib/config.mjs';
+import { CURRENT_REPO as repo, gh, ghApi } from './lib/gh.mjs';
+import { assigneeChoice, descriptionChange, orderOf, readText } from './lib/tracker-args.mjs';
 import { descendants } from './lib/tree.mjs';
 
 const EXIT = TRACKER_EXIT;
 
-let config;
-try {
-  config = loopConfig();
-} catch (error) {
-  fail(error.message);
-}
+const config = loopConfigOrFail();
 const { states, readyLabel } = config;
 
 const STATE_LABELS = {
@@ -43,38 +37,11 @@ const STATE_LABELS = {
 };
 const LABEL_STATES = Object.fromEntries(Object.entries(STATE_LABELS).map(([s, l]) => [l, s]));
 
-function api(method, path, body) {
-  const args = ['api', '-X', method, path, '-H', 'Accept: application/vnd.github+json'];
-  if (body !== undefined) args.push('--input', '-');
-  const result = spawnSync('gh', args, {
-    input: body === undefined ? undefined : JSON.stringify(body),
-    encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024,
-  });
-  if (result.status !== 0) fail(`gh api ${method} ${path}: ${(result.stderr || result.stdout).trim()}`);
-  return result.stdout.trim() ? JSON.parse(result.stdout) : null;
-}
+const api = (method, path, body) => ghApi(path, { method, body });
+const list = (path) => ghApi(`${path}${path.includes('?') ? '&' : '?'}per_page=100`, { paginate: true });
+const labelNames = (issue) => issue.labels.map((label) => label.name);
 
-function list(path) {
-  const separator = path.includes('?') ? '&' : '?';
-  const raw = execFileSync('gh', ['api', '--paginate', '--slurp', `${path}${separator}per_page=100`], {
-    encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024,
-  });
-  return JSON.parse(raw).flat();
-}
-
-const repo = (() => {
-  const url = execFileSync('git', ['remote', 'get-url', 'origin'], {
-    cwd: checkoutRoot,
-    encoding: 'utf8',
-  }).trim();
-  const match = /github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?$/.exec(url);
-  if (!match) fail(`origin is not a GitHub repository: ${url}`);
-  return `repos/${match[1]}`;
-})();
-
-function number(id) {
+function issueNumber(id) {
   if (!config.id.exact.test(id ?? '')) fail(`Not a GitHub issue id: ${id} (expected like #12)`);
   return config.id.number(id);
 }
@@ -83,7 +50,7 @@ function statusOf(issue) {
   if (issue.state === 'closed') {
     return issue.state_reason === 'completed' ? states.shipped[0] : states.dropped[0];
   }
-  const label = issue.labels.map((l) => l.name).find((name) => LABEL_STATES[name]);
+  const label = labelNames(issue).find((name) => LABEL_STATES[name]);
   return label ? LABEL_STATES[label] : states.todo;
 }
 
@@ -121,7 +88,7 @@ function rankNode(issue) {
     id: `#${issue.number}`,
     title: issue.title,
     status,
-    labels: issue.labels.map((l) => l.name),
+    labels: labelNames(issue),
     priority: 0,
     assignee: issue.assignee?.login ?? null,
     hasChildren: childrenCount(issue) > 0,
@@ -136,9 +103,8 @@ function rankNode(issue) {
 }
 
 function whoami() {
-  const result = spawnSync('gh', ['auth', 'status'], { encoding: 'utf8' });
-  if (result.status !== 0) fail('gh is not signed in; run `gh auth login`.', EXIT.noAuth);
-  out({ ok: true, me: me(), repo: repo.replace('repos/', '') });
+  if (gh(['auth', 'status']).status !== 0) fail('gh is not signed in; run `gh auth login`.', EXIT.noAuth);
+  out({ ok: true, me: me(), repo: api('GET', repo).full_name });
 }
 
 function childrenCount(issue) {
@@ -146,11 +112,8 @@ function childrenCount(issue) {
 }
 
 async function graph(args) {
-  const epic = number(args.positional[0]);
-  const order = (args.one('order') ?? '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const epic = issueNumber(args.positional[0]);
+  const order = orderOf(args);
   const tree = await descendants(list(`${repo}/issues/${epic}/sub_issues`), {
     childrenOf: (issue) => list(`${repo}/issues/${issue.number}/sub_issues`),
     hasChildren: (issue) => childrenCount(issue) > 0,
@@ -169,19 +132,18 @@ function queue() {
 }
 
 function issue(args) {
-  const n = number(args.positional[0]);
+  const n = issueNumber(args.positional[0]);
   const data = api('GET', `${repo}/issues/${n}`);
-  const parent = spawnSync('gh', ['api', `${repo}/issues/${n}/parent`], { encoding: 'utf8' });
   const comment = latestComment(data);
   out({
     ok: true,
     id: `#${n}`,
     title: data.title,
     status: statusOf(data),
-    labels: data.labels.map((l) => l.name),
+    labels: labelNames(data),
     assignee: data.assignee?.login ?? null,
     branch: branchFor(data),
-    parent: parent.status === 0 ? `#${JSON.parse(parent.stdout).number}` : null,
+    parent: parentOf(n),
     children: childrenCount(data) > 0
       ? list(`${repo}/issues/${n}/sub_issues`).map((child) => ({ id: `#${child.number}`, title: child.title }))
       : [],
@@ -189,6 +151,13 @@ function issue(args) {
     description: data.body ?? '',
     latestComment: comment ? { body: comment.body, author: comment.user.login, at: comment.created_at } : null,
   });
+}
+
+function parentOf(n) {
+  const result = gh(['api', `${repo}/issues/${n}/parent`]);
+  if (result.status === 0) return `#${JSON.parse(result.stdout).number}`;
+  if (/HTTP 404/.test(result.stderr)) return null;
+  fail(`gh api ${repo}/issues/${n}/parent: ${result.stderr.trim()}`);
 }
 
 function stateChange(target) {
@@ -199,29 +168,29 @@ function stateChange(target) {
   fail(`Unknown state "${target}". Known: ${[states.todo, ...Object.keys(STATE_LABELS), ...states.shipped, ...states.dropped].join(', ')}`);
 }
 
-function addBlockers(n, ids) {
-  for (const id of ids) {
-    const blocker = api('GET', `${repo}/issues/${number(id)}`);
+function resolveIssues(ids) {
+  return ids.map((id) => api('GET', `${repo}/issues/${issueNumber(id)}`));
+}
+
+function addBlockers(n, blockers, existing = []) {
+  for (const blocker of blockers) {
+    if (existing.includes(`#${blocker.number}`)) continue;
     api('POST', `${repo}/issues/${n}/dependencies/blocked_by`, { issue_id: blocker.id });
   }
 }
 
 function update(args) {
-  const n = number(args.positional[0]);
+  const n = issueNumber(args.positional[0]);
+  const assignee = assigneeChoice(args);
+  const describe = descriptionChange(args);
   const current = api('GET', `${repo}/issues/${n}`);
-  let labels = current.labels.map((l) => l.name);
+  const body = describe(current.body);
+  const blockers = resolveIssues(args.many('blocked-by'));
+  let labels = labelNames(current);
   const patch = {};
 
   if (args.one('title')) patch.title = args.one('title');
-  if (args.one('description-file')) patch.body = readFileSync(args.one('description-file'), 'utf8');
-  if (args.one('patch-file')) {
-    try {
-      patch.body = applyPatch(current.body ?? '', JSON.parse(readFileSync(args.one('patch-file'), 'utf8')));
-    } catch (error) {
-      if (error instanceof PatchError) fail(error.message);
-      throw error;
-    }
-  }
+  if (body !== undefined) patch.body = body;
   let keptClosed = false;
   if (args.one('state')) {
     const change = stateChange(args.one('state'));
@@ -238,27 +207,25 @@ function update(args) {
   labels.push(...args.many('add-label').filter((name) => !labels.includes(name)));
   patch.labels = labels;
 
-  const assignee = args.one('assignee');
   if (assignee === 'me') patch.assignees = [me()];
-  else if (assignee === 'none') patch.assignees = [];
-  else if (assignee) fail('--assignee takes me or none');
+  if (assignee === 'none') patch.assignees = [];
 
   const updated = api('PATCH', `${repo}/issues/${n}`, patch);
-  addBlockers(n, args.many('blocked-by'));
+  addBlockers(n, blockers, blockers.length ? blockersOf(current) : []);
   out({
     ok: true,
     id: `#${n}`,
     status: statusOf(updated),
-    labels: updated.labels.map((l) => l.name),
+    labels: labelNames(updated),
     ...(keptClosed ? { note: `#${n} is closed; left closed instead of moving it to ${args.one('state')}` } : {}),
   });
 }
 
 function comment(args) {
-  const n = number(args.positional[0]);
+  const n = issueNumber(args.positional[0]);
   const bodyFile = args.one('body-file');
   if (!bodyFile) fail('comment needs a body file: comment #n --body-file F');
-  const created = api('POST', `${repo}/issues/${n}/comments`, { body: readFileSync(bodyFile, 'utf8') });
+  const created = api('POST', `${repo}/issues/${n}/comments`, { body: readText(bodyFile) });
   out({ ok: true, id: `#${n}`, url: created.html_url });
 }
 
@@ -268,15 +235,15 @@ function create(args) {
   if (!title || !descriptionFile) fail('create needs --title and --description-file');
   const change = stateChange(args.one('state') ?? states.backlog);
   const labels = [...args.many('label'), ...(change.label ? [change.label] : [])];
+  const [parent] = resolveIssues(args.many('parent').slice(-1));
+  const blockers = resolveIssues(args.many('blocked-by'));
   const created = api('POST', `${repo}/issues`, {
     title,
-    body: readFileSync(descriptionFile, 'utf8'),
+    body: readText(descriptionFile),
     labels,
   });
-  if (args.one('parent')) {
-    api('POST', `${repo}/issues/${number(args.one('parent'))}/sub_issues`, { sub_issue_id: created.id });
-  }
-  addBlockers(created.number, args.many('blocked-by'));
+  if (parent) api('POST', `${repo}/issues/${parent.number}/sub_issues`, { sub_issue_id: created.id });
+  addBlockers(created.number, blockers);
   out({ ok: true, id: `#${created.number}`, url: created.html_url, branch: branchFor(created) });
 }
 
@@ -285,4 +252,6 @@ const [command, ...argv] = process.argv.slice(2);
 if (!commands[command]) {
   fail('Usage: github.mjs whoami | graph <#epic> | queue | issue <#n> | update <#n> … | comment <#n> … | create …');
 }
-await commands[command](parseArgs(argv));
+await Promise.resolve()
+  .then(() => commands[command](parseArgs(argv)))
+  .catch(failWith);

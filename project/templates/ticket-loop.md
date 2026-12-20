@@ -29,7 +29,7 @@ Review skill: `review`. Cleanup skill: `cleanup`.
 | `default` | With `trackers`: where a new ticket goes when no parent or `--tracker` says otherwise |
 | `team` | Linear team key (`ABC`); ids are `<team>-n`. GitHub ids are `#n` |
 | `readyLabel` | Label that admits a ticket to the workspace run (default `agent-ready`) |
-| `states` | Linear state names when they differ from `Backlog`, `Todo`, `In Progress`, `In Review`, `Blocked`, `shipped: ["Done"]`, `dropped: ["Canceled", "Duplicate"]` |
+| `states` | State names the loop uses, for both trackers (on GitHub a state is a label), when they differ from `Backlog`, `Todo`, `In Progress`, `In Review`, `Blocked`, `shipped: ["Done"]`, `dropped: ["Canceled", "Duplicate"]` |
 | `doctor` | Precondition check run once per loop, or null |
 | `bootstrap` | Run in each new worktree (install deps, seed env files), or null |
 | `cleanup` | Run before and after a loop to free disk, or null |

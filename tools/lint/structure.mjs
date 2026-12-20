@@ -1,11 +1,10 @@
 #!/usr/bin/env node
-// Checks the conventions in docs/conventions.md. Usage: structure.mjs [--skills=<dir>]
-// Without a flag it checks this repo; with --skills it checks only the skill folders under <dir>.
+// Checks this repo against the conventions in docs/conventions.md. Usage: structure.mjs
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, normalize, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { projectFacts, source, sourcePaths } from '../cli/install-map.mjs';
+import { isTestFile, projectFacts, source, sourcePaths } from '../cli/install-map.mjs';
 
 const SKILL_KEYS = ['name', 'description', 'argument-hint', 'model', 'effort', 'context', 'disable-model-invocation'];
 const AGENT_KEYS = ['name', 'description', 'tools', 'disallowedTools', 'model', 'effort', 'maxTurns', 'skills', 'color'];
@@ -14,25 +13,25 @@ const AGENT_ROLES = ['Standards review', 'Spec review', 'Security review', 'Skep
 const SKILL_ENTRIES = ['SKILL.md', 'references', 'scripts', 'assets'];
 const SKILL_MAX_LINES = 250;
 const CODE_MAX_LINES = 400;
-const isCode = (file) => /\.(mjs|sh|py|jq)$/.test(file) && !/\.test\.|\/fixtures\//.test(file);
+const isCode = (file) => /\.(mjs|sh|py|jq)$/.test(file) && !isTestFile(file);
 const READ_BY_AGENTS = /^(skills|agents|shared|project)\/|^house-rules\.md$/;
 const VENDORED_ONLY_LINK = /^\.\.\/\.\.\/(\.agents|docs\/agent)\//;
 
-const withoutCode = (text) => text.replace(/^```[\s\S]*?^```/gm, '').replace(/`[^`\n]*`/g, '');
+const withoutFences = (text) => text.replace(/^```[\s\S]*?^```/gm, '');
+const withoutCode = (text) => withoutFences(text).replace(/`[^`\n]*`/g, '');
 const headings = (text, level) =>
   withoutFences(text)
     .split('\n')
     .filter((line) => line.startsWith(`${'#'.repeat(level)} `))
     .map((line) => line.slice(level + 1));
-const withoutFences = (text) => text.replace(/^```[\s\S]*?^```/gm, '');
 
-export function frontmatter(text) {
+function frontmatter(text) {
   const [, block = '', body = ''] = text.split(/^---\n/m);
   const keys = block.split('\n').filter((line) => /^[A-Za-z][\w-]*:/.test(line));
   return { keys: keys.map((line) => line.split(':')[0]), lines: keys, body };
 }
 
-export function frontmatterProblems(text, allowed, name) {
+function frontmatterProblems(text, allowed, name) {
   const { keys, lines } = frontmatter(text);
   const value = (key) => lines.find((line) => line.startsWith(`${key}:`))?.slice(key.length + 1).trim();
   const expected = allowed.filter((key) => keys.includes(key));
@@ -55,7 +54,7 @@ export function triggerProblems(text) {
   return description.includes('Use when ') ? [] : ['description has no `Use when ...` clause'];
 }
 
-export function headingProblems(text, banned) {
+function headingProblems(text, banned) {
   const h2 = headings(text, 2);
   const numbers = h2.map((title) => /^(\d+)\. /.exec(title)?.[1]).filter(Boolean).map(Number);
   const consecutive = numbers.every((n, i) => i === 0 || n === numbers[i - 1] + 1);
@@ -69,12 +68,13 @@ export function skillProblems(dir) {
   const file = join(dir, 'SKILL.md');
   if (!existsSync(file)) return ['no SKILL.md'];
   const text = readFileSync(file, 'utf8');
+  const { body } = frontmatter(text);
   return [
     ...readdirSync(dir).filter((entry) => !SKILL_ENTRIES.includes(entry)).map((entry) => `\`${entry}\` at the skill root; move it into references/, scripts/ or assets/`),
     ...frontmatterProblems(text, SKILL_KEYS, basename(dir)),
     ...triggerProblems(text),
-    headings(frontmatter(text).body, 1).length ? 'has an H1; the frontmatter name is the title' : null,
-    ...headingProblems(frontmatter(text).body, { wrong: ['Return', 'Output', 'Hand back', 'Hand off'], want: 'Report' }),
+    headings(body, 1).length ? 'has an H1; the frontmatter name is the title' : null,
+    ...headingProblems(body, { wrong: ['Return', 'Output', 'Hand back', 'Hand off'], want: 'Report' }),
     text.split('\n').length > SKILL_MAX_LINES ? `SKILL.md is over ${SKILL_MAX_LINES} lines; move detail into references/` : null,
   ].filter(Boolean);
 }
@@ -112,15 +112,31 @@ export function wordingProblems(text) {
   ].filter(Boolean);
 }
 
+const GIT_LOOKUP = /rev-parse[^\n]*--git-common-dir|gh repo view --json owner/;
+const OWN_GIT_LOOKUP = ['shared/scripts/lib/git.sh', 'project/hooks/post-compact.sh'];
+
 export function scriptProblems(file, text, root) {
   const [shebang, second = ''] = text.split('\n');
-  const zsh = relative(root, file).startsWith('user/hooks/');
-  const sourced = relative(root, file).includes('/lib/');
+  const path = relative(root, file);
+  const zsh = path.startsWith('user/hooks/');
+  const sourced = path.includes('/lib/');
   return [
+    /^[a-z0-9]+(-[a-z0-9]+)*\.sh$/.test(basename(file)) ? null : 'file name is not kebab-case',
+    GIT_LOOKUP.test(text) && !OWN_GIT_LOOKUP.includes(path) ? 'looks up the main checkout or owner itself; use shared/scripts/lib/git.sh' : null,
     shebang === '#!/usr/bin/env bash' || (zsh && shebang === '#!/bin/zsh') ? null : `shebang is \`${shebang}\`; want \`#!/usr/bin/env bash\``,
     second.startsWith('#') ? null : 'line 2 is not a comment saying what the script does',
     zsh || sourced || /^set -e?uo pipefail$/m.test(text) ? null : 'no `set -euo pipefail` (or `set -uo pipefail` for a hook that fails open)',
   ].filter(Boolean);
+}
+
+export function loopScriptProblems(text) {
+  return text.includes("from './lib/cli.mjs'") ? [] : ['does not import ./lib/cli.mjs, so it prints and fails differently from the other loop scripts'];
+}
+
+export function versionProblems(root) {
+  const version = (path) => JSON.parse(readFileSync(join(root, path), 'utf8')).version;
+  const [plugin, pkg] = [version('.claude-plugin/plugin.json'), version('package.json')];
+  return plugin === pkg ? [] : [`.claude-plugin/plugin.json is ${plugin} and package.json is ${pkg}; they must match`];
 }
 
 function factRows(text, heading) {
@@ -151,6 +167,8 @@ export function repoProblems(root = source) {
   };
   return [
     ...layoutProblems(root),
+    ...versionProblems(root),
+    ...tracked(root, 'project/loop/*.mjs').filter((file) => dirname(file) === 'project/loop' && !isTestFile(file)).flatMap((file) => report(file, loopScriptProblems(read(file)))),
     ...readdirSync(sourcePaths.skills).flatMap((name) => report(`skills/${name}`, [...skillProblems(join(sourcePaths.skills, name)), ...labelProblems(read(`skills/${name}/SKILL.md`), SKILL_JOBS)])),
     ...readdirSync(sourcePaths.agents).flatMap((name) => report(`agents/${name}`, [...agentProblems(join(sourcePaths.agents, name)), ...labelProblems(read(`agents/${name}`), AGENT_ROLES)])),
     ...docs.flatMap((file) => report(file, linkProblems(at(file), read(file), root))),
@@ -163,13 +181,7 @@ export function repoProblems(root = source) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const skillsFlag = process.argv.find((arg) => arg.startsWith('--skills='));
-  const skillsDir = skillsFlag?.slice('--skills='.length);
-  const problems = skillsDir
-    ? readdirSync(skillsDir, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
-        .flatMap((entry) => skillProblems(join(skillsDir, entry.name)).map((problem) => `${entry.name}: ${problem}`))
-    : repoProblems();
+  const problems = repoProblems();
   for (const problem of problems) console.error(problem);
   console.log(problems.length ? `structure: ${problems.length} problem(s)` : 'structure: ok');
   process.exit(problems.length ? 1 : 0);

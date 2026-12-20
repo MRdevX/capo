@@ -15,22 +15,7 @@ set -euo pipefail
 query=${1:?usage: facts-route.sh <service-or-path> [map.md]}
 map=${2:-${SERVICE_MAP:-}}
 
-fact_path() {
-  local file value
-  while IFS= read -r file; do
-    value=$(fact_rows 'Service map' "$file" | head -1 | grep -oE '`[^`]+\.md`' | head -1 | tr -d '`') || true
-    [ -n "$value" ] || continue
-    case $value in
-      \~/*) echo "$HOME/${value#\~/}" ;;
-      /*) echo "$value" ;;
-      *) echo "$(dirname "$file")/$value" ;;
-    esac
-    return 0
-  done < <(fact_files .)
-  return 1
-}
-
-[ -n "$map" ] || map=$(fact_path || true)
+[ -n "$map" ] || map=$(service_map_path || true)
 if [ -z "$map" ] || [ ! -f "$map" ]; then
   echo "facts-route: no service map (no Service map fact, or its file is missing${map:+: $map})" >&2
   exit 2
@@ -39,7 +24,6 @@ fi
 awk -v query="$query" -v file="$map" '
 function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
 function cell(line, n,   parts) { split(line, parts, "|"); return trim(parts[n + 1]) }
-# every `token` of text into tokens[], returns the count
 function ticks(text, tokens,   n, rest, start) {
   n = 0; rest = text
   while ((start = index(rest, "`")) > 0) {

@@ -1,0 +1,101 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { loopRepo } from './fixtures/loop-repo.mjs';
+
+const REPO = 'repos/{owner}/{repo}';
+const SHA = 'abc123';
+
+function pull(overrides = {}) {
+  return {
+    number: 5,
+    html_url: 'https://github.com/example/app/pull/5',
+    title: 'A change',
+    state: 'open',
+    draft: false,
+    mergeable: true,
+    mergeable_state: 'clean',
+    head: { ref: 'feature/5-a-change', sha: SHA, repo: { full_name: 'example/app' } },
+    base: { repo: { full_name: 'example/app' } },
+    ...overrides,
+  };
+}
+
+function prRoutes({ repo = REPO, pr = pull(), conclusion = 'success' } = {}) {
+  return {
+    [`GET ${repo}/pulls/5`]: { body: pr },
+    [`GET ${repo}/pulls/5/reviews?per_page=100`]: { body: [[]] },
+    [`GET ${repo}/commits/${SHA}/check-runs?per_page=100`]: {
+      body: [{ check_runs: [{ name: 'verify', status: 'completed', conclusion, html_url: 'u', check_suite: { id: 1 } }] }],
+    },
+    [`GET ${repo}/actions/runs?head_sha=${SHA}&per_page=100`]: { body: [{ workflow_runs: [{ check_suite_id: 1, name: 'Verify' }] }] },
+    [`GET ${repo}/commits/${SHA}/statuses?per_page=100`]: { body: [[]] },
+    [`GET ${repo}`]: { body: { allow_squash_merge: false, allow_merge_commit: true } },
+    [`PUT ${repo}/pulls/5/merge`]: { body: { merged: true } },
+    [`DELETE ${repo}/git/refs/heads/feature/5-a-change`]: { body: '' },
+  };
+}
+
+function withRepo(routes, check) {
+  const loop = loopRepo({ tracker: 'github' });
+  try {
+    loop.routes(routes);
+    check(loop);
+  } finally {
+    loop.cleanup();
+  }
+}
+
+test('merge lands a green PR with the method the repository allows, then deletes its branch', () => {
+  withRepo(prRoutes(), (loop) => {
+    const result = loop.run('agent-merge.mjs', ['merge', '5']);
+    assert.equal(result.status, 0, result.stdout);
+    assert.equal(result.json.outcome, 'merged');
+    const calls = loop.ghCalls();
+    assert.deepEqual(calls.find((call) => call.method === 'PUT').body, { merge_method: 'merge', sha: SHA });
+    assert.ok(calls.some((call) => call.method === 'DELETE'));
+  });
+});
+
+test('merge refuses a red PR with exit 4 and names the failing check', () => {
+  withRepo(prRoutes({ conclusion: 'failure' }), (loop) => {
+    const result = loop.run('agent-merge.mjs', ['merge', '5']);
+    assert.equal(result.status, 4);
+    assert.deepEqual(result.json.failing.map((check) => check.name), ['verify']);
+    assert.ok(!loop.ghCalls().some((call) => call.method === 'PUT'));
+  });
+});
+
+test('merge reports a draft PR as blocked with exit 6', () => {
+  withRepo(prRoutes({ pr: pull({ draft: true }) }), (loop) => {
+    const result = loop.run('agent-merge.mjs', ['merge', '5']);
+    assert.equal(result.status, 6);
+    assert.equal(result.json.reason, 'still a draft');
+  });
+});
+
+test('a PR URL of another repository is read and merged there', () => {
+  const repo = 'repos/other/lib';
+  withRepo(prRoutes({ repo }), (loop) => {
+    const result = loop.run('agent-merge.mjs', ['merge', 'https://github.com/other/lib/pull/5']);
+    assert.equal(result.status, 0, result.stdout);
+    assert.ok(loop.ghCalls().every((call) => !call.path || call.path.startsWith(repo)));
+  });
+});
+
+test('main-health exits 7 when the last run on main failed', () => {
+  const run = { status: 'completed', conclusion: 'failure', headSha: SHA, url: 'u', createdAt: 'then' };
+  withRepo({ 'run list': { body: [run] } }, (loop) => {
+    const result = loop.run('agent-merge.mjs', ['main-health']);
+    assert.equal(result.status, 7);
+    assert.equal(result.json.state, 'red');
+  });
+});
+
+test('main-health is green when the last run on main passed', () => {
+  const run = { status: 'completed', conclusion: 'success', headSha: SHA, url: 'u', createdAt: 'then' };
+  withRepo({ 'run list': { body: [run] } }, (loop) => {
+    const result = loop.run('agent-merge.mjs', ['main-health']);
+    assert.equal(result.status, 0);
+    assert.equal(result.json.state, 'green');
+  });
+});

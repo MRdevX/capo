@@ -15,7 +15,7 @@ Shared coding rules, capo's skills and subagents: a public Claude Code plugin, a
 
 | Command | Does |
 | --- | --- |
-| `npm run check` | Tests, the structure lint, shellcheck, script self-tests. CI runs the same. Run it before every commit |
+| `npm run check` | Tests (with the structure lint and the Python self-tests), then shellcheck. CI runs it plus `claude plugin validate`. Run it before every commit |
 | `npm run lint` | Only the structure lint, with one line per problem |
 | `node tools/cli/index.mjs --write` | Regenerates the README index after a skill or agent is added, renamed or redescribed |
 | `claude plugin validate .claude-plugin/plugin.json --strict` | Checks both manifests the way users and the plugin directory will |

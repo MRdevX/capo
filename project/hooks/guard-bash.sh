@@ -5,7 +5,8 @@
 # Fails open on its own errors: a broken hook must not block every Bash call.
 set -uo pipefail
 
-# One jq call: cwd on the first line, then the command with its own newlines intact.
+command -v jq >/dev/null || { echo "house-rules guard: jq is not installed, so Bash commands are not checked" >&2; exit 0; }
+# One jq call; the command keeps its newlines.
 { IFS= read -r cwd; command=$(cat); } < <(jq -r '(.cwd // ""), (.tool_input.command // "")' 2>/dev/null)
 [ -n "$command" ] || exit 0
 cwd=${cwd:-$PWD}
@@ -38,6 +39,20 @@ subcommands() {
   done
 }
 
+# Every word after each use of a CLI in the segment, flags included, one use per line.
+subcommands_all() {
+  local i line
+  for ((i = 0; i < ${#words[@]}; i++)); do
+    [[ "${words[i]}" == "$1" || "${words[i]}" == */"$1" ]] || continue
+    line=""
+    for ((i++; i < ${#words[@]}; i++)); do
+      [[ "${words[i]}" == "|" ]] && break
+      line+="${words[i]} "
+    done
+    printf '%s\n' "$line"
+  done
+}
+
 # Whether a stage of the segment's pipeline can execute SQL: every stage that is not a plain search or read tool counts.
 runs_sql() {
   local stages stage parts
@@ -51,26 +66,38 @@ runs_sql() {
   return 1
 }
 
+# git, then any global options (-C <dir>, -c <key=value>, --no-pager, ...), then the subcommand.
+git_global='(^|[[:space:]/])git(([[:space:]]+(-[Cc][[:space:]]+[^[:space:]]+|--(git-dir|work-tree|namespace)[[:space:]]+[^[:space:]]+|-[^[:space:]]+))*)[[:space:]]+'
+
+postgres_url='postgres(ql)?://[^[:space:]'\''";]+'
+
 segments=$(printf '%s\n' "$command" | awk '{ gsub(/&&|\|\||;/, "\n"); print }')
 
 while IFS= read -r segment; do
   read -r -a words <<<"$segment"
   [ ${#words[@]} -gt 0 ] || continue
 
-  if [[ "$segment" =~ (^|[[:space:]/])git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+push([[:space:]]|$) ]]; then
+  if [[ "$segment" =~ ${git_global}push([[:space:]]|$) ]]; then
     [[ "$segment" =~ [[:space:]](-f|--force|--force-with-lease)([[:space:]=]|$) ]] && block "force push"
     [[ "$segment" =~ [[:space:]]\+[^[:space:]]+ ]] && block "force push (+refspec)"
     [[ "$segment" =~ [[:space:]:](refs/heads/)?(main|master)([[:space:]]|$) ]] && block "push to the default branch"
   fi
 
-  # Secret scan of the staged changes before an agent commits. Skipped where gitleaks is not installed.
-  if [[ "$segment" =~ (^|[[:space:]])git([[:space:]]+-C[[:space:]]+([^[:space:]]+))?[[:space:]]+commit([[:space:]]|$) ]] && command -v gitleaks >/dev/null; then
-    repo="${BASH_REMATCH[3]:-$cwd}"
+  if [[ "$segment" =~ ${git_global}commit([[:space:]]|$) ]] && command -v gitleaks >/dev/null; then
+    repo=$cwd
+    read -r -a options <<<"${BASH_REMATCH[2]}"
+    for ((i = 0; i < ${#options[@]} - 1; i++)); do
+      [ "${options[i]}" = -C ] && repo=${options[i + 1]/#\~/$HOME}
+    done
     [[ "$repo" == /* ]] || repo="$cwd/$repo"
-    if ! report=$(cd "$repo" 2>/dev/null && gitleaks git --staged --redact --no-banner --log-level error 2>&1); then
+    scans=(--staged)
+    [[ " ${segment#*commit}" =~ [[:space:]](--all|-[[:alpha:]]*a[[:alpha:]]*)([[:space:]]|$) ]] && scans+=(--pre-commit)
+    for scan in "${scans[@]}"; do
+      report=$(cd "$repo" 2>/dev/null && gitleaks git "$scan" --redact --no-banner --log-level error --exit-code 99 2>&1)
+      [[ $? == 99 ]] || continue
       echo "$report" >&2
-      block "gitleaks found a secret in the staged changes (unstage it, or add a .gitleaksignore entry if it is a false positive)"
-    fi
+      block "gitleaks found a secret in the changes this commit takes (unstage it, or add a .gitleaksignore entry if it is a false positive)"
+    done
   fi
 
   [[ "$segment" =~ (^|[[:space:]])wrangler[[:space:]]+deploy([[:space:]]|$) ]] && block "wrangler deploy (deploys go through CI)"
@@ -81,7 +108,7 @@ while IFS= read -r segment; do
       && block "$tool ${BASH_REMATCH[3]} (infrastructure changes go through CI)"
   done
   if [[ "$segment" == *kubectl* ]]; then
-    [[ $'\n'"$(subcommands kubectl '-n|--namespace|--context|--cluster|--kubeconfig|--user|--as|-s|--server')" =~ $'\n'(apply|delete|exec|edit|patch|scale|drain|cordon|rollout[[:space:]]+(restart|undo))[[:space:]] ]] \
+    [[ $'\n'"$(subcommands kubectl '-n|--namespace|--context|--cluster|--kubeconfig|--user|--as|-s|--server')" =~ $'\n'(apply|create|replace|delete|exec|run|edit|patch|set|label|annotate|scale|drain|cordon|rollout[[:space:]]+(restart|undo))[[:space:]] ]] \
       && block "kubectl ${BASH_REMATCH[1]} (changes a live cluster)"
   fi
   if [[ "$segment" == *helm* ]]; then
@@ -100,24 +127,38 @@ while IFS= read -r segment; do
     done <<<"$(subcommands gcloud '--project|--account|--configuration|--region|--zone|--format')"
   fi
 
-  if [[ "$segment" =~ (^|[[:space:]])rm[[:space:]]+-[a-z]*r[a-z]*f|(^|[[:space:]])rm[[:space:]]+-[a-z]*f[a-z]*r ]]; then
-    for word in "${words[@]:1}"; do
-      [[ "$word" == -* || "$word" == rm ]] && continue
-      # shellcheck disable=SC2088 # matches the literal text of the command, nothing expands
-      case "$word" in
-        /tmp/*|/private/tmp/*|/private/var/folders/*|/var/folders/*) continue ;;
-        /|/*|'~'|'~/'*|'$HOME'*|'${HOME}'*|..|../*) ;;
-        *) continue ;;
-      esac
-      resolved="${word/#\~/$HOME}"
-      [[ -n "${CLAUDE_PROJECT_DIR:-}" && "$resolved" == "$CLAUDE_PROJECT_DIR"/* ]] && continue
-      block "rm -rf outside the project ($word)"
-    done
+  if [[ "$segment" =~ (^|[[:space:]/])rm[[:space:]] ]]; then
+    while IFS= read -r line; do
+      read -r -a parts <<<"${line//[\"\']/}"
+      recursive=0 force=0 targets=()
+      for part in ${parts[@]+"${parts[@]}"}; do
+        case "$part" in
+          --recursive) recursive=1 ;;
+          --force) force=1 ;;
+          --*) ;;
+          -*) [[ "$part" == *[rR]* ]] && recursive=1; [[ "$part" == *f* ]] && force=1 ;;
+          *) targets+=("$part") ;;
+        esac
+      done
+      ((recursive && force)) || continue
+      for word in ${targets[@]+"${targets[@]}"}; do
+        # shellcheck disable=SC2088 # matches the literal text of the command, nothing expands
+        case "$word" in
+          *..*) ;;
+          /tmp/*|/private/tmp/*|/private/var/folders/*|/var/folders/*) continue ;;
+          /|/*|'~'|'~/'*|'$HOME'*|'${HOME}'*) ;;
+          *) continue ;;
+        esac
+        resolved="${word/#\~/$HOME}"
+        [[ "$word" != *..* && -n "${CLAUDE_PROJECT_DIR:-}" && "$resolved" == "$CLAUDE_PROJECT_DIR"/* ]] && continue
+        block "rm -rf outside the project ($word)"
+      done
+    done <<<"$(subcommands_all rm)"
   fi
 
   if [[ "$segment" =~ (drop|truncate)[[:space:]]+(table|database|schema) ]] && runs_sql "$segment"; then
     url="${DATABASE_URL:-}"
-    [[ "$segment" =~ postgres(ql)?://[^[:space:]\'\"]+ ]] && url="${BASH_REMATCH[0]}"
+    [[ "$command" =~ $postgres_url ]] && url="${BASH_REMATCH[0]}"
     [[ -z "$url" || "$url" =~ @(localhost|127\.0\.0\.1|postgres|db)[:/] ]] || block "DROP/TRUNCATE against a non-local database"
   fi
 done <<<"$segments"

@@ -13,15 +13,16 @@
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/lib/git.sh"
 
-KEY="${1:?usage: shipped.sh KEY [owner]}"
-OWNER="${2:-$(default_owner)}"
+for tool in gh jq; do command -v "$tool" >/dev/null || { echo "shipped.sh: needs $tool" >&2; exit 1; }; done
+key="${1:?usage: shipped.sh KEY [owner]}"
+owner="${2:-$(default_owner)}"
 
-echo "## PRs whose TITLE names $KEY"
+echo "## PRs whose TITLE names $key"
 echo
 
-gh search prs "$KEY" --owner "$OWNER" --limit 50 \
+gh search prs "$key" --owner "$owner" --limit 50 \
   --json number,title,repository,state,url \
-| jq -r --arg key "$KEY" '.[] | select(.title | contains($key))
+| jq -r --arg key "$key" '.[] | select(.title | test("\\b" + $key + "\\b"))
     | "\(.repository.nameWithOwner)\t\(.number)\t\(.state)\t\(.title)"' \
 | while IFS=$'\t' read -r repo num state title; do
     echo "### $repo#$num [$state]"
@@ -31,9 +32,13 @@ gh search prs "$KEY" --owner "$OWNER" --limit 50 \
       echo
       continue
     fi
-    IFS=$'\t' read -r sha base merged < <(gh pr view "$num" --repo "$repo" \
-      --json mergeCommit,baseRefName,mergedAt \
-      -q '[.mergeCommit.oid, .baseRefName, .mergedAt] | @tsv')
+    if ! info=$(gh pr view "$num" --repo "$repo" --json mergeCommit,baseRefName,mergedAt \
+      -q '[.mergeCommit.oid, .baseRefName, .mergedAt] | @tsv'); then
+      echo "  could not read the PR; nothing reported for it"
+      echo
+      continue
+    fi
+    IFS=$'\t' read -r sha base merged <<<"$info"
     name="${repo##*/}"
     echo "  merged $merged into $base as ${sha:0:8}"
     echo "  STAGING: on $base since $merged — confirm the push-to-$base run went green"
@@ -48,15 +53,18 @@ gh search prs "$KEY" --owner "$OWNER" --limit 50 \
           | .[] | "\(.tagName)\t\(.publishedAt)"')
 
     found=""
+    unknown=""
     while IFS=$'\t' read -r tag published; do
       [ -z "$tag" ] && continue
       ahead=$(gh api "repos/$repo/compare/$tag...$sha" --jq '.ahead_by' 2>/dev/null || echo "?")
+      [ "$ahead" = "?" ] && unknown=1
       if [ "$ahead" = "0" ]; then
         echo "  PROD: first shipped in $tag (published $published)"
         found=1
         break
       fi
     done <<< "$tags"
-    [ -z "$found" ] && echo "  PROD: NOT in any published release tag yet"
+    if [ -z "$found" ] && [ -n "$unknown" ]; then echo "  PROD: unknown (a tag compare failed; check by hand)"
+    elif [ -z "$found" ]; then echo "  PROD: NOT in any published release tag yet"; fi
     echo
   done

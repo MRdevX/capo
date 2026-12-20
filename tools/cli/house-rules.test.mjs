@@ -1,43 +1,41 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import {
-  existsSync,
-  lstatSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  readlinkSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { listAgents, listSkills, machineSkills, source } from './install-map.mjs';
+import { isSymlink as isLink } from './lib/fs.mjs';
 import { houseDenyRules } from './settings-permissions.mjs';
 
-const source = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
-const skills = readdirSync(join(source, 'skills'));
-const agents = readdirSync(join(source, 'agents'));
+const skills = listSkills();
+const agents = listAgents();
+const freshHome = () => mkdtempSync(join(tmpdir(), 'house-rules-home-'));
 
-function isLink(path) {
-  try {
-    return lstatSync(path).isSymbolicLink();
-  } catch {
-    return false;
-  }
-}
-
-function install(home, ...flags) {
-  execFileSync('node', [join(source, 'tools/cli/house-rules.mjs'), 'install', ...flags], {
-    env: { ...process.env, HOME: home },
-    stdio: 'pipe',
+function cli(args, { home = freshHome(), env = {} } = {}) {
+  return spawnSync(process.execPath, [join(source, 'tools/cli/house-rules.mjs'), ...args], {
+    env: { ...process.env, HOME: home, ...env },
+    encoding: 'utf8',
   });
 }
 
+function ok(args, options) {
+  const result = cli(args, options);
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  return result.stdout;
+}
+
+const install = (home, ...flags) => ok(['install', ...flags], { home });
+const syncProject = (project) => ok(['sync', `--project=${project}`]);
+
+function gitProject() {
+  const project = mkdtempSync(join(tmpdir(), 'house-rules-project-'));
+  execFileSync('git', ['init', '--quiet'], { cwd: project });
+  return project;
+}
+
 function homeWithForeignSkill() {
-  const home = mkdtempSync(join(tmpdir(), 'house-rules-home-'));
+  const home = freshHome();
   const elsewhere = mkdtempSync(join(tmpdir(), 'other-skills-'));
   mkdirSync(join(home, '.claude/skills'), { recursive: true });
   symlinkSync(elsewhere, join(home, '.claude/skills/private-notes'));
@@ -53,19 +51,19 @@ test('install --global links every skill and subagent and keeps skills from othe
   for (const agent of agents) {
     assert.equal(readlinkSync(join(home, '.claude/agents', agent)), join(source, 'agents', agent));
   }
-  assert.ok(lstatSync(join(home, '.claude/skills/private-notes')).isSymbolicLink());
+  assert.ok(isLink(join(home, '.claude/skills/private-notes')));
 });
 
-test('plain install after --global goes back to the global-only skill and keeps foreign links', () => {
+test('plain install after --global goes back to the machine-only skills and keeps foreign links', () => {
   const home = homeWithForeignSkill();
   install(home, '--global');
   install(home);
-  assert.deepEqual(readdirSync(join(home, '.claude/skills')).sort(), ['onboard', 'private-notes']);
+  assert.deepEqual(readdirSync(join(home, '.claude/skills')).sort(), [...machineSkills, 'private-notes'].sort());
   assert.deepEqual(existsSync(join(home, '.claude/agents')) ? readdirSync(join(home, '.claude/agents')) : [], []);
 });
 
 test('install and sync remove copies and links left from earlier names', () => {
-  const home = mkdtempSync(join(tmpdir(), 'house-rules-home-'));
+  const home = freshHome();
   mkdirSync(join(home, '.claude/skills'), { recursive: true });
   symlinkSync(join(source, 'skills/mr-work'), join(home, '.claude/skills/mr-work'));
   symlinkSync(join(source, 'skills/vet'), join(home, '.claude/skills/vet'));
@@ -73,8 +71,7 @@ test('install and sync remove copies and links left from earlier names', () => {
   assert.equal(existsSync(join(home, '.claude/skills/mr-work')) || isLink(join(home, '.claude/skills/mr-work')), false);
   assert.equal(isLink(join(home, '.claude/skills/vet')), false);
 
-  const project = mkdtempSync(join(tmpdir(), 'house-rules-project-'));
-  execFileSync('git', ['init', '--quiet'], { cwd: project });
+  const project = gitProject();
   mkdirSync(join(project, '.agents/skills/mr-review'), { recursive: true });
   writeFileSync(join(project, '.agents/skills/mr-review/SKILL.md'), 'old\n');
   mkdirSync(join(project, '.claude/agents'), { recursive: true });
@@ -83,12 +80,16 @@ test('install and sync remove copies and links left from earlier names', () => {
     mkdirSync(join(project, `.agents/skills/${name}`), { recursive: true });
     writeFileSync(join(project, `.agents/skills/${name}/SKILL.md`), 'old\n');
   }
-  writeFileSync(join(project, '.agents/house-rules.lock.json'), JSON.stringify({ files: { '.agents/skills/vet/SKILL.md': 'x' } }));
-  execFileSync('node', [join(source, 'tools/cli/house-rules.mjs'), 'sync', `--project=${project}`], { stdio: 'pipe' });
+  mkdirSync(join(project, '.agents/skills/house-notes'), { recursive: true });
+  writeFileSync(join(project, '.agents/skills/house-notes/SKILL.md'), 'mine\n');
+  const listed = ['.agents/skills/vet/SKILL.md', '.agents/skills/mr-review/SKILL.md', '.claude/agents/mr-sec.md'];
+  writeFileSync(join(project, '.agents/house-rules.lock.json'), JSON.stringify({ files: Object.fromEntries(listed.map((file) => [file, 'x'])) }));
+  syncProject(project);
   assert.equal(existsSync(join(project, '.agents/skills/mr-review')), false);
   assert.equal(existsSync(join(project, '.claude/agents/mr-sec.md')), false);
   assert.equal(existsSync(join(project, '.agents/skills/vet')), false);
   assert.ok(existsSync(join(project, '.agents/skills/fetch/SKILL.md')), 'a skill the project owns is kept');
+  assert.ok(existsSync(join(project, '.agents/skills/house-notes/SKILL.md')), 'an own skill with an old capo prefix is kept');
   assert.ok(existsSync(join(project, '.agents/skills/review/SKILL.md')));
   assert.ok(existsSync(join(project, '.claude/agents/furio.md')));
 });
@@ -97,11 +98,7 @@ test('status scans HOUSE_RULES_ROOT and fails clearly when the root is missing',
   const root = mkdtempSync(join(tmpdir(), 'house-rules-root-'));
   mkdirSync(join(root, 'org/repo/.agents'), { recursive: true });
   writeFileSync(join(root, 'org/repo/.agents/house-rules.lock.json'), JSON.stringify({ files: {} }));
-  const status = (rootDir) =>
-    spawnSync('node', [join(source, 'tools/cli/house-rules.mjs'), 'status'], {
-      env: { ...process.env, HOME: mkdtempSync(join(tmpdir(), 'house-rules-home-')), HOUSE_RULES_ROOT: rootDir },
-      encoding: 'utf8',
-    });
+  const status = (rootDir) => cli(['status'], { env: { HOUSE_RULES_ROOT: rootDir } });
 
   const found = status(root);
   assert.equal(found.status, 0, found.stderr);
@@ -124,10 +121,7 @@ test('status names a project whose wrapper still runs bin/house-rules.mjs, and n
     join(root, 'org/new/scripts/house-rules.mjs'),
     readFileSync(join(source, 'project/templates/house-rules-wrapper.mjs'), 'utf8'),
   );
-  const result = spawnSync('node', [join(source, 'tools/cli/house-rules.mjs'), 'status', `--root=${root}`], {
-    env: { ...process.env, HOME: mkdtempSync(join(tmpdir(), 'house-rules-home-')) },
-    encoding: 'utf8',
-  });
+  const result = cli(['status', `--root=${root}`]);
 
   assert.equal(result.status, 0, result.stderr);
   const line = (repo) => result.stdout.split('\n').find((text) => text.includes(`org/${repo}`)) ?? '';
@@ -136,10 +130,9 @@ test('status names a project whose wrapper still runs bin/house-rules.mjs, and n
 });
 
 test('sync moves the lock to the source commit even when no vendored file changed', () => {
-  const project = mkdtempSync(join(tmpdir(), 'house-rules-project-'));
-  execFileSync('git', ['init', '--quiet'], { cwd: project });
+  const project = gitProject();
   const sync = () =>
-    execFileSync('node', [join(source, 'tools/cli/house-rules.mjs'), 'sync', `--project=${project}`], { stdio: 'pipe' });
+    syncProject(project);
   const lockPath = join(project, '.agents/house-rules.lock.json');
 
   sync();
@@ -151,10 +144,9 @@ test('sync moves the lock to the source commit even when no vendored file change
 });
 
 test('sync removes a file the previous lock lists and the source no longer has, and never vendors tests', () => {
-  const project = mkdtempSync(join(tmpdir(), 'house-rules-project-'));
-  execFileSync('git', ['init', '--quiet'], { cwd: project });
+  const project = gitProject();
   const sync = () =>
-    execFileSync('node', [join(source, 'tools/cli/house-rules.mjs'), 'sync', `--project=${project}`], { stdio: 'pipe' });
+    syncProject(project);
   const lockPath = join(project, '.agents/house-rules.lock.json');
 
   sync();
@@ -171,27 +163,21 @@ test('sync removes a file the previous lock lists and the source no longer has, 
 });
 
 test('shared files reach a global install as a link and a project as a copy beside the skills', () => {
-  const home = mkdtempSync(join(tmpdir(), 'house-rules-home-'));
-  execFileSync('node', [join(source, 'tools/cli/house-rules.mjs'), 'install', '--global'], {
-    env: { ...process.env, HOME: home },
-    stdio: 'pipe',
-  });
+  const home = freshHome();
+  install(home, '--global');
   assert.ok(existsSync(join(home, '.claude/skills/handle/../../shared/references/output.md')));
   assert.ok(existsSync(join(home, '.agents/shared/scripts/plan-path.sh')));
 
-  const project = mkdtempSync(join(tmpdir(), 'house-rules-project-'));
-  execFileSync('git', ['init', '--quiet'], { cwd: project });
-  execFileSync('node', [join(source, 'tools/cli/house-rules.mjs'), 'sync', `--project=${project}`], { stdio: 'pipe' });
+  const project = gitProject();
+  syncProject(project);
   assert.ok(existsSync(join(project, '.agents/shared/references/output.md')));
   assert.equal(readlinkSync(join(project, '.claude/shared')), '../.agents/shared');
   assert.equal(existsSync(join(project, '.agents/shared/scripts/fixtures')), false);
 });
 
 test('sync writes the house deny rules, replaces the ones it wrote, and keeps the project rules', () => {
-  const project = mkdtempSync(join(tmpdir(), 'house-rules-project-'));
-  execFileSync('git', ['init', '--quiet'], { cwd: project });
-  const sync = () =>
-    execFileSync('node', [join(source, 'tools/cli/house-rules.mjs'), 'sync', `--project=${project}`], { encoding: 'utf8' });
+  const project = gitProject();
+  const sync = () => syncProject(project);
   const settingsPath = join(project, '.claude/settings.json');
   const lockPath = join(project, '.agents/house-rules.lock.json');
   const deny = () => JSON.parse(readFileSync(settingsPath, 'utf8')).permissions.deny;
@@ -210,4 +196,51 @@ test('sync writes the house deny rules, replaces the ones it wrote, and keeps th
   writeFileSync(settingsPath, JSON.stringify({ permissions: { deny: [...deny(), stale] } }));
   sync();
   assert.deepEqual(deny(), [...own, ...houseDenyRules.slice(1)]);
+});
+
+test('sync reports a new settings file as added, and an unknown flag changes nothing', () => {
+  const project = gitProject();
+  assert.match(syncProject(project), /added\s+\S+\.claude\/settings\.json/);
+
+  const other = gitProject();
+  const typo = cli(['sync', `--project=${other}`, '--dryrun']);
+  assert.equal(typo.status, 1);
+  assert.match(typo.stderr, /--dryrun/);
+  assert.equal(existsSync(join(other, '.agents')), false);
+});
+
+test('sync stops before writing anything when the project settings are not JSON', () => {
+  const project = gitProject();
+  mkdirSync(join(project, '.claude'), { recursive: true });
+  writeFileSync(join(project, '.claude/settings.json'), '{ "hooks": ');
+  const result = cli(['sync', `--project=${project}`]);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /settings\.json is not valid JSON/);
+  assert.equal(existsSync(join(project, '.agents')), false);
+});
+
+test('status accepts bold fact rows, as the scripts that read the facts do', () => {
+  const root = mkdtempSync(join(tmpdir(), 'house-rules-root-'));
+  const project = join(root, 'org/repo');
+  mkdirSync(join(project, '.agents'), { recursive: true });
+  writeFileSync(join(project, '.agents/house-rules.lock.json'), JSON.stringify({ files: {} }));
+  const rows = readFileSync(join(source, 'project/templates/AGENTS.md'), 'utf8').replace(/^\| ([A-Z][^|]*?) \|/gm, '| **$1** |');
+  writeFileSync(join(project, 'AGENTS.md'), rows);
+  const result = cli(['status', `--root=${root}`]);
+  assert.doesNotMatch(result.stdout, /missing facts/);
+});
+
+test('sync removes a machine-only skill a project got from an earlier sync', () => {
+  const project = gitProject();
+  syncProject(project);
+  const lockPath = join(project, '.agents/house-rules.lock.json');
+  const lock = JSON.parse(readFileSync(lockPath, 'utf8'));
+  const vendored = '.agents/skills/retro/SKILL.md';
+  mkdirSync(dirname(join(project, vendored)), { recursive: true });
+  writeFileSync(join(project, vendored), readFileSync(join(source, 'skills/retro/SKILL.md')));
+  writeFileSync(lockPath, JSON.stringify({ ...lock, files: { ...lock.files, [vendored]: 'abc' } }));
+
+  syncProject(project);
+  assert.equal(existsSync(join(project, '.agents/skills/retro')), false);
+  assert.ok(existsSync(join(project, '.agents/skills/review/SKILL.md')));
 });

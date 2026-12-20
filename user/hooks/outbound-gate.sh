@@ -4,6 +4,7 @@
 # Branches matching a glob in ~/.config/outbound-gate/auto-branches (one per line, e.g. `security/*`) push and open
 # draft PRs without asking, for unattended routines.
 # ponytail: text matching, so `bash -c`, xargs and scripts slip through; the sandbox is the upgrade path.
+setopt nounset pipefail
 input=$(cat)
 IFS=$'\t' read -r decision kind reason dir <<<"$(jq -r -f ${0:A:h}/outbound-gate.jq <<<"$input" 2>/dev/null)"
 [[ -n $decision ]] || exit 0

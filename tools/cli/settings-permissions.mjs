@@ -18,7 +18,7 @@ export const denyGroups = {
   'wrangler deploy': ['wrangler deploy *', '* wrangler deploy', '* wrangler deploy *'],
   'wrangler d1 --remote': ['wrangler d1 * --remote*', '* wrangler d1 * --remote*'],
   'terraform, tofu, terragrunt': ['terraform', 'tofu', 'terragrunt'].flatMap(changes),
-  kubectl: ['apply', 'delete', 'exec', 'edit', 'patch', 'scale', 'drain', 'cordon', 'rollout restart', 'rollout undo'].map(
+  kubectl: ['apply', 'create', 'replace', 'delete', 'exec', 'run', 'edit', 'patch', 'set', 'label', 'annotate', 'scale', 'drain', 'cordon', 'rollout restart', 'rollout undo'].map(
     (verb) => `kubectl ${verb} *`,
   ),
   helm: ['upgrade', 'install', 'uninstall', 'delete', 'rollback'].map((verb) => `helm ${verb} *`),

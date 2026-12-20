@@ -12,52 +12,33 @@
 //          [--add-label L]... [--remove-label L]... [--blocked-by TEAM-x]...
 //          [--description-file F | --patch-file F]
 //   comment <TEAM-nn> --body-file F
-//   create --project P --title T --description-file F [--team TEAM] [--parent TEAM-n]
+//   create --project P --title T --description-file F [--parent TEAM-n]
 //          [--state S] [--label L]... [--blocked-by TEAM-x]...
 //
 // Exit codes: 0 ok, 1 error, 3 LINEAR_API_KEY not set.
 
-import { readFileSync } from 'node:fs';
-import { fail, LOOP_PARK_MARKER, out, parseArgs, TRACKER_EXIT } from './lib/cli.mjs';
-import { applyPatch, PatchError } from './lib/description-patch.mjs';
-import { loadRootEnv, loopConfig } from './lib/config.mjs';
-import { linearGraphql } from './lib/linear-api.mjs';
-import { descendants } from './lib/tree.mjs';
+import { fail, failWith, LOOP_PARK_MARKER, out, parseArgs, TRACKER_EXIT } from './lib/cli.mjs';
+import { loadRootEnv, loopConfigOrFail } from './lib/config.mjs';
+import {
+  allIssues,
+  blockersOf,
+  gql,
+  ISSUE_NODE,
+  issueForWrite,
+  LIST_PAGE,
+  PAGE,
+  projectId,
+  resolveIssues,
+  scopeIssues,
+  teamContext,
+} from './lib/linear-client.mjs';
+import { assigneeChoice, descriptionChange, orderOf, readText } from './lib/tracker-args.mjs';
 
 const EXIT = TRACKER_EXIT;
-const PAGE = 100;
-const LIST_PAGE = 25;
 
 loadRootEnv();
-const token = process.env.LINEAR_API_KEY;
-let config;
-try {
-  config = loopConfig();
-} catch (error) {
-  fail(error.message);
-}
+const config = loopConfigOrFail();
 const { states, readyLabel, team: teamKey } = config;
-
-async function gql(query, variables) {
-  try {
-    return await linearGraphql(token, query, variables);
-  } catch (error) {
-    fail(error.message);
-  }
-}
-
-const ISSUE_NODE = `
-  id identifier title priority startedAt branchName
-  state { name } labels(first: 10) { nodes { name } } assignee { name }
-  children(first: 1) { nodes { id } }
-  inverseRelations(first: 20) { nodes { type issue { identifier } } }
-`;
-
-function blockersOf(node) {
-  return node.inverseRelations.nodes
-    .filter((r) => r.type === 'blocks')
-    .map((r) => r.issue.identifier);
-}
 
 function latest(comments) {
   return comments.toSorted((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null;
@@ -93,67 +74,12 @@ async function rankInput(mode, nodes, order) {
   return { mode, me: viewer.viewer.name, order, issues };
 }
 
-async function allIssues(query, variables, pick) {
-  const nodes = [];
-  let after = null;
-  do {
-    const page = pick(await gql(query, { ...variables, after }));
-    nodes.push(...page.nodes);
-    after = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null;
-  } while (after);
-  return nodes;
-}
-
-async function projectId(name) {
-  const data = await gql(
-    `query($name: String!) { projects(filter: { or: [{ name: { eqIgnoreCase: $name } }, { slugId: { eq: $name } }] }) { nodes { id name } } }`,
-    { name },
-  );
-  const [project, extra] = data.projects.nodes;
-  if (!project) fail(`No Linear project named ${name}`);
-  if (extra)
-    fail(
-      `More than one project matches ${name}: ${data.projects.nodes.map((p) => p.name).join(', ')}`,
-    );
-  return project.id;
-}
-
-async function childIssues(identifier) {
-  return allIssues(
-    `query($id: String!, $after: String) { issue(id: $id) { children(first: ${LIST_PAGE}, after: $after) {
-       pageInfo { hasNextPage endCursor } nodes { ${ISSUE_NODE} } } } }`,
-    { id: identifier },
-    (data) => data.issue.children,
-  );
-}
-
-async function scopeIssues(scope) {
-  if (/^[A-Z][A-Z0-9]*-\d+$/.test(scope)) {
-    return descendants(await childIssues(scope), {
-      childrenOf: (node) => childIssues(node.identifier),
-      hasChildren: (node) => node.children.nodes.length > 0,
-      key: (node) => node.identifier,
-    });
-  }
-  const id = await projectId(scope);
-  return allIssues(
-    `query($id: String!, $after: String) { project(id: $id) { issues(first: ${LIST_PAGE}, after: $after) {
-       pageInfo { hasNextPage endCursor } nodes { ${ISSUE_NODE} } } } }`,
-    { id },
-    (data) => data.project.issues,
-  );
-}
-
 async function graph(args) {
   const [scope] = args.positional;
   if (!scope)
     fail(`graph needs a project or an epic: graph <project|${teamKey}-nn> [--order ${teamKey}-a,${teamKey}-b]`);
   const nodes = await scopeIssues(scope);
-  const order = (args.one('order') ?? '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
-  out(await rankInput('project', nodes, order));
+  out(await rankInput('project', nodes, orderOf(args)));
 }
 
 async function queue() {
@@ -222,103 +148,49 @@ async function issue(args) {
   });
 }
 
-function readText(path) {
-  try {
-    return readFileSync(path, 'utf8');
-  } catch (error) {
-    fail(`Cannot read ${path}: ${error.message}`);
-  }
-}
-
-async function teamContext(teamId) {
-  const data = await gql(
-    `query($id: String!) { team(id: $id) { id key states { nodes { id name } } } issueLabels(first: 250) { nodes { id name team { id } } } }`,
-    { id: teamId },
-  );
-  const states = data.team.states.nodes;
-  const labels = data.issueLabels.nodes.filter((l) => !l.team || l.team.id === teamId);
-  return {
-    stateId(name) {
-      const state = states.find((s) => s.name.toLowerCase() === name.toLowerCase());
-      if (!state)
-        fail(
-          `Team ${data.team.key} has no state "${name}". Known: ${states.map((s) => s.name).join(', ')}`,
-        );
-      return state.id;
-    },
-    labelId(name) {
-      const label = labels.find((l) => l.name.toLowerCase() === name.toLowerCase());
-      if (!label) fail(`No label "${name}" for team ${data.team.key}`);
-      return label.id;
-    },
-  };
-}
-
-async function issueRef(id) {
-  const data = await gql(
-    `query($id: String!) { issue(id: $id) { id identifier description team { id }
-       inverseRelations(first: 50) { nodes { type issue { identifier } } } } }`,
-    { id },
-  );
-  return data.issue;
-}
-
-async function addBlockers(target, blockerIds) {
+async function addBlockers(target, blockers) {
   const existing = new Set(blockersOf(target));
   const added = [];
-  for (const blockerId of blockerIds) {
-    if (existing.has(blockerId)) continue;
-    const blocker = await issueRef(blockerId);
+  for (const blocker of blockers) {
+    if (existing.has(blocker.identifier)) continue;
     await gql(
       `mutation($input: IssueRelationCreateInput!) { issueRelationCreate(input: $input) { success } }`,
       { input: { issueId: blocker.id, relatedIssueId: target.id, type: 'blocks' } },
     );
-    added.push(blockerId);
+    added.push(blocker.identifier);
   }
   return added;
 }
 
 async function assigneeId(value) {
-  if (value === 'none') return null;
-  if (value !== 'me') fail('--assignee takes me or none');
-  return (await gql('query { viewer { id } }')).viewer.id;
+  return value === 'none' ? null : (await gql('query { viewer { id } }')).viewer.id;
 }
 
 async function update(args) {
   const [id] = args.positional;
   if (!id) fail(`update needs an id: update ${teamKey}-nn [flags]`);
-  if (args.one('description-file') && args.one('patch-file'))
-    fail('Pass --description-file or --patch-file, not both');
-  const target = await issueRef(id);
+  const assignee = assigneeChoice(args);
+  const describe = descriptionChange(args);
+  const target = await issueForWrite(id);
+  const blockers = await resolveIssues(args.many('blocked-by'));
   const team = await teamContext(target.team.id);
   const input = {};
   if (args.one('state')) input.stateId = team.stateId(args.one('state'));
-  if (args.one('assignee')) input.assigneeId = await assigneeId(args.one('assignee'));
+  if (assignee) input.assigneeId = await assigneeId(assignee);
   if (args.one('title')) input.title = args.one('title');
   if (args.many('add-label').length)
     input.addedLabelIds = args.many('add-label').map((l) => team.labelId(l));
   if (args.many('remove-label').length)
     input.removedLabelIds = args.many('remove-label').map((l) => team.labelId(l));
-  if (args.one('description-file')) input.description = readText(args.one('description-file'));
-  if (args.one('patch-file')) {
-    const ops = JSON.parse(readText(args.one('patch-file')));
-    try {
-      input.description = applyPatch(
-        target.description ?? '',
-        Array.isArray(ops) ? ops : ops.patch,
-      );
-    } catch (error) {
-      if (error instanceof PatchError) fail(error.message);
-      throw error;
-    }
-  }
+  const description = describe(target.description);
+  if (description !== undefined) input.description = description;
   if (Object.keys(input).length) {
     await gql(
       `mutation($id: String!, $input: IssueUpdateInput!) { issueUpdate(id: $id, input: $input) { success } }`,
       { id: target.id, input },
     );
   }
-  const blockersAdded = await addBlockers(target, args.many('blocked-by'));
+  const blockersAdded = await addBlockers(target, blockers);
   out({ ok: true, id: target.identifier, updated: Object.keys(input), blockersAdded });
 }
 
@@ -326,7 +198,7 @@ async function comment(args) {
   const [id] = args.positional;
   const bodyFile = args.one('body-file');
   if (!id || !bodyFile) fail(`comment needs an id and a body file: comment ${teamKey}-nn --body-file F`);
-  const target = await issueRef(id);
+  const target = await issueForWrite(id);
   await gql(`mutation($input: CommentCreateInput!) { commentCreate(input: $input) { success } }`, {
     input: { issueId: target.id, body: readText(bodyFile) },
   });
@@ -342,12 +214,10 @@ async function create(args) {
   }
   const teams = await gql(
     `query($key: String!) { teams(filter: { key: { eq: $key } }) { nodes { id } } }`,
-    {
-      key: args.one('team') ?? teamKey,
-    },
+    { key: teamKey },
   );
   const teamId = teams.teams.nodes[0]?.id;
-  if (!teamId) fail(`No team with key ${args.one('team') ?? teamKey}`);
+  if (!teamId) fail(`No team with key ${teamKey}`);
   const team = await teamContext(teamId);
   const input = {
     teamId,
@@ -357,14 +227,15 @@ async function create(args) {
     stateId: team.stateId(args.one('state') ?? states.backlog),
     labelIds: args.many('label').map((l) => team.labelId(l)),
   };
-  if (args.one('parent')) input.parentId = (await issueRef(args.one('parent'))).id;
+  if (args.one('parent')) input.parentId = (await issueForWrite(args.one('parent'))).id;
+  const blockers = await resolveIssues(args.many('blocked-by'));
   const data = await gql(
     `mutation($input: IssueCreateInput!) { issueCreate(input: $input) { issue { id identifier branchName url
        inverseRelations(first: 1) { nodes { type issue { identifier } } } } } }`,
     { input },
   );
   const created = data.issueCreate.issue;
-  const blockersAdded = await addBlockers(created, args.many('blocked-by'));
+  const blockersAdded = await addBlockers(created, blockers);
   out({
     ok: true,
     id: created.identifier,
@@ -384,10 +255,10 @@ const COMMANDS = { whoami, graph, queue, issue, update, comment, create };
 const [command, ...rest] = process.argv.slice(2);
 const run = COMMANDS[command];
 if (!run) fail(`Usage: linear.mjs <${Object.keys(COMMANDS).join('|')}> ...`);
-if (!token) {
+if (!process.env.LINEAR_API_KEY) {
   fail(
     'LINEAR_API_KEY is not set. Put it in the main checkout .env (see docs/agent/ticket-loop.md), or use the Linear MCP.',
     EXIT.noAuth,
   );
 }
-await run(parseArgs(rest));
+await run(parseArgs(rest)).catch(failWith);

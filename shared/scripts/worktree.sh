@@ -8,18 +8,20 @@
 # .claude/worktree-setup.sh, untracked is fine), run inside the new worktree; none means no setup.
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/lib/git.sh"
-M=${WORKTREE_ROOT:-$(dirname "$(main_root 2>/dev/null)" 2>/dev/null || pwd)}
+. "$(dirname "${BASH_SOURCE[0]}")/lib/usage.sh"
+if [[ -n ${WORKTREE_ROOT:-} ]]; then root_parent=$WORKTREE_ROOT
+elif root=$(main_root 2>/dev/null); then root_parent=$(dirname "$root")
+else root_parent=$PWD; fi
 die() { echo "worktree.sh: $*" >&2; exit 1; }
-default_branch() { git -C "$1" symbolic-ref --short refs/remotes/origin/HEAD | sed 's|^origin/||'; }
 # PR state per branch, one API call per repo: "<branch>\t<STATE>" lines
-pr_states() { gh pr list --repo "$(git -C "$1" remote get-url origin | sed -E 's|.*github.com[:/]||; s|\.git$||')" \
+pr_states() { gh pr list --repo "$(repo_slug "$1")" \
   --author @me --state all --limit 300 --json headRefName,state -q '.[] | "\(.headRefName)\t\(.state)"' 2>/dev/null || true; }
-quiet() { # run a setup command, print its output only when it fails
-  local log; log=$(mktemp); "$@" >"$log" 2>&1 || { tail -40 "$log"; rm -f "$log"; die "setup failed: $*"; }; rm -f "$log"; }
+quiet() {
+  local output; output=$("$@" 2>&1) || { tail -40 <<<"$output"; die "setup failed: $*"; }; }
 
 case ${1:-} in
 new)
-  repo=$M/${2:?repo}; branch=${3:?branch}; wt=$repo/.claude/worktrees/${branch##*/}
+  repo=$root_parent/${2:?repo}; branch=${3:?branch}; wt=$repo/.claude/worktrees/${branch##*/}
   [[ -d $repo/.git ]] || die "no repo at $repo"
   def=$(default_branch "$repo")
   git -C "$repo" fetch -q origin "$def"
@@ -35,7 +37,7 @@ done)
   [[ $wt != "$main" ]] || die "$wt is the main checkout"
   [[ -z $(git -C "$wt" status --porcelain) ]] || die "uncommitted changes in $wt"
   if [[ $(git -C "$wt" rev-list --count HEAD --not --remotes) != 0 ]]; then
-    grep -q "^$branch	MERGED$" <<<"$(pr_states "$main")" || die "$branch has commits that are on no remote and no merged PR"
+    grep -qxF "$branch"$'\t'MERGED <<<"$(pr_states "$main")" || die "$branch has commits that are on no remote and no merged PR"
   fi
   if [[ -d $wt/docs/plans ]]; then
     conflicts=$(cd "$wt/docs/plans" && find . -type f | while read -r f; do
@@ -47,13 +49,13 @@ done)
   echo "removed $wt (branch $branch kept)" ;;
 
 list)
-  repo=$(cd "$M/${2:?repo}" && pwd -P); def=$(default_branch "$repo"); prs=$(pr_states "$repo")
+  repo=$(cd "$root_parent/${2:?repo}" && pwd -P); def=$(default_branch "$repo"); prs=$(pr_states "$repo")
   printf '%-52s %-44s %-10s %s\n' WORKTREE BRANCH STATE PLANS
-  git -C "$repo" worktree list --porcelain | awk '/^worktree /{print $2}' | while read -r wt; do
+  git -C "$repo" worktree list --porcelain | sed -n 's/^worktree //p' | while IFS= read -r wt; do
     [[ $wt == "$repo" ]] && continue
     # folder already deleted: `git worktree prune` clears the entry
     [[ -d $wt ]] || { printf '%-52s %-44s %-10s %s\n' "${wt##*/}" "-" gone 0; continue; }
-    branch=$(git -C "$wt" branch --show-current); pr=$(grep "^$branch	" <<<"$prs" | head -1 | cut -f2 || true)
+    branch=$(git -C "$wt" branch --show-current); pr=$(awk -F'\t' -v b="$branch" '$1 == b { print $2; exit }' <<<"$prs")
     if [[ -n $(git -C "$wt" status --porcelain) ]]; then state=dirty
     elif [[ $pr == MERGED ]]; then state=merged
     elif [[ $(git -C "$wt" rev-list --count "origin/$def..HEAD") == 0 ]]; then state=empty
@@ -63,5 +65,5 @@ list)
     printf '%-52s %-44s %-10s %s\n' "${wt#"$repo"/.claude/worktrees/}" "${branch:-(detached)}" "$state" "$plans"
   done ;;
 
-*) sed -n '2,8p' "$0"; exit 2 ;;
+*) usage; exit 2 ;;
 esac

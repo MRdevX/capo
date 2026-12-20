@@ -16,7 +16,7 @@ Cloud sessions (claude.ai/code, the mobile app) start on a fresh VM with no `~/.
    {
      "hooks": {
        "SessionStart": [
-         { "hooks": [{ "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/.agents/cloud-session-start.sh\"", "timeout": 600 }] }
+         { "matcher": "startup", "hooks": [{ "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/.agents/cloud-session-start.sh\"", "timeout": 600 }] }
        ]
      }
    }

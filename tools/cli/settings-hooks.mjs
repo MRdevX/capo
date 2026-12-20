@@ -2,7 +2,7 @@ import { projectPaths } from './install-map.mjs';
 
 const hookDir = `$CLAUDE_PROJECT_DIR/${projectPaths.hooks}`;
 
-export const houseHooks = {
+const houseHooks = {
   PreToolUse: { matcher: 'Bash', script: 'guard-bash.sh', timeout: 10 },
   PostToolUse: { matcher: 'Edit|Write|MultiEdit', script: 'format-on-edit.sh', timeout: 30 },
   SessionStart: { matcher: 'compact', script: 'post-compact.sh', timeout: 10 },
@@ -15,8 +15,8 @@ export function mergeHouseHooks(settings) {
   const next = structuredClone(settings ?? {});
   next.hooks ??= {};
   for (const [event, groups] of Object.entries(next.hooks)) {
-    next.hooks[event] = groups
-      .map((group) => ({ ...group, hooks: group.hooks.filter((hook) => !isHouseHook(hook)) }))
+    next.hooks[event] = (Array.isArray(groups) ? groups : [])
+      .map((group) => ({ ...group, hooks: (group?.hooks ?? []).filter((hook) => !isHouseHook(hook)) }))
       .filter((group) => group.hooks.length);
     if (!next.hooks[event].length) delete next.hooks[event];
   }
@@ -31,8 +31,8 @@ export function missingHouseHooks(settings) {
   return Object.entries(houseHooks)
     .filter(
       ([event, { script }]) =>
-        !(settings?.hooks?.[event] ?? []).some((group) =>
-          group.hooks.some((hook) => hook.command === commandFor(script)),
+        ![settings?.hooks?.[event] ?? []].flat().some((group) =>
+          (group?.hooks ?? []).some((hook) => hook.command === commandFor(script)),
         ),
     )
     .map(([, { script }]) => script);

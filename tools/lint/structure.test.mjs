@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { agentProblems, labelProblems, layoutProblems, linkProblems, repoProblems, scriptProblems, skillProblems, triggerProblems, wordingProblems } from './structure.mjs';
+import { agentProblems, labelProblems, layoutProblems, linkProblems, loopScriptProblems, repoProblems, scriptProblems, skillProblems, triggerProblems, versionProblems, wordingProblems } from './structure.mjs';
 
 function skill(text, extra = []) {
   const dir = join(mkdtempSync(join(tmpdir(), 'lint-skill-')), 'demo');
@@ -88,6 +88,28 @@ test('a script needs the bash shebang, a purpose line and strict mode', () => {
   assert.deepEqual(scriptProblems('/repo/shared/scripts/a.sh', '#!/usr/bin/env bash\n# Does a.\nset -euo pipefail\n', root), []);
   assert.deepEqual(scriptProblems('/repo/project/hooks/a.sh', '#!/usr/bin/env bash\n# Hook. Fails open.\nset -uo pipefail\n', root), []);
   assert.equal(scriptProblems('/repo/shared/scripts/a.sh', '#!/bin/bash\nset -u\n', root).length, 3);
+});
+
+test('a script name is kebab-case, and only lib/git.sh looks up the main checkout or the owner', () => {
+  const root = '/repo';
+  const ok = '#!/usr/bin/env bash\n# Does a.\nset -euo pipefail\n';
+  assert.match(scriptProblems('/repo/shared/scripts/do_it.sh', ok, root).join(), /kebab-case/);
+  const lookup = `${ok}main=$(git rev-parse --path-format=absolute --git-common-dir)\n`;
+  assert.match(scriptProblems('/repo/shared/scripts/a.sh', lookup, root).join(), /lib\/git\.sh/);
+  assert.deepEqual(scriptProblems('/repo/shared/scripts/lib/git.sh', lookup.replace('set -euo pipefail\n', ''), root), []);
+  assert.deepEqual(scriptProblems('/repo/project/hooks/post-compact.sh', lookup.replace('-euo', '-uo'), root), []);
+});
+
+test('loop scripts share lib/cli.mjs, and the two manifests carry one version', () => {
+  assert.deepEqual(loopScriptProblems("import { out } from './lib/cli.mjs';"), []);
+  assert.equal(loopScriptProblems("console.log('{}')").length, 1);
+  const root = mkdtempSync(join(tmpdir(), 'lint-version-'));
+  mkdirSync(join(root, '.claude-plugin'));
+  writeFileSync(join(root, 'package.json'), '{"version":"1.2.0"}');
+  writeFileSync(join(root, '.claude-plugin/plugin.json'), '{"version":"1.2.0"}');
+  assert.deepEqual(versionProblems(root), []);
+  writeFileSync(join(root, 'package.json'), '{"version":"1.3.0"}');
+  assert.match(versionProblems(root).join(), /must match/);
 });
 
 test('a top-level bin folder fails, since claude.ai and Cowork refuse a plugin that has one', () => {

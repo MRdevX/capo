@@ -3,7 +3,7 @@
 # RuboCop or Standard, swift-format). Fails open: never blocks an edit, and never downloads a formatter.
 set -uo pipefail
 
-file=$(jq -r '.tool_input.file_path // empty')
+file=$(jq -r '.tool_input.file_path // empty' 2>/dev/null)
 [ -n "$file" ] && [ -f "$file" ] || exit 0
 cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
 
@@ -36,11 +36,11 @@ with_prettier() {
   elif pnp_run prettier prettier "${args[@]}"; then
     return 0
   elif [ -f yarn.lock ]; then
-    has yarn && run yarn exec prettier --write --ignore-unknown "$file"
+    has yarn && run yarn exec prettier "${args[@]}"
   elif [ -f pnpm-lock.yaml ]; then
-    has pnpm && run pnpm exec prettier --write --ignore-unknown "$file"
+    has pnpm && run pnpm exec prettier "${args[@]}"
   else
-    has npx && run npx --no-install prettier --write --ignore-unknown "$file"
+    has npx && run npx --no-install prettier "${args[@]}"
   fi
 }
 

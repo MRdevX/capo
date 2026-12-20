@@ -8,28 +8,30 @@ set -uo pipefail
 NODE_MAJOR=24
 PNPM_MAJOR=11
 TYPST_VERSION=0.15.1
+# The digest GitHub publishes for typst-x86_64-unknown-linux-musl.tar.xz of that release.
+TYPST_SHA256=a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c
 
-install_node() {
-  local base="https://nodejs.org/dist/latest-v${NODE_MAJOR}.x"
-  local work sums tarball
+install_node() (
+  base="https://nodejs.org/dist/latest-v${NODE_MAJOR}.x"
   work=$(mktemp -d)
-  sums=$(curl -fsSL "$base/SHASUMS256.txt") || return 1
+  trap 'rm -rf "$work"' EXIT
+  sums=$(curl -fsSL "$base/SHASUMS256.txt") || exit 1
   tarball=$(awk '/linux-x64\.tar\.xz$/ {print $2}' <<<"$sums")
-  curl -fsSL -o "$work/$tarball" "$base/$tarball" || return 1
-  (cd "$work" && grep " $tarball\$" <<<"$sums" | sha256sum -c --quiet -) || return 1
+  curl -fsSL -o "$work/$tarball" "$base/$tarball" || exit 1
+  (cd "$work" && grep " $tarball\$" <<<"$sums" | sha256sum -c --quiet -) || exit 1
   tar -xJf "$work/$tarball" -C /usr/local --strip-components=1
-  rm -rf "$work"
   /usr/local/bin/npm install -g "pnpm@$PNPM_MAJOR"
-}
+)
 
-install_typst() {
-  local work
+install_typst() (
   work=$(mktemp -d)
-  curl -fsSL "https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/typst-x86_64-unknown-linux-musl.tar.xz" |
-    tar -xJ -C "$work" --strip-components=1 || return 1
+  trap 'rm -rf "$work"' EXIT
+  curl -fsSL -o "$work/typst.tar.xz" \
+    "https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/typst-x86_64-unknown-linux-musl.tar.xz" || exit 1
+  echo "$TYPST_SHA256  $work/typst.tar.xz" | sha256sum -c --quiet - || exit 1
+  tar -xJf "$work/typst.tar.xz" -C "$work" --strip-components=1 || exit 1
   install -m 0755 "$work/typst" /usr/local/bin/typst
-  rm -rf "$work"
-}
+)
 
 warm_dependencies() {
   install_node || return 1

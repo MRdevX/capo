@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fail } from './cli.mjs';
 
 const loopDir = dirname(dirname(fileURLToPath(import.meta.url)));
 export const checkoutRoot = dirname(dirname(loopDir));
@@ -45,7 +46,7 @@ export function loadRootEnv() {
         if (!trimmed || trimmed.startsWith('#')) continue;
         const eq = trimmed.indexOf('=');
         if (eq === -1) continue;
-        const key = trimmed.slice(0, eq).trim();
+        const key = trimmed.slice(0, eq).replace(/^export\s+/, '').trim();
         if (!key || process.env[key] !== undefined) continue;
         let value = trimmed.slice(eq + 1).trim();
         if (
@@ -66,7 +67,7 @@ function trackersOf(raw) {
   return { [raw.tracker]: raw.tracker === 'linear' ? { team: raw.team } : {} };
 }
 
-export function idShapes(names) {
+function idShapes(names) {
   const shapes = names.map((name) => ID_SHAPES[name]);
   const source = shapes.length === 1 ? shapes[0].source : `(?:${shapes.map((s) => s.source).join('|')})`;
   const dirSource = source.replace('#', 'gh-');
@@ -75,6 +76,7 @@ export function idShapes(names) {
     exact: new RegExp(`^${source}$`),
     number: (id) => Number(/(\d+)$/.exec(id)[1]),
     dirName: (id) => id.replace(/^#/, 'gh-'),
+    fromDirName: (name) => name.replace(/^gh-/, '#'),
     isDirName: (name) => new RegExp(`^${dirSource}$`).test(name),
     trackerOf: (id) => names.find((name) => new RegExp(`^${ID_SHAPES[name].source}$`).test(id ?? '')) ?? null,
   };
@@ -113,5 +115,19 @@ export function loopConfig(root = checkoutRoot) {
   if (!existsSync(path)) {
     throw new Error(`No ${CONFIG_FILE} in ${root}; see the autopilot skill for its shape.`);
   }
-  return parseLoopConfig(JSON.parse(readFileSync(path, 'utf8')));
+  let raw;
+  try {
+    raw = JSON.parse(readFileSync(path, 'utf8'));
+  } catch (error) {
+    throw new Error(`${CONFIG_FILE} is not valid JSON: ${error.message}`);
+  }
+  return parseLoopConfig(raw);
+}
+
+export function loopConfigOrFail(root = checkoutRoot) {
+  try {
+    return loopConfig(root);
+  } catch (error) {
+    return fail(error.message);
+  }
 }

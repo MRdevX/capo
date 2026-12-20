@@ -5,9 +5,9 @@
 set -euo pipefail
 since=${1:?usage: corrections.sh YYYY-MM-DD [glob]}
 glob=${2:-*}
-cd ~/.claude/projects
+cd ~/.claude/projects 2>/dev/null || { echo "corrections.sh: no ~/.claude/projects to read" >&2; exit 1; }
 rx='(^|\s)(no[,.! ]|nope|don.?t|do not|wrong|not what|i said|i told|i asked|again|stop|why did you|you forgot|you missed|instead|revert|undo|shouldn.?t|should not|that.?s not|incorrect|too (long|much|many|verbose|noisy))'
-find . -path "./$glob" -name '*.jsonl' -newermt "$since" -print0 | while IFS= read -r -d '' f; do
+find . -path "./$glob/*" -name '*.jsonl' -newermt "$since" -print0 | while IFS= read -r -d '' f; do
   jq -n -r --arg rx "$rx" --arg since "$since" 'foreach (inputs | select((.timestamp // "") >= $since)) as $e ({skill: "-", out: null};
       .out = null
       | if $e.type == "assistant" then

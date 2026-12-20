@@ -2,16 +2,17 @@
 # Gather everything known about a Jira ticket into readable Markdown.
 # Usage: ticket-context.sh ABC-123 [outdir]   (Jira; field ids per the jira tracker adapter)
 set -euo pipefail
+command -v acli >/dev/null || { echo "ticket-context.sh: needs acli" >&2; exit 1; }
 
-KEY="${1:?usage: ticket-context.sh KEY [outdir]}"
-OUT="${2:-.}"
-DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-mkdir -p "$OUT"
-RAW="$OUT/$KEY.json"
+key="${1:?usage: ticket-context.sh KEY [outdir]}"
+out="${2:-.}"
+dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+mkdir -p "$out"
+raw="$out/$key.json"
 
-acli jira workitem view "$KEY" --fields '*all' --json > "$RAW"
+acli jira workitem view "$key" --fields '*all' --json > "$raw"
 
-jq -r -L "$DIR" 'include "adf";
+jq -r -L "$dir" 'include "adf";
   "# \(.key) — \(.fields.summary)\n",
   "| field | value |",
   "| --- | --- |",
@@ -41,13 +42,13 @@ jq -r -L "$DIR" 'include "adf";
   "",
   "## Comments (\(.fields.comment.total // 0))\n",
   ((.fields.comment.comments // []) | map("### \(.author.displayName) — \(.created)\n\n\(.body | adf2text)\n") | join("\n---\n\n"))
-' "$RAW" > "$OUT/$KEY.md"
+' "$raw" > "$out/$key.md"
 
 # Every URL mentioned anywhere in the ticket (this is how PRs are actually found).
 jq -r '[.fields.description, .fields.comment.comments[]?.body] | ..
   | objects
   | (select(.type=="inlineCard" or .type=="blockCard") | .attrs.url),
-    (select(.type=="text") | .marks[]? | select(.type=="link") | .attrs.href)' "$RAW" \
-  2>/dev/null | grep -v '^mailto:' | sort -u > "$OUT/$KEY.urls.txt" || true
+    (select(.type=="text") | .marks[]? | select(.type=="link") | .attrs.href)' "$raw" \
+  2>/dev/null | grep -v '^mailto:' | sort -u > "$out/$key.urls.txt" || true
 
-echo "$OUT/$KEY.md"
+echo "$out/$key.md"

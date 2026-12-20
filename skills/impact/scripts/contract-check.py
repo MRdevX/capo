@@ -18,15 +18,19 @@ Verdict per finding: BLOCK (breaking, a consumer uses it), WARN (breaking, no us
 checkouts given), OK (additive). Exit code: 2 BLOCK, 1 WARN, 0 OK, 3 the base, a contract glob or
 a consumer dir does not exist (an empty tree is never OK).
 """
-import argparse, json, os, re, subprocess, sys
+import argparse
+import os
+import re
+import subprocess
+import sys
 
 sys.dont_write_bytecode = True  # no __pycache__ in the installed skill folder
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # -I leaves the script's own folder off the path
+from contract_parsers import diff_file
 from proto_diff import diff_proto, parse_proto
 
-SKIP_DIRS = {".git", "node_modules", "vendor", "dist", "build", "target", ".venv", "coverage", ".next"}; SKIP_FILES = (".lock", ".min.js", ".map", ".pb.go")
-REQUEST = re.compile(r"(Request|Input|Body|Params|Query|Payload|Command|Dto|DTO)$")
-VERBS = "get|post|put|patch|delete|head|options|all"
+SKIP_DIRS = {".git", "node_modules", "vendor", "dist", "build", "target", ".venv", "coverage", ".next"}
+SKIP_FILES = (".lock", ".min.js", ".map", ".pb.go")
 
 def git(*args):
     return subprocess.run(["git", *args], capture_output=True, text=True).stdout
@@ -35,145 +39,6 @@ def glob_re(glob):
     glob = glob.rstrip("/") + ("/**" if not re.search(r"[*?]", glob) and "." not in os.path.basename(glob.rstrip("/")) else "")
     out = re.escape(glob).replace(r"\*\*/", "(.*/)?").replace(r"\*\*", ".*").replace(r"\*", "[^/]*").replace(r"\?", "[^/]")
     return re.compile(out + "$")
-
-def distinct(name):
-    return len(name) >= 6 or bool(re.search(r"[a-z][A-Z]|_", name))
-
-# --- routes, shapes, exports, keys: each returns {name: (line, detail)} ----------------------------
-def yaml_keys(text):
-    keys, stack = {}, []
-    for number, raw in enumerate(text.splitlines(), 1):
-        m = re.match(r"^(\s*(?:-\s+)?)(?:(['\"]?)([^\s'\"#:][^'\"#:]*)\2\s*:(?:\s|$)|(-\s+)['\"]?([^'\"#]+?)['\"]?\s*$)", raw)
-        if not m:
-            continue
-        indent = len(m.group(1)) + (0 if m.group(3) else len(m.group(4) or ""))
-        while stack and stack[-1][0] >= indent:
-            stack.pop()
-        parent = ".".join(k for _, k in stack)
-        if m.group(3):
-            stack.append((indent, m.group(3)))
-            keys[(parent + "." if parent else "") + m.group(3)] = (number, "")
-        elif stack and stack[-1][1] == "required":
-            keys[f"{parent}[{m.group(5).strip()}]"] = (number, "")
-    return keys
-
-def json_keys(text):
-    keys, lines = {}, text.splitlines()
-    def walk(node, path):
-        if isinstance(node, dict):
-            for k, v in node.items():
-                here = f"{path}.{k}" if path else k
-                keys[here] = (next((i for i, l in enumerate(lines, 1) if f'"{k}"' in l), 1), "")
-                walk(v, here)
-        elif isinstance(node, list):
-            for item in node:
-                if path.endswith("required") and isinstance(item, str):
-                    keys[f"{path}[{item}]"] = (next((i for i, l in enumerate(lines, 1) if f'"{item}"' in l), 1), "")
-                walk(item, path)
-    try:
-        walk(json.loads(text), "")
-    except ValueError:
-        pass
-    return keys
-
-def routes(path, text, keys):
-    found = {}
-    for key, (line, _) in keys.items():  # OpenAPI: paths./orders/{id}.get
-        m = re.match(rf"paths\.(/[^.]*)\.({VERBS})$", key)
-        if m:
-            found[f"{m.group(2).upper()} {m.group(1)}"] = (line, m.group(1))
-    if path.endswith((".json", ".yaml", ".yml")):
-        return found
-    prefix, version = "", ""
-    for number, raw in enumerate(text.splitlines(), 1):
-        c = re.search(r"@Controller\(\s*(.*)", raw)
-        if c:
-            prefix = (re.search(r"(?:path:\s*)?['\"`]([^'\"`]*)['\"`]", c.group(1)) or [0, ""])[1]
-            version = (re.search(r"version:\s*['\"`]([^'\"`]+)", c.group(1)) or [0, ""])[1]
-        v = re.search(r"@Version\(\s*['\"`]([^'\"`]+)", raw)
-        d = re.search(rf"@({VERBS})\(\s*(?:['\"`]([^'\"`]*)['\"`])?", raw, re.I)
-        call = re.search(rf"(?:\.|^\s*)({VERBS})\s*\(?\s*['\"`](/?[^'\"`\s]*)['\"`]", raw)
-        if d and re.match(r"\s*@", raw):
-            use = v.group(1) if v else version
-            full = "/" + "/".join(p.strip("/") for p in (f"v{use}" if use else "", prefix, d.group(2) or "") if p.strip("/"))
-            found[f"{d.group(1).upper()} {full}"] = (number, full)
-        elif call and "/" in call.group(2):
-            found[f"{call.group(1).upper()} {call.group(2)}"] = (number, call.group(2))
-        g = re.search(r"setGlobalPrefix\(\s*['\"`]([^'\"`]+)", raw)
-        if g:
-            found[f"PREFIX /{g.group(1).strip('/')}"] = (number, "/" + g.group(1).strip("/"))
-    return found
-
-def shapes(text):
-    found, owner, depth = {}, None, 0
-    for number, raw in enumerate(text.splitlines(), 1):
-        m = re.match(r"\s*(?:export\s+)?(?:default\s+)?(?:abstract\s+)?(?:class|interface|type)\s+(\w+)[^;]*\{\s*$", raw)
-        if m and depth == 0:
-            owner = m.group(1)
-        elif owner and depth == 1:
-            f = re.match(r"\s*(?:(?:public|readonly|declare|static)\s+)*([A-Za-z_]\w*)([?!]?)\s*:\s*([^=;]+)", raw)
-            if f and not re.match(r"\s*(private|protected|#)", raw):
-                found[f"{owner}.{f.group(1)}"] = (number, ("optional " if f.group(2) == "?" else "") + f.group(3).strip().rstrip(","))
-        depth += raw.count("{") - raw.count("}")
-        if depth <= 0:
-            owner, depth = None, 0
-    return found
-
-def exports(path, text):
-    found = {}
-    patterns = [r"^export\s+(?:default\s+)?(?:declare\s+)?(?:abstract\s+)?(?:async\s+)?(?:function\*?|class|const|let|var|interface|type|enum)\s+(\w+)",
-                r"^(?:module\.)?exports\.(\w+)\s*="]
-    if path.endswith(".py"):
-        patterns = [r"^(?:async\s+)?(?:def|class)\s+([A-Za-z]\w*)"]
-    if path.endswith(".go"):
-        patterns = [r"^func\s+(?:\([^)]*\)\s*)?([A-Z]\w*)", r"^type\s+([A-Z]\w*)"]
-    for number, raw in enumerate(text.splitlines(), 1):
-        for pattern in patterns:
-            m = re.match(pattern, raw)
-            if m:
-                found[m.group(1)] = (number, "")
-        for group in re.findall(r"^export\s+(?:type\s+)?\{([^}]*)\}", raw):
-            for item in group.split(","):
-                if item.strip():
-                    found[item.split(" as ")[-1].strip()] = (number, "")
-    return found
-
-def diff_file(path, old, new, found):
-    structured = path.endswith((".json", ".yaml", ".yml"))
-    keys = [(json_keys if path.endswith(".json") else yaml_keys)(t) if structured else {} for t in (old, new)]
-    old_routes, new_routes = routes(path, old, keys[0]), routes(path, new, keys[1])
-    for name, (line, full) in sorted(old_routes.items()):
-        if name not in new_routes:
-            fixed = "/".join(re.split(r"/[:{<]", full)[0].strip("/").split("/"))
-            found.append((path, line, f"route `{name}` removed or changed", {fixed} if len(fixed) >= 4 else set()))
-    for name in sorted(set(new_routes) - set(old_routes)):
-        found.append((path, new_routes[name][0], f"route `{name}` added", None))
-    if structured:
-        for key, (line, _) in sorted(keys[0].items()):
-            last = re.split(r"[.\[]", key.rstrip("]"))[-1]
-            if key not in keys[1] and not (old_routes and key.startswith("paths.")) and "[" not in key:
-                found.append((path, line, f"key `{key}` removed", {last} if distinct(last) else set()))
-        for key, (line, _) in sorted(keys[1].items()):
-            if key not in keys[0] and "[" in key:
-                found.append((path, line, f"`{key}` is now required", {key[key.index("[") + 1:-1]}))
-        return
-    old_shapes, new_shapes = shapes(old), shapes(new)
-    for name, (line, kind) in sorted(old_shapes.items()):
-        owner, field = name.split(".")
-        needles = {owner} | ({field} if distinct(field) else set())
-        if name not in new_shapes:
-            found.append((path, line, f"field `{name}` removed", needles))
-        elif new_shapes[name][1] != kind:
-            found.append((path, line, f"field `{name}`: `{kind}` is now `{new_shapes[name][1]}`", needles))
-    for name, (line, kind) in sorted(new_shapes.items()):
-        owner = name.split(".")[0]
-        if name not in old_shapes and any(k.startswith(owner + ".") for k in old_shapes):
-            required = REQUEST.search(owner) and not kind.startswith("optional ")
-            found.append((path, line, f"field `{name}` added" + (" as a required request field" if required else ""), {owner} if required else None))
-    old_exports, new_exports = exports(path, old), exports(path, new)
-    for name, (line, _) in sorted(old_exports.items()):
-        if name not in new_exports:
-            found.append((path, line, f"exported `{name}` removed", {name} if len(name) >= 4 else set()))
 
 def consumer_files(root):  # tracked files of a git checkout (no installed packages or ignored files), else a walk
     listed = subprocess.run(["git", "-C", root, "ls-files", "-z"], capture_output=True, text=True)
@@ -189,12 +54,23 @@ def uses(consumers, needles):
     for root in consumers if needles else ():
         for full in consumer_files(root):
             name = os.path.basename(full)
-            if name.endswith(SKIP_FILES) or name.startswith(".env") or not os.path.isfile(full) or os.path.getsize(full) > 1_000_000: continue
+            if name.endswith(SKIP_FILES) or name.startswith(".env") or not os.path.isfile(full) or os.path.getsize(full) > 1_000_000:
+                continue
             with open(full, errors="ignore") as handle:
                 for number, line in enumerate(handle, 1):
                     for match in pattern.findall(line):
                         hits.setdefault(match, []).append(f"{os.path.basename(os.path.abspath(root))}/{os.path.relpath(full, root)}:{number}")
     return hits
+
+def stop(message):
+    print(f"contract-check: {message}", file=sys.stderr)
+    sys.exit(3)
+
+def read(path):
+    if not os.path.isfile(path):
+        return ""
+    with open(path, errors="ignore") as handle:
+        return handle.read()
 
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
@@ -202,21 +78,21 @@ def main(argv):
     ap.add_argument("--contract", action="append", default=[])
     ap.add_argument("--consumer", action="append", default=[])
     a = ap.parse_args(argv)
-    stop = lambda message: (print(f"contract-check: {message}", file=sys.stderr), sys.exit(3))
     if not git("rev-parse", "--verify", "-q", f"{a.base}^{{commit}}").strip():
         stop(f"unknown base ref: {a.base}")
     if not a.contract:
         stop("no --contract given: name the contract files from the Consumers fact")
     for consumer in a.consumer:
-        os.path.isdir(consumer) or stop(f"consumer dir not found: {consumer} (not checked is not OK; clone it or fix the Consumers fact)")
+        if not os.path.isdir(consumer):
+            stop(f"consumer dir not found: {consumer} (not checked is not OK; clone it or fix the Consumers fact)")
     before = [f for f in git("ls-tree", "-r", "--name-only", a.base).splitlines() if f]
     after = [f for f in git("ls-files", "-co", "--exclude-standard").splitlines() if os.path.isfile(f)]
     contract = set()
     for glob in a.contract:
         matched = {f for f in before + after if glob_re(glob).match(f)}
-        matched or stop(f"contract path matches no file at {a.base} or now: {glob} (moved? fix the Consumers fact)")
+        if not matched:
+            stop(f"contract path matches no file at {a.base} or now: {glob} (moved? fix the Consumers fact)")
         contract |= matched
-    read = lambda f: open(f, errors="ignore").read() if os.path.isfile(f) else ""
     texts = {f: (git("show", f"{a.base}:{f}") if f in before else "", read(f)) for f in sorted(contract)}
     changed = [f for f, (old, new) in texts.items() if old != new]
     found = []
@@ -263,7 +139,8 @@ def selftest():
     }
     consumer = {"lib/client.rb": "stub.get_order(query)\n", "src/api.ts": "http.get(`/v2/orders/${id}/invoice`)\nimport { formatTotal } from 'orders'\nconst body: CreateOrderRequest = {}\n",
                 "src/events.ts": "on('order-placed', (e) => e.placedAt)\nhttp.post('/orders/' + id + '/refund')\n", "node_modules/x/index.js": "purge_orders()\n"}
-    edit = lambda path, a, b: (path, base[path].replace(a, b))
+    def edit(path, old, new):
+        return path, base[path].replace(old, new)
     cases = [
         ("nothing changed", None, 0, "0 changed"),
         ("field added", edit("proto/orders.proto", "Money total = 2;", "Money total = 2; string note = 3;"), 0, "`Order.note` = 3 added"),
@@ -288,16 +165,22 @@ def selftest():
         def write(root, files):
             for path, text in files.items():
                 os.makedirs(os.path.dirname(os.path.join(root, path)), exist_ok=True)
-                open(os.path.join(root, path), "w").write(text)
-        write(api, base); write(web, consumer)
-        run = lambda *c: subprocess.run(c, cwd=api, capture_output=True, text=True)
-        run("git", "init", "-q", "-b", "main"); run("git", "add", "-A")
+                with open(os.path.join(root, path), "w") as handle:
+                    handle.write(text)
+        write(api, base)
+        write(web, consumer)
+        def run(*command):
+            return subprocess.run(command, cwd=api, capture_output=True, text=True)
+        run("git", "init", "-q", "-b", "main")
+        run("git", "add", "-A")
         run("git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "base")
-        check = lambda *extra: run(sys.executable, os.path.abspath(__file__), "main", *extra)
+        def check(*extra):
+            return run(sys.executable, os.path.abspath(__file__), "main", *extra)
         globs = ["--contract", "proto/**/*.proto", "--contract", "src/*.controller.ts", "--contract", "src/orders.types.ts", "--contract", "schema", "--contract", "openapi.yaml"]
         for name, change, want, text in cases:
             write(api, base)
-            change and write(api, dict([change]))
+            if change:
+                write(api, dict([change]))
             got = check(*globs, "--consumer", web)
             assert got.returncode == want and text in got.stdout, (name, want, got.returncode, got.stdout, got.stderr)
         write(api, dict([cases[5][1]]))
