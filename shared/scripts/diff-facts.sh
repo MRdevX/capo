@@ -21,6 +21,7 @@
 set -euo pipefail
 export LC_ALL=C # one sort order on every machine: the lists below are compared and diffed
 . "$(dirname "${BASH_SOURCE[0]}")/lib/git.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/lib/facts.sh"
 
 base=${1:-}
 head=${2:-}
@@ -99,32 +100,20 @@ migrations=$(pick "$MIGRATIONS")
 infra=$(pick "$INFRA")
 surface=$(pick -v "$TESTS|$DOCS" | grep -iE "$SURFACE" || true)
 
+fact_list=()
+while IFS= read -r fact_file; do fact_list+=("$fact_file"); done < <(fact_files .)
+consumer_rows=$(fact_rows Consumers ${fact_list[@]+"${fact_list[@]}"})
 # Backticked tokens of the Consumers fact that can be a path or glob in this repo.
 consumer_patterns() {
-  local dir file
-  for dir in "$@"; do
-    for file in AGENTS.md CLAUDE.md CLAUDE.local.md; do
-      [ -f "$dir/$file" ] || continue
-      grep -E '^\|[[:space:]]*Consumers[[:space:]]*\|' "$dir/$file" | grep -oE '`[^`]+`' | tr -d '`' || true
-    done
-  done | sed -E 's/<[^>]*>/*/g; s#^\./##; s#/+$##' | grep -E '[/*]|\.[A-Za-z0-9]+$' | grep -vE '[[:space:]]|^[/~]|://' | sort -u || true
+  { grep -oE '`[^`]+`' <<<"$consumer_rows" || true; } | tr -d '`' \
+    | sed -E 's/<[^>]*>/*/g; s#^\./##; s#/+$##' | grep -E '[/*]|\.[A-Za-z0-9]+$' | grep -vE '[[:space:]]|^[/~]|://' | sort -u || true
 }
-has_fact() {
-  local dir file
-  for dir in "$@"; do
-    for file in AGENTS.md CLAUDE.md CLAUDE.local.md; do
-      [ -f "$dir/$file" ] && grep -qE '^\|[[:space:]]*Consumers[[:space:]]*\|' "$dir/$file" && return 0
-    done
-  done
-  return 1
-}
-root=$(main_root . 2>/dev/null || pwd)
 contracts=""
 contracts_state=known
-if ! has_fact "$root" "$(dirname "$root")"; then
+if [ -z "$consumer_rows" ]; then
   contracts_state="unknown (no Consumers fact)"
 else
-  patterns=$(consumer_patterns "$root" "$(dirname "$root")")
+  patterns=$(consumer_patterns)
   if [ -z "$patterns" ]; then
     contracts_state="unknown (the Consumers fact names no paths)"
   else

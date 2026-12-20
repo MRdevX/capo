@@ -172,6 +172,23 @@ test('post-compact prints the branch, ticket and gate', () => {
   assert.match(result.stdout, /AGENTS\.md/);
 });
 
+test('post-compact in a worktree reads the gate from the main checkout CLAUDE.local.md, bold or not', () => {
+  const main = mkdtempSync(join(tmpdir(), 'post-compact-main-'));
+  const git = (...args) => spawnSync('git', ['-C', main, ...args], { encoding: 'utf8' });
+  git('init', '-q', '-b', 'main');
+  git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '--allow-empty', '-m', 'init');
+  writeFileSync(join(main, 'CLAUDE.local.md'), '| Fact | Value |\n| **Gate** | `make check` |\n');
+  const worktree = `${main}-wt`;
+  git('worktree', 'add', '-q', '-b', 'claude/abc-7-gate', worktree);
+  const result = spawnSync('bash', [join(hooks, 'post-compact.sh')], {
+    env: { ...process.env, CLAUDE_PROJECT_DIR: worktree },
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 0);
+  assert.match(result.stdout, /Ticket: ABC-7/);
+  assert.match(result.stdout, /Gate: `make check`/);
+});
+
 test('post-compact lists commits since the remote default branch', () => {
   const dir = mkdtempSync(join(tmpdir(), 'post-compact-'));
   const git = (...args) => spawnSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args], { encoding: 'utf8' });

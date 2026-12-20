@@ -100,12 +100,15 @@ function branchFor(issue) {
   return `feature/${issue.number}-${slug(issue.title)}`;
 }
 
-function blockersOf(n) {
-  return list(`${repo}/issues/${n}/dependencies/blocked_by`).map((issue) => `#${issue.number}`);
+function blockersOf(issue) {
+  if (issue.issue_dependencies_summary?.total_blocked_by === 0) return [];
+  return list(`${repo}/issues/${issue.number}/dependencies/blocked_by`).map((blocker) => `#${blocker.number}`);
 }
 
-function latestComment(n) {
-  return list(`${repo}/issues/${n}/comments`).at(-1) ?? null;
+function latestComment(issue) {
+  if (issue.comments === 0) return null;
+  if (!issue.comments) return list(`${repo}/issues/${issue.number}/comments`).at(-1) ?? null;
+  return api('GET', `${repo}/issues/${issue.number}/comments?per_page=1&page=${issue.comments}`).at(-1) ?? null;
 }
 
 function me() {
@@ -122,12 +125,12 @@ function rankNode(issue) {
     priority: 0,
     assignee: issue.assignee?.login ?? null,
     hasChildren: childrenCount(issue) > 0,
-    blockedBy: blockersOf(issue.number),
+    blockedBy: blockersOf(issue),
     branch: branchFor(issue),
     startedAt: status === states.inProgress ? issue.updated_at : null,
     lastCommentByLoop:
       status === states.blocked
-        ? (latestComment(issue.number)?.body.startsWith(LOOP_PARK_MARKER) ?? false)
+        ? (latestComment(issue)?.body.startsWith(LOOP_PARK_MARKER) ?? false)
         : false,
   };
 }
@@ -169,7 +172,7 @@ function issue(args) {
   const n = number(args.positional[0]);
   const data = api('GET', `${repo}/issues/${n}`);
   const parent = spawnSync('gh', ['api', `${repo}/issues/${n}/parent`], { encoding: 'utf8' });
-  const comment = latestComment(n);
+  const comment = latestComment(data);
   out({
     ok: true,
     id: `#${n}`,
@@ -182,7 +185,7 @@ function issue(args) {
     children: childrenCount(data) > 0
       ? list(`${repo}/issues/${n}/sub_issues`).map((child) => ({ id: `#${child.number}`, title: child.title }))
       : [],
-    blockedBy: blockersOf(n),
+    blockedBy: blockersOf(data),
     description: data.body ?? '',
     latestComment: comment ? { body: comment.body, author: comment.user.login, at: comment.created_at } : null,
   });

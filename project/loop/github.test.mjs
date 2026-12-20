@@ -17,6 +17,8 @@ const method = args.includes('-X') ? args[args.indexOf('-X') + 1] : 'GET';
 const path = args.find((a, i) => i > 0 && a.startsWith('repos/'));
 const body = args.includes('--input') ? JSON.parse(readFileSync(0, 'utf8')) : undefined;
 appendFileSync(process.env.FAKE_GH_LOG, JSON.stringify({ method, path, body }) + '\\n');
+const page = /issues\\/\\d+\\/comments\\?per_page=1&page=(\\d+)$/.exec(path ?? '')?.[1];
+if (page) { process.stdout.write(JSON.stringify([{ body: 'comment ' + page, user: { login: 'someone' }, created_at: 'then' }])); process.exit(0); }
 const n = /issues\\/(\\d+)$/.exec(path ?? '')?.[1];
 if (!n) { process.stderr.write('fake gh: unsupported ' + args.join(' ')); process.exit(1); }
 const issue = issues[n];
@@ -61,7 +63,12 @@ function setup(issue) {
       .map((line) => JSON.parse(line))
       .filter((call) => call.method === 'PATCH')
       .map((call) => call.body);
-  return { root, run, patches };
+  const paths = () =>
+    readFileSync(log, 'utf8')
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line).path);
+  return { root, run, patches, paths };
 }
 
 const issueFixture = (overrides) => ({
@@ -110,6 +117,30 @@ test('moving an open issue to Done closes it as completed', () => {
     const [patch] = patches();
     assert.equal(patch.state, 'closed');
     assert.equal(patch.state_reason, 'completed');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('an issue whose counts say no blockers and no comments costs no blocked_by or comments request', () => {
+  const counts = { comments: 0, issue_dependencies_summary: { total_blocked_by: 0 }, sub_issues_summary: { total: 0 } };
+  const { root, run, paths } = setup(issueFixture(counts));
+  try {
+    const result = run('issue', '#5');
+    assert.deepEqual(result.blockedBy, []);
+    assert.equal(result.latestComment, null);
+    assert.deepEqual(paths().filter((path) => /blocked_by|comments/.test(path ?? '')), []);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('the latest comment is read as the last page of one comment', () => {
+  const counts = { comments: 3, issue_dependencies_summary: { total_blocked_by: 0 } };
+  const { root, run, paths } = setup(issueFixture(counts));
+  try {
+    assert.equal(run('issue', '#5').latestComment.body, 'comment 3');
+    assert.ok(paths().includes('repos/example/app/issues/5/comments?per_page=1&page=3'));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

@@ -128,7 +128,7 @@ whose job it echoes, and shows up in results with its role beside it: `paulie (s
 | [`facts-check`](skills/facts-check/SKILL.md) | skill | Setup | Finds drift between what the Project facts and local rules say and what the repo is | impact, onboard |  |
 | [`grill`](skills/grill/SKILL.md) | skill | Plan | Grill the user relentlessly about a plan, decision, or idea | handle, plan |  |
 | [`handle`](skills/handle/SKILL.md) | skill | Ticket | Lead a ticket (ABC-123) end to end in this session | build, review, ticket, harris, meadow, melfi, paulie, silvio |  |
-| [`impact`](skills/impact/SKILL.md) | skill | Review | Checks whether the current diff breaks a consumer of this repo | review | 1 scripts |
+| [`impact`](skills/impact/SKILL.md) | skill | Review | Checks whether the current diff breaks a consumer of this repo | review | 2 scripts |
 | [`incident`](skills/incident/SKILL.md) | skill | Debug | Writes an incident summary or post-mortem draft from an investigation that already happened |  |  |
 | [`infra-review`](skills/infra-review/SKILL.md) | skill | Review | Reviews an infrastructure change before it is applied |  |  |
 | [`migration-check`](skills/migration-check/SKILL.md) | skill | Review | Reviews the database migrations in a diff for what hurts in production |  |  |

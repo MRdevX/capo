@@ -49,6 +49,12 @@ function route(dir, args, env = {}) {
   return { status: result.status, out: result.stdout, err: result.stderr };
 }
 
+test('a bold Service map fact is found, as facts-check finds it', () => {
+  const { status, out } = route(project('| **Service map** | `docs/services.md` |'), ['video']);
+  assert.equal(status, 0);
+  assert.match(out, /\| `video` \| `apps\/video` \|/);
+});
+
 test('a service name prints its row and only the key rows it names', () => {
   const { status, out } = route(project(), ['video']);
   assert.equal(status, 0);

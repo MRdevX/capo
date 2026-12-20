@@ -9,15 +9,15 @@ const repo = (squash, merge, rebase) => ({
 });
 
 test('squash is used whenever the repository allows it', () => {
-  assert.equal(mergeMethod(repo(true, true, true)), '--squash');
+  assert.equal(mergeMethod(repo(true, true, true)), 'squash');
 });
 
 test('a repository that only allows merge commits gets a merge commit', () => {
-  assert.equal(mergeMethod(repo(false, true, false)), '--merge');
+  assert.equal(mergeMethod(repo(false, true, false)), 'merge');
 });
 
 test('rebase is used only when it is the one method allowed', () => {
-  assert.equal(mergeMethod(repo(false, false, true)), '--rebase');
+  assert.equal(mergeMethod(repo(false, false, true)), 'rebase');
 });
 
 test('a repository that allows no method has no merge method', () => {

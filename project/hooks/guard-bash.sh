@@ -5,11 +5,14 @@
 # Fails open on its own errors: a broken hook must not block every Bash call.
 set -uo pipefail
 
-input=$(cat)
-command=$(jq -r '.tool_input.command // empty' <<<"$input")
+# One jq call: cwd on the first line, then the command with its own newlines intact.
+{ IFS= read -r cwd; command=$(cat); } < <(jq -r '(.cwd // ""), (.tool_input.command // "")' 2>/dev/null)
 [ -n "$command" ] || exit 0
-cwd=$(jq -r '.cwd // empty' <<<"$input")
 cwd=${cwd:-$PWD}
+
+shopt -s nocasematch
+# Every rule below needs one of these words, so most commands stop here without splitting into segments.
+[[ "$command" =~ push|commit|wrangler|terraform|tofu|terragrunt|kubectl|helm|gcloud|rm|drop|truncate ]] || exit 0
 
 block() {
   echo "Blocked by house-rules guard: $1. Ask the user to run it themselves if it is intended." >&2
@@ -48,7 +51,6 @@ runs_sql() {
   return 1
 }
 
-shopt -s nocasematch
 segments=$(printf '%s\n' "$command" | awk '{ gsub(/&&|\|\||;/, "\n"); print }')
 
 while IFS= read -r segment; do
