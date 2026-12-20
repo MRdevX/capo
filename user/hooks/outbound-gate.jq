@@ -5,6 +5,8 @@
 def gitopts: "(\\s+(-[Cc]\\s+(\"[^\"]*\"|'[^']*'|\\S+)|--?[\\w-]+(=\\S+)?))*";
 def method: "(\\s-X|\\s--method)(\\s+|=)?";
 def readers: "\\b(cat|rg|grep|jq|head|tail|less|more|awk|sed|bat|strings|base64|xxd|source)\\b";
+def writes: "(?i:POST|PUT|PATCH|DELETE)\\b";
+def localhost: "(localhost|127\\.0\\.0\\.1|\\[::1\\]|[\\w.-]+\\.(localhost|test))(:\\d+)?([/?#\"'\\s]|$)";
 def secrets: "(^|[\\s\"'=/])(\\.env(?!\\.(example|sample|template)([\"'\\s]|$))(\\.[\\w.-]+)?([\"'\\s]|$)|secrets/|cert/)";
 
 ((.tool_input.command // "") | gsub("\\\\\\n"; " ")) as $c
@@ -38,6 +40,15 @@ def secrets: "(^|[\\s\"'=/])(\\.env(?!\\.(example|sample|template)([\"'\\s]|$))(
 
       elif test("\\bacli\\s+jira\\s+workitem\\s+(?!(view|search|comment\\s+list|attachment\\s+list)\\b)[a-z]+")
       then ["ask", "acli", "Writes to Jira: needs the user's go.", ""]
+
+      elif ((test("\\bcurl\\b") and (test("\\s(-[sSfLvki]*X\\s*|--request(\\s+|=))['\"]?" + writes)
+                                     or test("\\s(-[sSfLvki]*[dFT]|--data(-[a-z]+)?(\\s|=)|--json(\\s|=)|--form(-string)?(\\s|=)|--upload-file(\\s|=))")))
+            or (test("\\bwget\\b") and test("\\s--((post|body)-(data|file)(\\s|=)|method(\\s+|=)['\"]?(?!(?i:GET)\\b)\\w)"))
+            or test("(^|[\\s/])(https?|xhs?)(\\s+-\\S+)*\\s+" + writes))
+           and (test("(^|[\\s\"'=])" + localhost + "|\\s:\\d*(/|\\s|$)") as $bare
+                | [match("\\b[a-zA-Z][\\w+.-]*://([^/@\\s\"']*@)?(\\[[^\\]]*\\]|[^/:?#\\s\"']+)"; "g") | .captures[-1].string]
+                | (all(test("^" + localhost)) and (length > 0 or $bare)) | not)
+      then ["ask", "http", "Sends data off the machine over HTTP: needs the user's go.", ""]
 
       else empty end
   )
