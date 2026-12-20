@@ -37,5 +37,7 @@ Template: [`project/templates/decision-record.md`](../../project/templates/decis
 | [HR-0026](0026-native-deny-rules-before-the-bash-guard.md) | Add native deny rules in front of the Bash guard, and keep the guard for every form a rule cannot match | `accepted` | 2026-12-20 |
 | [HR-0027](0027-contract-check-uses-buf-and-oasdiff-when-installed.md) | contract-check uses buf and oasdiff when they are installed, and its own parser otherwise | `proposed` | 2026-12-20 |
 | [HR-0028](0028-no-top-level-bin-in-the-plugin.md) | Run the CLI from tools/cli, with no top-level bin folder, so claude.ai and Cowork can install the plugin | `accepted` | 2026-12-20 |
+| [HR-0029](0029-facts-check-runs-on-node.md) | Run facts-check on Node, split into one module per check | `accepted` | 2026-12-20 |
+| [HR-0030](0030-retro-is-a-machine-skill.md) | Keep retro out of projects, as a skill only a machine install gets | `accepted` | 2026-12-20 |
 
 Cite these as **HR-NNNN** so they never collide with a project's own **DR-NNNN**.
