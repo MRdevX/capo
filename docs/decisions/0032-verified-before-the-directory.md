@@ -41,7 +41,7 @@ areas: [tooling]
 | Finding | Why the code stays |
 | --- | --- |
 | `project/hooks/guard-bash.sh` reads `DATABASE_URL` | It checks the host to block `DROP` and `TRUNCATE` on a remote database. It sends nothing |
-| `project/hooks/guard-bash.sh` could reach `icon.png` | It compares paths to block `rm -rf` outside the project. It runs no file it matches |
+| `project/hooks/guard-bash.sh` could reach the plugin icon | It compares paths to block `rm -rf` outside the project. It runs no file it matches |
 | `project/loop/lib/linear-client.mjs` sends `LINEAR_API_KEY` | It sends the key to `https://api.linear.app/graphql`, the host declared in `plugin.json`, and nowhere else |
 
 - **Validate in the portal before a submission.** It takes a branch and submits nothing.
