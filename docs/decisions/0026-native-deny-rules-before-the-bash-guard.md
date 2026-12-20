@@ -2,7 +2,7 @@
 id: 0026
 title: Add native deny rules in front of the Bash guard, and keep the guard for every form a rule cannot match
 issues: []
-status: proposed
+status: accepted
 date: 2026-12-20
 supersedes: []
 superseded_by: []

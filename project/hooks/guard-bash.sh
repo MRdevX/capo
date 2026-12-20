@@ -57,7 +57,7 @@ while IFS= read -r segment; do
   read -r -a words <<<"$segment"
   [ ${#words[@]} -gt 0 ] || continue
 
-  if [[ "$segment" =~ (^|[[:space:]])git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+push([[:space:]]|$) ]]; then
+  if [[ "$segment" =~ (^|[[:space:]/])git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+push([[:space:]]|$) ]]; then
     [[ "$segment" =~ [[:space:]](-f|--force|--force-with-lease)([[:space:]=]|$) ]] && block "force push"
     [[ "$segment" =~ [[:space:]]\+[^[:space:]]+ ]] && block "force push (+refspec)"
     [[ "$segment" =~ [[:space:]:](refs/heads/)?(main|master)([[:space:]]|$) ]] && block "push to the default branch"

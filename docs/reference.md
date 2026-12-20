@@ -10,7 +10,7 @@ What the [README](../README.md) leaves out: where each rule lives, the other way
 | How a tracker comment, PR body or review is written | [`shared/references/writing.md`](../shared/references/writing.md) |
 | How a decision is put to you | [`shared/references/decisions.md`](../shared/references/decisions.md) |
 | What needs approval before it leaves the machine | [`user/hooks/outbound-gate.jq`](../user/hooks/outbound-gate.jq) |
-| What is blocked outright in a project (force push, deploys, `rm -rf` outside it) | [`project/hooks/guard-bash.sh`](../project/hooks/guard-bash.sh) |
+| What is blocked outright in a project (force push, deploys, `rm -rf` outside it) | [`project/hooks/guard-bash.sh`](../project/hooks/guard-bash.sh), and the deny rules in [`tools/cli/settings-permissions.mjs`](../tools/cli/settings-permissions.mjs) |
 | Phases and gates of the ticket flow | [`skills/handle/SKILL.md`](../skills/handle/SKILL.md) |
 | Coding rules, and the Project facts each project fills in (§9) | [`house-rules.md`](../house-rules.md) |
 | Why a rule is what it is | [`docs/decisions/`](decisions/README.md) |
@@ -24,9 +24,9 @@ Use one per project: a project with a vendored copy and the plugin enabled loads
 
 | Where | Command | What it does |
 | --- | --- | --- |
-| A project, committed | the `onboard` skill, or `node bin/house-rules.mjs sync --project=<project>` from a clone | Copies rules, skills, agents and hooks into the project, so CI, cloud sessions, colleagues, Codex and Cursor need nothing extra. A lock file keeps the copy honest. [The skill](../skills/onboard/SKILL.md) lists every step |
+| A project, committed | the `onboard` skill, or `node bin/house-rules.mjs sync --project=<project>` from a clone | Copies rules, skills, agents and hooks into the project, so CI, cloud sessions, colleagues, Codex and Cursor need nothing extra. In `.claude/settings.json` it adds the house hooks and the house `permissions.deny` rules, and replaces its own on every run; the project's other hooks and rules stay. A lock file keeps the copy honest and lists the deny rules `sync` wrote. [The skill](../skills/onboard/SKILL.md) lists every step |
 | This machine, from a clone | `node bin/house-rules.mjs install --global` (`--dry-run` to preview) | Links every skill and agent into `~/.claude`; facts for repos you cannot commit to go in an untracked `CLAUDE.local.md` ([HR-0011](decisions/0011-global-install-and-local-facts.md)) |
-| All vendored projects | `node bin/house-rules.mjs status --root=<dir>` | Shows which are behind, have edited copies, or miss facts or hooks |
+| All vendored projects | `node bin/house-rules.mjs status --root=<dir>` | Shows which are behind, have edited copies, or miss facts, hooks or house deny rules |
 | Cloud sessions | [`user/cloud/README.md`](../user/cloud/README.md) | An example environment and the per-project session hook |
 
 Without the plugin (a vendored or global install) the skills have no prefix: `/ticket ABC-123`. A built-in command with the same name (`/plan`) wins there; say it in plain words instead ("plan ABC-123").
