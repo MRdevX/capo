@@ -33,7 +33,7 @@ Without the plugin (a vendored or global install) the skills have no prefix: `/t
 
 ## Opt-in hooks
 
-The plugin turns on no hooks ([HR-0016](decisions/0016-public-plugin-distribution.md)). `sync` wires the project ones; to use any of them with the plugin, add them to `.claude/settings.json` yourself.
+The plugin turns on no hooks ([HR-0016](decisions/0016-public-plugin-distribution.md), [HR-0031](decisions/0031-one-plugin-for-the-directory.md)). `sync` wires the project ones; to use any of them with the plugin, add them to `.claude/settings.json` yourself.
 
 | Hook | Event | Does |
 | --- | --- | --- |

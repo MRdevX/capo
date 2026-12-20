@@ -47,7 +47,11 @@ conventions into `AGENTS.md` so every session knows them.
 
 **Needs:** `git`, [`gh`](https://cli.github.com) signed in, `jq`, `python3`, Node 20+.
 **Optional:** `semgrep`, Linear (`LINEAR_API_KEY` or its MCP), Atlassian `acli` for Jira, an error tracker CLI.
-Vendoring into a project or installing from a clone: see the [reference](docs/reference.md#other-ways-to-install).
+
+The plugin acts only when you run a skill: it turns on no hooks and puts nothing on your PATH
+([HR-0031](docs/decisions/0031-one-plugin-for-the-directory.md)). For the Bash guard, the deny rules,
+format on edit and the ticket loop, vendor capo into the project instead: step 3 of `/capo:onboard`,
+or the other installs in the [reference](docs/reference.md#other-ways-to-install).
 
 ## What you type
 

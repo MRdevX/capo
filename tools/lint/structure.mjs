@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Checks this repo against the conventions in docs/conventions.md. Usage: structure.mjs
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join, normalize, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isTestFile, projectFacts, source, sourcePaths } from '../cli/install-map.mjs';
@@ -13,6 +13,10 @@ const AGENT_ROLES = ['Standards review', 'Spec review', 'Security review', 'Skep
 const SKILL_ENTRIES = ['SKILL.md', 'references', 'scripts', 'assets'];
 const SKILL_MAX_LINES = 250;
 const CODE_MAX_LINES = 400;
+const RUNS_UNASKED = { paths: ['hooks', 'monitors', '.mcp.json', '.lsp.json'], keys: ['hooks', 'mcpServers', 'lspServers', 'monitors'] };
+const DIRECTORY_MAX_BYTES = 256 * 1024;
+const DIRECTORY_MAX_FILES = 512;
+const IMAGE = /\.(png|jpe?g|gif|webp|ico|svg)$/;
 const isCode = (file) => /\.(mjs|sh|py|jq)$/.test(file) && !isTestFile(file);
 const READ_BY_AGENTS = /^(skills|agents|shared|project)\/|^house-rules\.md$/;
 const VENDORED_ONLY_LINK = /^\.\.\/\.\.\/(\.agents|docs\/agent)\//;
@@ -153,7 +157,22 @@ function tracked(root, pattern) {
 }
 
 export function layoutProblems(root) {
-  return existsSync(join(root, 'bin')) ? ['top-level `bin/` folder; claude.ai and Cowork refuse the plugin (HR-0028)'] : [];
+  const manifest = join(root, '.claude-plugin/plugin.json');
+  const keys = existsSync(manifest) ? Object.keys(JSON.parse(readFileSync(manifest, 'utf8'))) : [];
+  return [
+    existsSync(join(root, 'bin')) ? 'top-level `bin/` folder; claude.ai and Cowork refuse the plugin (HR-0028)' : null,
+    ...RUNS_UNASKED.paths.filter((path) => existsSync(join(root, path))).map((path) => `top-level \`${path}\`; the plugin turns on nothing unasked (HR-0031)`),
+    ...RUNS_UNASKED.keys.filter((key) => keys.includes(key)).map((key) => `.claude-plugin/plugin.json has \`${key}\`; the plugin turns on nothing unasked (HR-0031)`),
+  ].filter(Boolean);
+}
+
+export function directoryProblems(root, files) {
+  const binary = (file) => !IMAGE.test(file) && readFileSync(join(root, file)).subarray(0, 8000).includes(0);
+  return [
+    files.length > DIRECTORY_MAX_FILES ? `${files.length} files; the plugin directory takes ${DIRECTORY_MAX_FILES} (HR-0031)` : null,
+    ...files.filter((file) => statSync(join(root, file)).size > DIRECTORY_MAX_BYTES).map((file) => `${file}: over 256 KiB; the plugin directory refuses it (HR-0031)`),
+    ...files.filter(binary).map((file) => `${file}: a binary that is not an image; the plugin directory holds it for a reviewer (HR-0031)`),
+  ].filter(Boolean);
 }
 
 export function repoProblems(root = source) {
@@ -167,6 +186,7 @@ export function repoProblems(root = source) {
   };
   return [
     ...layoutProblems(root),
+    ...directoryProblems(root, tracked(root, '*')),
     ...versionProblems(root),
     ...tracked(root, 'project/loop/*.mjs').filter((file) => dirname(file) === 'project/loop' && !isTestFile(file)).flatMap((file) => report(file, loopScriptProblems(read(file)))),
     ...readdirSync(sourcePaths.skills).flatMap((name) => report(`skills/${name}`, [...skillProblems(join(sourcePaths.skills, name)), ...labelProblems(read(`skills/${name}/SKILL.md`), SKILL_JOBS)])),
