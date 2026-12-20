@@ -24,9 +24,9 @@ Use one per project: a project with a vendored copy and the plugin enabled loads
 
 | Where | Command | What it does |
 | --- | --- | --- |
-| A project, committed | the `onboard` skill, or `node bin/house-rules.mjs sync --project=<project>` from a clone | Copies rules, skills, agents and hooks into the project, so CI, cloud sessions, colleagues, Codex and Cursor need nothing extra. A lock file keeps the copy honest. [The skill](../skills/onboard/SKILL.md) lists every step |
-| This machine, from a clone | `node bin/house-rules.mjs install --global` (`--dry-run` to preview) | Links every skill and agent into `~/.claude`; facts for repos you cannot commit to go in an untracked `CLAUDE.local.md` ([HR-0011](decisions/0011-global-install-and-local-facts.md)) |
-| All vendored projects | `node bin/house-rules.mjs status --root=<dir>` | Shows which are behind, have edited copies, or miss facts or hooks |
+| A project, committed | the `onboard` skill, or `node tools/cli/house-rules.mjs sync --project=<project>` from a clone | Copies rules, skills, agents and hooks into the project, so CI, cloud sessions, colleagues, Codex and Cursor need nothing extra. A lock file keeps the copy honest. [The skill](../skills/onboard/SKILL.md) lists every step |
+| This machine, from a clone | `node tools/cli/house-rules.mjs install --global` (`--dry-run` to preview) | Links every skill and agent into `~/.claude`; facts for repos you cannot commit to go in an untracked `CLAUDE.local.md` ([HR-0011](decisions/0011-global-install-and-local-facts.md)) |
+| All vendored projects | `node tools/cli/house-rules.mjs status --root=<dir>` | Shows which are behind, have edited copies, or miss facts or hooks |
 | Cloud sessions | [`user/cloud/README.md`](../user/cloud/README.md) | An example environment and the per-project session hook |
 
 Without the plugin (a vendored or global install) the skills have no prefix: `/ticket ABC-123`. A built-in command with the same name (`/plan`) wins there; say it in plain words instead ("plan ABC-123").

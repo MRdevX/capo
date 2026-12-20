@@ -5,7 +5,7 @@ issues: []
 status: accepted
 date: 2026-12-10
 supersedes: []
-superseded_by: []
+superseded_by: [HR-0028]  # the one-entry-point bullet only; the layout, the map and frozen project destinations stand
 related: [HR-0001, HR-0011, HR-0013]
 areas: [tooling]
 ---
