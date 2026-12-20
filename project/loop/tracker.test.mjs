@@ -15,10 +15,15 @@ function withTracker(check) {
 
 test('whoami asks every enabled tracker and exits 3 when one has no credentials', () => {
   withTracker((loop) => {
-    loop.routes({ 'auth status': { body: '' }, 'GET user': { body: { login: 'me' } } });
+    loop.routes({
+      'auth status': { body: '' },
+      'GET user': { body: { login: 'me' } },
+      'GET repos/{owner}/{repo}': { body: { full_name: 'example/app' } },
+    });
     const result = loop.run('tracker.mjs', ['whoami']);
     assert.equal(result.status, 3);
     assert.equal(result.json.trackers.github.me, 'me');
+    assert.equal(result.json.trackers.github.repo, 'example/app');
     assert.equal(result.json.trackers.linear.status, 3);
   });
 });

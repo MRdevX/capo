@@ -21,21 +21,14 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fail, failWith, out } from './lib/cli.mjs';
-import { checkoutRoot, loopConfig, mainRoot } from './lib/config.mjs';
+import { fail, failWith, MAX_BUFFER, out, parseArgs } from './lib/cli.mjs';
+import { checkoutRoot, loopConfigOrFail, mainRoot } from './lib/config.mjs';
+import { CURRENT_REPO, ghApi } from './lib/gh.mjs';
 import { closingKeysIn, mergedKeysIn } from './lib/issue-refs.mjs';
 import { rankGraph } from './lib/rank.mjs';
 
 const EXIT = { ok: 0, error: 1, no: 2, moved: 3 };
-const GIT_MAX_BUFFER = 64 * 1024 * 1024;
-
-let config;
-try {
-  config = loopConfig();
-} catch (error) {
-  console.log(JSON.stringify({ ok: false, error: error.message }, null, 2));
-  process.exit(1);
-}
+const config = loopConfigOrFail();
 const { states, id: ids, readyLabel } = config;
 
 const main = mainRoot();
@@ -47,7 +40,7 @@ function git(args, cwd = main) {
   return execFileSync('git', args, {
     cwd,
     encoding: 'utf8',
-    maxBuffer: GIT_MAX_BUFFER,
+    maxBuffer: MAX_BUFFER,
     stdio: ['ignore', 'pipe', 'pipe'],
   }).trim();
 }
@@ -58,11 +51,6 @@ function gitOk(args, cwd = main) {
 
 function hasRef(ref) {
   return gitOk(['rev-parse', '--verify', '--quiet', ref]);
-}
-
-function flag(args, name) {
-  const index = args.indexOf(`--${name}`);
-  return index === -1 ? undefined : args[index + 1];
 }
 
 function issueNumber(id) {
@@ -82,16 +70,13 @@ function mergedOnBranch(ref) {
   return hasRef(ref) ? mergedKeysInLog(`origin/main..${ref}`) : new Set();
 }
 
-function ghApi(path) {
-  const result = spawnSync('gh', ['api', path], { encoding: 'utf8' });
-  return result.status === 0 ? JSON.parse(result.stdout) : null;
-}
-
 // REST search, not `gh pr list`: cloud sessions block `gh pr` (GraphQL).
 function mergedPrOnMain(id) {
   const query = `repo:{owner}/{repo}+is:pr+is:merged+in:body+${encodeURIComponent(`"${id}"`)}`;
-  const pr = ghApi(`search/issues?q=${query}&per_page=20`)?.items.find((p) => closingKeysIn(p.body ?? '', ids.source).includes(id));
-  const sha = pr && ghApi(`repos/{owner}/{repo}/pulls/${pr.number}`)?.merge_commit_sha;
+  const pr = ghApi(`search/issues?q=${query}&per_page=20`, { allowFail: true })?.items.find((p) =>
+    closingKeysIn(p.body ?? '', ids.source).includes(id),
+  );
+  const sha = pr && ghApi(`${CURRENT_REPO}/pulls/${pr.number}`, { allowFail: true })?.merge_commit_sha;
   return sha && gitOk(['merge-base', '--is-ancestor', sha, 'origin/main']) ? pr.html_url : null;
 }
 
@@ -137,8 +122,7 @@ function rank() {
       Boolean(issue.branch && (hasRef(`refs/heads/${issue.branch}`) || hasRef(`origin/${issue.branch}`))),
     issueNumber,
   });
-  out({ ok: true, ...result });
-  process.exit(result.claimable.length > 0 ? EXIT.ok : EXIT.no);
+  out({ ok: true, ...result }, result.claimable.length > 0 ? EXIT.ok : EXIT.no);
 }
 
 function gitFetch(...refs) {
@@ -198,8 +182,7 @@ function epicOpen(branch) {
     fail(`${path} is not on ${branch}; remove it first.`);
   }
 
-  out({ ok: boot.ready, created, ...epicState(branch), bootstrap: boot.output });
-  process.exit(boot.ready ? EXIT.ok : EXIT.error);
+  out({ ok: boot.ready, created, ...epicState(branch), bootstrap: boot.output }, boot.ready ? EXIT.ok : EXIT.error);
 }
 
 function epicMerge(id, subject, branch) {
@@ -238,8 +221,7 @@ function worktreeAdd(id, branch, base = 'origin/main') {
   const reused = hasRef(`refs/heads/${branch}`);
   git(reused ? ['worktree', 'add', path, branch] : ['worktree', 'add', path, '-b', branch, base]);
   const boot = bootstrap(path);
-  out({ ok: boot.ready, path, branch, base, reused, bootstrap: boot.output });
-  process.exit(boot.ready ? EXIT.ok : EXIT.error);
+  out({ ok: boot.ready, path, branch, base, reused, bootstrap: boot.output }, boot.ready ? EXIT.ok : EXIT.error);
 }
 
 function branchAt(path) {
@@ -282,7 +264,7 @@ function epicClose(branch) {
 
 function worktreeSweep() {
   const names = existsSync(worktrees) ? readdirSync(worktrees) : [];
-  const tickets = names.filter(ids.isDirName).map((name) => name.replace(/^gh-/, '#'));
+  const tickets = names.filter(ids.isDirName).map(ids.fromDirName);
   const kept = tickets.filter((id) => !isClean(worktreePath(id)));
   const removed = tickets.filter((id) => !kept.includes(id)).map(worktreeRemove);
   const closedEpics = names
@@ -293,7 +275,8 @@ function worktreeSweep() {
   out({ ok: true, removed, kept, closedEpics });
 }
 
-const [command, ...rest] = process.argv.slice(2);
+const args = parseArgs(process.argv.slice(2));
+const [command, action, first, second] = args.positional;
 
 function dispatch() {
   switch (command) {
@@ -301,14 +284,13 @@ function dispatch() {
       rank();
       break;
     case 'epic': {
-      const [action, first, second] = rest;
       if (action === 'open' && first) epicOpen(first);
       else if (action === 'status' && first) {
         gitFetch('main', first);
         out({ ok: true, ...epicState(first) });
       } else if (action === 'merge' && first) {
         issueNumber(first);
-        epicMerge(first, second, flag(rest, 'into'));
+        epicMerge(first, second, args.one('into'));
       } else if (action === 'close' && first) out({ ok: true, ...epicClose(first) });
       else
         fail(
@@ -317,14 +299,13 @@ function dispatch() {
       break;
     }
     case 'worktree': {
-      const [action, id, branch] = rest;
       if (action === 'sweep') worktreeSweep();
-      else if (action === 'add' && id) {
-        issueNumber(id);
-        worktreeAdd(id, branch, flag(rest, 'base'));
-      } else if (action === 'remove' && id) {
-        issueNumber(id);
-        out({ ok: true, ...worktreeRemove(id) });
+      else if (action === 'add' && first) {
+        issueNumber(first);
+        worktreeAdd(first, second, args.one('base'));
+      } else if (action === 'remove' && first) {
+        issueNumber(first);
+        out({ ok: true, ...worktreeRemove(first) });
       } else
         fail(
           'Usage: worktree add <id> <branch> [--base <ref>] | worktree remove <id> | worktree sweep',

@@ -14,8 +14,8 @@
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fail, TRACKER_EXIT } from './lib/cli.mjs';
-import { loopConfig } from './lib/config.mjs';
+import { fail, MAX_BUFFER, TRACKER_EXIT } from './lib/cli.mjs';
+import { loopConfigOrFail } from './lib/config.mjs';
 import { route } from './lib/route.mjs';
 
 const EXIT = TRACKER_EXIT;
@@ -24,7 +24,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 function run(tracker, command, argv) {
   const result = spawnSync(process.execPath, [join(here, `${tracker}.mjs`), command, ...argv], {
     encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024,
+    maxBuffer: MAX_BUFFER,
   });
   if (result.error) return { status: EXIT.error, payload: { ok: false, error: `${tracker}.mjs: ${result.error.message}` } };
   if (result.stderr) process.stderr.write(result.stderr);
@@ -37,12 +37,7 @@ function run(tracker, command, argv) {
   return { status: result.status ?? EXIT.error, payload };
 }
 
-let config;
-try {
-  config = loopConfig();
-} catch (error) {
-  fail(error.message);
-}
+const config = loopConfigOrFail();
 
 const plan = route(config, process.argv.slice(2));
 if (plan.error) fail(plan.error);

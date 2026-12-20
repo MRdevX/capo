@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fail } from './cli.mjs';
 
 const loopDir = dirname(dirname(fileURLToPath(import.meta.url)));
 export const checkoutRoot = dirname(dirname(loopDir));
@@ -75,6 +76,7 @@ function idShapes(names) {
     exact: new RegExp(`^${source}$`),
     number: (id) => Number(/(\d+)$/.exec(id)[1]),
     dirName: (id) => id.replace(/^#/, 'gh-'),
+    fromDirName: (name) => name.replace(/^gh-/, '#'),
     isDirName: (name) => new RegExp(`^${dirSource}$`).test(name),
     trackerOf: (id) => names.find((name) => new RegExp(`^${ID_SHAPES[name].source}$`).test(id ?? '')) ?? null,
   };
@@ -120,4 +122,12 @@ export function loopConfig(root = checkoutRoot) {
     throw new Error(`${CONFIG_FILE} is not valid JSON: ${error.message}`);
   }
   return parseLoopConfig(raw);
+}
+
+export function loopConfigOrFail(root = checkoutRoot) {
+  try {
+    return loopConfig(root);
+  } catch (error) {
+    return fail(error.message);
+  }
 }

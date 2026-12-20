@@ -17,11 +17,10 @@
 //
 // Exit codes: 0 ok, 1 error, 3 LINEAR_API_KEY not set.
 
-import { readFileSync } from 'node:fs';
 import { fail, failWith, LOOP_PARK_MARKER, out, parseArgs, TRACKER_EXIT } from './lib/cli.mjs';
-import { applyPatch, PatchError } from './lib/description-patch.mjs';
-import { loadRootEnv, loopConfig } from './lib/config.mjs';
+import { loadRootEnv, loopConfigOrFail } from './lib/config.mjs';
 import { linearGraphql } from './lib/linear-api.mjs';
+import { assigneeChoice, descriptionChange, orderOf, readText } from './lib/tracker-args.mjs';
 import { descendants } from './lib/tree.mjs';
 
 const EXIT = TRACKER_EXIT;
@@ -30,12 +29,7 @@ const LIST_PAGE = 25;
 
 loadRootEnv();
 const token = process.env.LINEAR_API_KEY;
-let config;
-try {
-  config = loopConfig();
-} catch (error) {
-  fail(error.message);
-}
+const config = loopConfigOrFail();
 const { states, readyLabel, team: teamKey } = config;
 
 async function gql(query, variables) {
@@ -149,11 +143,7 @@ async function graph(args) {
   if (!scope)
     fail(`graph needs a project or an epic: graph <project|${teamKey}-nn> [--order ${teamKey}-a,${teamKey}-b]`);
   const nodes = await scopeIssues(scope);
-  const order = (args.one('order') ?? '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
-  out(await rankInput('project', nodes, order));
+  out(await rankInput('project', nodes, orderOf(args)));
 }
 
 async function queue() {
@@ -222,14 +212,6 @@ async function issue(args) {
   });
 }
 
-function readText(path) {
-  try {
-    return readFileSync(path, 'utf8');
-  } catch (error) {
-    fail(`Cannot read ${path}: ${error.message}`);
-  }
-}
-
 async function teamContext(teamId) {
   const data = await gql(
     `query($id: String!) { team(id: $id) { id key states { nodes { id name } } } issueLabels(first: 250) { nodes { id name team { id } } } }`,
@@ -281,37 +263,27 @@ async function addBlockers(target, blockers) {
 }
 
 async function assigneeId(value) {
-  if (value === 'none') return null;
-  if (value !== 'me') fail('--assignee takes me or none');
-  return (await gql('query { viewer { id } }')).viewer.id;
+  return value === 'none' ? null : (await gql('query { viewer { id } }')).viewer.id;
 }
 
 async function update(args) {
   const [id] = args.positional;
   if (!id) fail(`update needs an id: update ${teamKey}-nn [flags]`);
-  if (args.one('description-file') && args.one('patch-file'))
-    fail('Pass --description-file or --patch-file, not both');
+  const assignee = assigneeChoice(args);
+  const describe = descriptionChange(args);
   const target = await issueRef(id);
   const blockers = await resolveIssues(args.many('blocked-by'));
   const team = await teamContext(target.team.id);
   const input = {};
   if (args.one('state')) input.stateId = team.stateId(args.one('state'));
-  if (args.one('assignee')) input.assigneeId = await assigneeId(args.one('assignee'));
+  if (assignee) input.assigneeId = await assigneeId(assignee);
   if (args.one('title')) input.title = args.one('title');
   if (args.many('add-label').length)
     input.addedLabelIds = args.many('add-label').map((l) => team.labelId(l));
   if (args.many('remove-label').length)
     input.removedLabelIds = args.many('remove-label').map((l) => team.labelId(l));
-  if (args.one('description-file')) input.description = readText(args.one('description-file'));
-  if (args.one('patch-file')) {
-    try {
-      const ops = JSON.parse(readText(args.one('patch-file')));
-      input.description = applyPatch(target.description ?? '', Array.isArray(ops) ? ops : ops.patch);
-    } catch (error) {
-      if (error instanceof PatchError || error instanceof SyntaxError) fail(`${args.one('patch-file')}: ${error.message}`);
-      throw error;
-    }
-  }
+  const description = describe(target.description);
+  if (description !== undefined) input.description = description;
   if (Object.keys(input).length) {
     await gql(
       `mutation($id: String!, $input: IssueUpdateInput!) { issueUpdate(id: $id, input: $input) { success } }`,

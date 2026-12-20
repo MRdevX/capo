@@ -3,14 +3,15 @@ export const LOOP_PARK_MARKER = 'Parked by the ticket loop';
 // Exit codes of the tracker scripts (github.mjs, linear.mjs, tracker.mjs). agent-loop.mjs and
 // agent-merge.mjs have their own, listed in their headers.
 export const TRACKER_EXIT = { ok: 0, error: 1, noAuth: 3 };
+export const MAX_BUFFER = 64 * 1024 * 1024;
 
-export function out(payload) {
+export function out(payload, code) {
   console.log(JSON.stringify(payload, null, 2));
+  if (code !== undefined) process.exit(code);
 }
 
 export function fail(message, code = 1) {
-  out({ ok: false, error: message });
-  process.exit(code);
+  out({ ok: false, error: message }, code);
 }
 
 export function failWith(error) {

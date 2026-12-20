@@ -31,16 +31,14 @@
 //
 // Exit codes: 0 done, 1 error, 4 checks red, 5 timed out, 6 blocked, 7 main is red.
 
-import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { checksFrom, verdict } from './lib/checks.mjs';
-import { fail, out } from './lib/cli.mjs';
+import { fail, failWith, out, parseArgs } from './lib/cli.mjs';
 import { CONFIG_FILE, checkoutRoot, loopConfig } from './lib/config.mjs';
+import { CURRENT_REPO, gh, ghApi } from './lib/gh.mjs';
 import { mergeMethod } from './lib/merge-method.mjs';
 import { prRef, pullRequestFrom } from './lib/pull-request.mjs';
-
-let REPO = 'repos/{owner}/{repo}';
 
 const EXIT = { ok: 0, error: 1, red: 4, timeout: 5, blocked: 6, mainRed: 7 };
 
@@ -48,38 +46,8 @@ const TIMEOUT_MINS = 25;
 const POLL_SECS = 20;
 const GRACE_SECS = 120;
 
-function stop(payload, code) {
-  out(payload);
-  process.exit(code);
-}
-
-/** A failed call is data here: the caller decides whether it stops the run. */
-function gh(args) {
-  try {
-    return { status: 0, stdout: execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }) };
-  } catch (error) {
-    if (error.code === 'ENOENT') {
-      fail('The `gh` CLI is not installed. https://cli.github.com');
-    }
-    return {
-      status: error.status ?? 1,
-      stdout: error.stdout ?? '',
-      stderr: error.stderr ?? String(error.message ?? ''),
-    };
-  }
-}
-
-function ghJson(args, what) {
-  const result = gh(args);
-  if (!result.stdout.trim()) {
-    fail(`gh returned nothing while reading ${what}: ${result.stderr?.trim() || 'no output'}`);
-  }
-  try {
-    return JSON.parse(result.stdout);
-  } catch {
-    fail(`gh returned unparseable JSON while reading ${what}.`);
-  }
-}
+const [command, target] = parseArgs(process.argv.slice(2)).positional;
+const REPO = prRef(target)?.repo ? `repos/${prRef(target).repo}` : CURRENT_REPO;
 
 const sleep = (seconds) => new Promise((resolve) => setTimeout(resolve, seconds * 1000));
 
@@ -89,11 +57,11 @@ function pullPath(pr) {
   return `${REPO}/pulls/${ref.number}`;
 }
 
-const listAll = (path, what) => ghJson(['api', '--paginate', '--slurp', path], what);
+const listAll = (path) => ghApi(path, { paginate: true });
 
 function readPr(pr) {
-  const pull = ghJson(['api', pullPath(pr)], `pull request ${pr}`);
-  const reviews = listAll(`${pullPath(pr)}/reviews?per_page=100`, `the reviews of ${pr}`).flat();
+  const pull = ghApi(pullPath(pr));
+  const reviews = listAll(`${pullPath(pr)}/reviews?per_page=100`);
   return pullRequestFrom(pull, reviews);
 }
 
@@ -115,10 +83,9 @@ function blockedReason(pr) {
 // empty list. Check runs default to the latest run of each name, as `gh pr checks` shows them.
 function readChecks(detail) {
   const sha = detail.headRefOid;
-  const what = `the checks of ${detail.url}`;
-  const runs = listAll(`${REPO}/commits/${sha}/check-runs?per_page=100`, what).flatMap((page) => page.check_runs);
-  const workflows = listAll(`${REPO}/actions/runs?head_sha=${sha}&per_page=100`, what).flatMap((page) => page.workflow_runs);
-  const statuses = listAll(`${REPO}/commits/${sha}/statuses?per_page=100`, what).flat();
+  const runs = listAll(`${REPO}/commits/${sha}/check-runs?per_page=100`).flatMap((page) => page.check_runs);
+  const workflows = listAll(`${REPO}/actions/runs?head_sha=${sha}&per_page=100`).flatMap((page) => page.workflow_runs);
+  const statuses = listAll(`${REPO}/commits/${sha}/statuses?per_page=100`);
   const latest = new Map();
   for (const status of statuses) if (!latest.has(status.context)) latest.set(status.context, status);
   return checksFrom(runs, workflows, [...latest.values()]);
@@ -139,7 +106,7 @@ function requiredChecks() {
 }
 
 
-function describe(checks) {
+function checkSummaries(checks) {
   return checks.map((check) => ({
     name: check.name,
     workflow: check.workflow ?? null,
@@ -181,17 +148,14 @@ async function settle(pr, { deadline, pollSecs, graceSecs, onTick }) {
 async function cmdMerge(pr) {
   if (!pr) fail('merge needs a PR number or URL.');
 
-  const timeoutMins = TIMEOUT_MINS;
-  const pollSecs = POLL_SECS;
-  const graceSecs = GRACE_SECS;
 
   const onTick = ({ state, pending, waitingFor }) => {
     const names = [...new Set([...pending.map((check) => check.name), ...waitingFor])].join(', ');
     console.error(`waiting: ${state}${names ? ` (${names})` : ' (no workflow run yet)'}`);
   };
 
-  const deadline = Date.now() + timeoutMins * 60_000;
-  let result = await settle(pr, { deadline, pollSecs, graceSecs, onTick });
+  const deadline = Date.now() + TIMEOUT_MINS * 60_000;
+  let result = await settle(pr, { deadline, pollSecs: POLL_SECS, graceSecs: GRACE_SECS, onTick });
 
   // One catch-up merge of main into the branch, no more. CI proved the branch green against
   // an older base, and a second pass would mean another loop is merging faster than this one
@@ -200,7 +164,7 @@ async function cmdMerge(pr) {
     console.error('branch is behind main, updating it and re-checking');
     const updated = gh(['api', '-X', 'PUT', `${pullPath(pr)}/update-branch`]);
     if (updated.status !== 0) {
-      stop(
+      out(
         {
           ok: false,
           action: 'merge',
@@ -211,42 +175,42 @@ async function cmdMerge(pr) {
         EXIT.blocked,
       );
     }
-    await sleep(pollSecs);
-    result = await settle(pr, { deadline, pollSecs, graceSecs, onTick });
+    await sleep(POLL_SECS);
+    result = await settle(pr, { deadline, pollSecs: POLL_SECS, graceSecs: GRACE_SECS, onTick });
   }
 
-  const base = { action: 'merge', pr: result.detail?.url ?? pr, checks: describe(result.checks) };
+  const base = { action: 'merge', pr: result.detail?.url ?? pr, checks: checkSummaries(result.checks) };
 
   if (result.outcome === 'blocked') {
-    stop({ ok: false, ...base, outcome: 'blocked', reason: result.reason }, EXIT.blocked);
+    out({ ok: false, ...base, outcome: 'blocked', reason: result.reason }, EXIT.blocked);
   }
   if (result.outcome === 'red') {
-    stop(
+    out(
       {
         ok: false,
         ...base,
         outcome: 'red',
-        failing: describe(result.failing),
+        failing: checkSummaries(result.failing),
         reason: 'CI is red on this PR.',
       },
       EXIT.red,
     );
   }
   if (result.outcome === 'timeout') {
-    stop(
+    out(
       {
         ok: false,
         ...base,
         outcome: 'timeout',
-        pending: describe(result.pending),
+        pending: checkSummaries(result.pending),
         waitingFor: result.waitingFor,
-        reason: `Checks did not settle within ${timeoutMins} minutes.`,
+        reason: `Checks did not settle within ${TIMEOUT_MINS} minutes.`,
       },
       EXIT.timeout,
     );
   }
 
-  const method = mergeMethod(ghJson(['api', REPO], 'the repository settings'));
+  const method = mergeMethod(ghApi(REPO));
   if (!method) fail('The repository allows no merge method.');
   const merged = gh(['api', '-X', 'PUT', `${pullPath(pr)}/merge`, '-f', `merge_method=${method}`, '-f', `sha=${result.detail.headRefOid}`]);
   if (merged.status !== 0) {
@@ -280,22 +244,10 @@ async function cmdMerge(pr) {
  */
 async function cmdMainHealth() {
   const { mainWorkflow } = loopConfig();
-  const runs = ghJson(
-    [
-      'run',
-      'list',
-      ...(mainWorkflow ? ['--workflow', mainWorkflow] : []),
-      '--branch',
-      'main',
-      '--limit',
-      '1',
-      '--json',
-      'status,conclusion,headSha,url,createdAt',
-    ],
-    'the last Main run',
-  );
-
-  const [run] = runs;
+  const workflow = mainWorkflow ? ['--workflow', mainWorkflow] : [];
+  const listed = gh(['run', 'list', ...workflow, '--branch', 'main', '--limit', '1', '--json', 'status,conclusion,headSha,url,createdAt']);
+  if (listed.status !== 0) fail(`gh run list: ${listed.stderr.trim()}`);
+  const [run] = JSON.parse(listed.stdout);
   if (!run) {
     return out({ ok: true, action: 'main-health', state: 'none', message: 'No Main run yet.' });
   }
@@ -317,24 +269,20 @@ async function cmdMainHealth() {
 
   if (!healthy) {
     payload.error = 'The last Main run failed. Stop the loop and fix main before shipping more.';
-    stop(payload, EXIT.mainRed);
+    out(payload, EXIT.mainRed);
   }
   out(payload);
 }
 
 async function main() {
-  const [command, positional] = process.argv.slice(2);
-  const target = prRef(positional);
-  if (target?.repo) REPO = `repos/${target.repo}`;
-
   switch (command) {
     case 'merge':
-      return cmdMerge(positional);
+      return cmdMerge(target);
     case 'main-health':
       return cmdMainHealth();
     default:
-      fail('Usage: agent-merge.mjs merge <pr> | main-health');
+      return fail('Usage: agent-merge.mjs merge <pr> | main-health');
   }
 }
 
-main().catch((error) => fail(error.message));
+main().catch(failWith);

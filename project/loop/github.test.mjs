@@ -141,7 +141,7 @@ test('the latest comment is read as the last page of one comment', () => {
   const { root, run, paths } = setup(issueFixture(counts));
   try {
     assert.equal(run('issue', '#5').latestComment.body, 'comment 3');
-    assert.ok(paths().includes('repos/example/app/issues/5/comments?per_page=1&page=3'));
+    assert.ok(paths().includes('repos/{owner}/{repo}/issues/5/comments?per_page=1&page=3'));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
