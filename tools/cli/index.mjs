@@ -2,7 +2,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { source as root, sourcePaths } from './install-map.mjs';
+import { listAgents, listSkills, source as root, sourcePaths } from './install-map.mjs';
 
 const START = '<!-- index:start -->';
 const END = '<!-- index:end -->';
@@ -25,10 +25,10 @@ function count(dir, label) {
 }
 
 export function render() {
-  const skills = readdirSync(sourcePaths.skills).filter((name) => existsSync(join(sourcePaths.skills, name, 'SKILL.md'))).sort();
-  const agents = readdirSync(sourcePaths.agents).filter((name) => name.endsWith('.md')).sort();
+  const skills = listSkills().sort();
+  const agents = listAgents().sort();
   const entries = [
-    ...skills.map((name) => ({ name, kind: 'skill', path: `skills/${name}/SKILL.md`, dir: join(root, 'skills', name) })),
+    ...skills.map((name) => ({ name, kind: 'skill', path: `skills/${name}/SKILL.md`, dir: join(sourcePaths.skills, name) })),
     ...agents.map((file) => ({ name: file.replace(/\.md$/, ''), kind: 'agent', path: `agents/${file}` })),
   ].map((entry) => ({ ...entry, text: readFileSync(join(root, entry.path), 'utf8') }));
   const rows = entries.map((entry) => {

@@ -2,7 +2,7 @@ import { projectPaths } from './install-map.mjs';
 
 const hookDir = `$CLAUDE_PROJECT_DIR/${projectPaths.hooks}`;
 
-export const houseHooks = {
+const houseHooks = {
   PreToolUse: { matcher: 'Bash', script: 'guard-bash.sh', timeout: 10 },
   PostToolUse: { matcher: 'Edit|Write|MultiEdit', script: 'format-on-edit.sh', timeout: 30 },
   SessionStart: { matcher: 'compact', script: 'post-compact.sh', timeout: 10 },

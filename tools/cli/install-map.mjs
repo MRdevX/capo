@@ -1,5 +1,6 @@
 // The one place that says where each folder of this repo lives and where it lands in a project.
 // The installer, the README index and the settings merge read it; nothing else hard-codes a path.
+import { existsSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -16,6 +17,12 @@ export const sourcePaths = {
   ticketFormat: join(source, 'project/ticket-format.md'),
   shared: join(source, 'shared'),
 };
+
+export const listSkills = () => readdirSync(sourcePaths.skills).filter((name) => existsSync(join(sourcePaths.skills, name, 'SKILL.md')));
+export const listAgents = () => readdirSync(sourcePaths.agents).filter((name) => name.endsWith('.md'));
+
+// Skills a machine gets from `install` and projects never get from `sync`.
+export const machineSkills = ['onboard'];
 
 export const projectPaths = {
   rules: '.agents/house-rules.md',
