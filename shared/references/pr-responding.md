@@ -29,4 +29,4 @@ Rules:
 - Same accuracy gate as outbound reviews: a reply saying "this can't happen" needs the line that proves it.
 - With 3 or more threads, add one PR comment after the push: `**Addressed all comments:** 4 fixed, 1 moved to [ABC-123](https://…), 1 answered.` Skip it for fewer.
 - Re-request review (`gh pr edit <n> --add-reviewer <login>`) only after every thread has an answer.
-- Every reply is shown to the user before it posts.
+- Every reply is shown to the user before it posts. The one exception is the epic PR of an `autopilot` run: the loop replies on its own there, and each reply carries a hidden marker.

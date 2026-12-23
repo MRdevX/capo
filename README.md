@@ -67,7 +67,7 @@ or the other installs in the [reference](docs/reference.md#other-ways-to-install
 | `/capo:ci <pr>` | Finds why CI is red (add `fix` to fix it) | the diagnosis |
 | `/capo:debug <symptom>` | Finds why something is broken, evidence first | the confirmed cause |
 | `/capo:verify ABC-123` | Proves a shipped ticket is live and works, with screenshots | posting the report |
-| `/capo:autopilot [epic]` | Works a queue of tickets unattended; a question that would park a ticket is researched first (add `--decide` to let it take a reversible, well-sourced recommendation) | the final PR, and every parked question |
+| `/capo:autopilot [epic]` | Works a queue of tickets unattended. An epic gets one draft PR that grows with each ticket, and your review comments on it are answered between tickets. A question that would park a ticket is researched first (add `--decide` to let it take a reversible, well-sourced recommendation) | the finished PR, which you merge, and every parked question |
 | `/capo:impact [base]` | Checks whether the diff breaks an app or service that calls this repo | the verdict and, on a break, the expand/contract plan |
 | `/capo:migration-check [base]` | Reviews the database migrations in a diff for locks and rollout order | nothing; read-only |
 | `/capo:infra-review [base] [plan]` | Reviews a Terraform, Helm, manifest or workflow change before it is applied | nothing; it never applies |
@@ -161,7 +161,7 @@ Both local layers miss `bash -c "…"`, `eval`, a script that pushes, a push thr
 | [`today`](skills/today/SKILL.md) | skill | Day | Morning digest for the user | handle |  |
 | [`verify`](skills/verify/SKILL.md) | skill | Verify | Verify a shipped ticket on its environments | debug, handle, incident, ticket, harris |  |
 | [`artie`](agents/artie.md) | agent | Ticket refiner | Decides whether a parked, under-specified or oversized ticket can be made ready from the code, decision records, epic and siblings, and returns the rewrite as patch operations or a split into pieces that each fit the definition of ready | autopilot, refine |  |
-| [`christopher`](agents/christopher.md) | agent | Implementer | Implements one ticket in the worktree it is given and commits it for the loop's local epic branch, or opens its PR in workspace mode, or finishes an epic branch into one PR | autopilot |  |
+| [`christopher`](agents/christopher.md) | agent | Implementer | Implements one ticket in the worktree it is given and commits it for the loop's epic branch, or opens its PR in workspace mode, answers review comments on the epic PR, or finishes the epic branch | autopilot |  |
 | [`furio`](agents/furio.md) | agent | Security review | Read a diff for security defects it introduces, reopens or exposes | build, handle, infra-review, review, silvio |  |
 | [`harris`](agents/harris.md) | agent | Evidence | Settle one hypothesis about a production or staging problem with the cheapest evidence | debug, handle, review, verify, paulie |  |
 | [`hesh`](agents/hesh.md) | agent | Ticket sizer | Judges one ticket against the definition of ready and returns a small JSON verdict (ready, too big, gaps, surfaces, model tier) | autopilot |  |

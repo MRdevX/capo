@@ -7,6 +7,7 @@
 //   epic open|status <branch>            -> the run's epic branch and worktree, merged ids, unpushed merges
 //   epic merge <id> <subject> --into <branch>
 //                                        -> land the ticket branch in the epic branch, drop its worktree
+//   epic push <branch>                   -> take in what others pushed to the branch, then push it (never forced)
 //   epic close <branch>                  -> drop the pushed epic's worktree and local branch
 //   worktree add <id> <branch> [--base <ref>]
 //   worktree remove <id> | worktree sweep   (sweep also closes clean, pushed epics)
@@ -213,6 +214,38 @@ function epicMerge(id, subject, branch) {
   out({ ok: true, id, branch, sha: git(['rev-parse', '--short', 'HEAD'], epic), ticketBranch });
 }
 
+// `ls-remote`, not the last fetch: it tells a branch that is not there yet from a remote that did not answer.
+function onRemote(branch) {
+  const listed = spawnSync('git', ['ls-remote', '--exit-code', 'origin', `refs/heads/${branch}`], { cwd: main, encoding: 'utf8' });
+  if (listed.status === 0) return true;
+  if (listed.status === 2) return false;
+  return fail(`Could not reach origin: ${listed.stderr.trim()}`);
+}
+
+function epicPush(branch) {
+  const path = epicPath(branch);
+  if (!existsSync(path)) fail(`No epic worktree at ${path}; run epic open ${branch} first.`);
+  if (!isClean(path)) fail(`${path} has uncommitted changes.`);
+
+  const remote = onRemote(branch);
+  let pulled = 0;
+  if (remote) {
+    git(['fetch', '--quiet', 'origin', `+refs/heads/${branch}:refs/remotes/origin/${branch}`]);
+    pulled = Number(git(['rev-list', '--count', `${branch}..origin/${branch}`]));
+  }
+  if (pulled > 0) {
+    const merge = spawnSync('git', ['merge', '--ff', '--no-edit', `origin/${branch}`], { cwd: path, encoding: 'utf8' });
+    if (merge.status !== 0) {
+      spawnSync('git', ['merge', '--abort'], { cwd: path });
+      fail(`Merging origin/${branch} into ${branch} failed and was aborted: ${(merge.stdout + merge.stderr).trim()}`);
+    }
+  }
+
+  const pushed = Number(git(['rev-list', '--count', `${remote ? `origin/${branch}` : 'origin/main'}..${branch}`]));
+  if (pushed > 0) git(['push', '--quiet', '-u', 'origin', `refs/heads/${branch}:refs/heads/${branch}`], path);
+  return { branch, pulled, pushed, head: git(['rev-parse', 'HEAD'], path) };
+}
+
 function worktreeAdd(id, branch, base = 'origin/main') {
   if (!branch) fail(`worktree add needs the issue's branch name: worktree add ${ids.example} <branch>`);
   const path = worktreePath(id);
@@ -291,10 +324,11 @@ function dispatch() {
       } else if (action === 'merge' && first) {
         issueNumber(first);
         epicMerge(first, second, args.one('into'));
-      } else if (action === 'close' && first) out({ ok: true, ...epicClose(first) });
+      } else if (action === 'push' && first) out({ ok: true, ...epicPush(first) });
+      else if (action === 'close' && first) out({ ok: true, ...epicClose(first) });
       else
         fail(
-          'Usage: epic open|status|close <branch> | epic merge <id> "<subject>" --into <branch>',
+          'Usage: epic open|status|push|close <branch> | epic merge <id> "<subject>" --into <branch>',
         );
       break;
     }
@@ -314,7 +348,7 @@ function dispatch() {
     }
     default:
       fail(
-        'Usage: agent-loop.mjs rank | epic open|status|merge|close … | worktree add|remove|sweep …',
+        'Usage: agent-loop.mjs rank | epic open|status|merge|push|close … | worktree add|remove|sweep …',
       );
   }
 }
