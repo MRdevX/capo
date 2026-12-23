@@ -1,6 +1,12 @@
 # Changelog
 
 - - -
+## [v3.5.0](https://github.com/MRdevX/capo/compare/0dba307eb378b5be7a29ebe2fd005d0c4b863180..v3.5.0) - 2026-12-23
+#### Features
+- (**autopilot**) prove signing and push access before claiming a ticket - ([0dba307](https://github.com/MRdevX/capo/commit/0dba307eb378b5be7a29ebe2fd005d0c4b863180)) - Mahdi Rashidi
+
+- - -
+
 ## [v3.4.1](https://github.com/MRdevX/capo/compare/ebaf9fea20ebbf3ebb331712d02c49215dfb0974..v3.4.1) - 2026-12-20
 #### Bug Fixes
 - (**plugin**) clear the directory validator's credential and icon findings - ([ebaf9fe](https://github.com/MRdevX/capo/commit/ebaf9fea20ebbf3ebb331712d02c49215dfb0974)) - Mahdi Rashidi
