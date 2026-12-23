@@ -116,6 +116,10 @@ export function wordingProblems(text) {
   ].filter(Boolean);
 }
 
+export function conflictProblems(text) {
+  return text.split('\n').flatMap((line, i) => (/^(<{7}|\|{7}|>{7})( |\r?$)/.test(line) ? [`line ${i + 1} is a leftover merge-conflict marker`] : []));
+}
+
 const GIT_LOOKUP = /rev-parse[^\n]*--git-common-dir|gh repo view --json owner/;
 const OWN_GIT_LOOKUP = ['shared/scripts/lib/git.sh', 'project/hooks/post-compact.sh'];
 
@@ -188,6 +192,7 @@ export function repoProblems(root = source) {
     ...layoutProblems(root),
     ...directoryProblems(root, tracked(root, '*')),
     ...versionProblems(root),
+    ...tracked(root, '*').filter((file) => !IMAGE.test(file)).flatMap((file) => report(file, conflictProblems(read(file)))),
     ...tracked(root, 'project/loop/*.mjs').filter((file) => dirname(file) === 'project/loop' && !isTestFile(file)).flatMap((file) => report(file, loopScriptProblems(read(file)))),
     ...readdirSync(sourcePaths.skills).flatMap((name) => report(`skills/${name}`, [...skillProblems(join(sourcePaths.skills, name)), ...labelProblems(read(`skills/${name}/SKILL.md`), SKILL_JOBS)])),
     ...readdirSync(sourcePaths.agents).flatMap((name) => report(`agents/${name}`, [...agentProblems(join(sourcePaths.agents, name)), ...labelProblems(read(`agents/${name}`), AGENT_ROLES)])),

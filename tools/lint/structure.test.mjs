@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { agentProblems, directoryProblems, labelProblems, layoutProblems, linkProblems, loopScriptProblems, repoProblems, scriptProblems, skillProblems, triggerProblems, versionProblems, wordingProblems } from './structure.mjs';
+import { agentProblems, conflictProblems, directoryProblems, labelProblems, layoutProblems, linkProblems, loopScriptProblems, repoProblems, scriptProblems, skillProblems, triggerProblems, versionProblems, wordingProblems } from './structure.mjs';
 
 function skill(text, extra = []) {
   const dir = join(mkdtempSync(join(tmpdir(), 'lint-skill-')), 'demo');
@@ -81,6 +81,13 @@ test('text agents read never cites in prose, uses a skill placeholder, another e
   const text = "the `fetch-b` skill's `references/x.md`, <fetch-b>/scripts/run.sh, XYZ-12, an ADR";
   assert.equal(wordingProblems(text).length, 4);
   assert.deepEqual(wordingProblems('[`x.md`](../../shared/references/x.md), <shared>/scripts/run.sh, ABC-123, HR-0015, DR-0004'), []);
+});
+
+test('a leftover merge-conflict marker fails with its line, a table or a heading underline does not', () => {
+  for (const marker of ['<<<<<<< HEAD', '||||||| parent of 1234567 (feat: x)', '|||||||', '>>>>>>> feat/x']) {
+    assert.deepEqual(conflictProblems(`text\n${marker}\nmore`), ['line 2 is a leftover merge-conflict marker']);
+  }
+  assert.deepEqual(conflictProblems('Title\n=======\n| a | b |\n||||||||\n`<<<<<<< HEAD` in prose\n'), []);
 });
 
 test('a script needs the bash shebang, a purpose line and strict mode', () => {
