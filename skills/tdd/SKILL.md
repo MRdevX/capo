@@ -34,5 +34,6 @@ Ask: "What's the public interface, and which seams should we test?" Give each pr
 ## Rules of the loop
 
 - **Red before green.** Write the failing test first, then only enough code to pass it. Don't anticipate future tests or add speculative features.
+- **Red for the right reason.** Read the failure before writing code: it must be the missing behaviour, not an import, a fixture or setup. When more than one guard protects the behaviour, remove each one alone after green and see the test fail; a guard it doesn't miss is not proven.
 - **One slice at a time.** One seam, one test, one minimal implementation per cycle.
-- **Refactoring is not part of the loop.** It belongs to the review stage (see the `code-review` skill), not the red → green implementation cycle.
+- **Refactoring is not part of the loop.** It belongs to the review stage (see the `review` skill), not the red → green implementation cycle.

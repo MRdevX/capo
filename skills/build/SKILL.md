@@ -18,7 +18,7 @@ Work through the plan's Changes table in dependency order. For each change, writ
 
 ## Gates
 
-Run the narrow gate after each change and the full set before stopping. Fix failures at the cause and re-run; a gate is never skipped or loosened to get green. Keep passing output out of the chat: send a gate's output to a scratch file and print only the tail when it fails.
+Run the narrow gate after each change and the full set before stopping. Fix failures at the cause and re-run; a gate is never skipped or loosened to get green. When two fixes for the same failure did not work, stop patching: name the assumption both relied on and check it. If it came from a decision in the plan, take it back to the user. Keep passing output out of the chat: send a gate's output to a scratch file and print only the tail when it fails.
 
 | When | Run |
 | --- | --- |
@@ -49,4 +49,4 @@ Improvements noticed along the way (a smell next door, a missing test elsewhere,
 
 ## Report
 
-Update the plan's Status (`Phase: 5 Review`, `Gates green at: <HEAD sha>`), then end with the phase report in [`output.md`](../../shared/references/output.md). **Result**: criteria met and gates green, in one line each, plus the consumer-impact verdict. **Proof**: one line per criterion with its passing proof, then the findings table from the Independent check with what was done with each. **Your call**: anything not fixed, the noticed-not-done list, and a suggested commit message in the project's convention (with the **Issue reference** fact) for `/pr`. `/review <default>` is only needed again if the diff changed after this check.
+Update the plan's Status (`Phase: 5 Review`, `Gates green at: <HEAD sha>`), then end with the phase report in [`output.md`](../../shared/references/output.md). **Result**: criteria met and gates green, in one line each, plus the consumer-impact verdict. **Proof**: one line per criterion with its passing proof, then the findings table from the Independent check with what was done with each. **Your call**: anything not fixed, the noticed-not-done list, and a suggested commit message in the project's convention (with the **Issue reference** fact) for `/pr`, and a lesson only when the work corrected a wrong belief ([`lessons.md`](../../shared/references/lessons.md)). `/review <default>` is only needed again if the diff changed after this check.

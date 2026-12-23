@@ -92,7 +92,6 @@ Every phase ends with Result / Proof / Your call, and every fan-out with one row
 - After a deploy: `/loop 15m /verify ABC-123`; it stops once every criterion has a verdict.
 - Red CI on a PR: `/ci <pr>` for the failing test and error (diagnosis first), fix the cause locally, re-run the gate, stop at a ready commit. To wait for CI, use the desktop app's PR monitor or `gh run watch <run-id>` in a terminal, then `/ci` on the failure; a polling loop only burns runs.
 - Start of the day: `/today`.
-- No clear cause after investigating and a local repro is needed: a debugging skill with the investigation ledger.
 - Stuck on one decision: `/grill`.
 - Rebase conflict: a merge-conflict skill if one is installed.
 - Editing a skill, rule or CLAUDE file: the project's own instructions for agent files, and a skill-creator skill for skills.

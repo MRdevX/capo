@@ -67,4 +67,4 @@ Diagram and safety rules: [`visuals.md`](../../../shared/references/visuals.md).
 
 ## G6. Deliver
 
-GitHub has no group review, so each PR gets its own, built as in step 7. Show all drafts together, in merge order, and let the user confirm per PR or all at once. Verdicts follow step 7: each PR on its own code. A blocker in a lower PR goes on that PR only; each child's body gets one line pointing to it. A re-review runs step 8 per PR, with the thread table in that PR's tab.
+GitHub has no group review, so each PR gets its own, built as in step 7 ([`teammate-pr.md`](teammate-pr.md), which also holds steps 6 and 8). Show all drafts together, in merge order, and let the user confirm per PR or all at once. Verdicts follow step 7: each PR on its own code. A blocker in a lower PR goes on that PR only; each child's body gets one line pointing to it. A re-review runs step 8 per PR, with the thread table in that PR's tab.
