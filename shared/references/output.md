@@ -31,7 +31,7 @@ Full reports only when the user asks for one.
 
 ## Findings (reviews and gate checks)
 
-One table, grouped by axis in a fixed order (Contracts, Security, Standards, Spec, Auditors) and not reranked across axes, so one pass cannot crowd out another:
+One table, grouped by axis in a fixed order (Contracts, Security, Correctness, Standards, Spec, Auditors) and not reranked across axes, so one pass cannot crowd out another:
 
 | Axis | Where | Problem | Fix | Verified |
 | --- | --- | --- | --- | --- |

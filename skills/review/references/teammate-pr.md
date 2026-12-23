@@ -58,7 +58,7 @@ Never post, even when true: requests to split small unrelated changes into anoth
 
 Leave out: thanks and praise, "something to be aware of", "not blocking" (the label already says so), restating the diff, guesses about how the author tested, hedges ("probably", "I think", "seems", "likely", "might"). If a sentence needs a hedge, it isn't verified: go back to step 4 or cut it. No rule-file citations. The same bug in a sibling file is "Same at line 120" or "Same in `x.ts`", not a second comment. GitHub syntax: [`writing.md`](../../../shared/references/writing.md).
 
-**Review body.** The inline comments carry the detail, so the body doesn't repeat them. It is one line with the verdict and the tally: `Approving: 2 suggestions.`, `Commenting: 2 should-fix, 1 question.` or `Requesting changes: 1 blocker, 1 should-fix.` When requesting changes, follow that line with a `> [!IMPORTANT]` alert listing each blocker in one line with `(file:line)`. Nothing else: no thanks, no list of suggestions. A point on a file the PR doesn't touch can't go inline, so it goes in the body as one labelled line. When paired PRs share a bug, the comment goes where the fix belongs and the other PR's body gets one line pointing there.
+**Review body.** The inline comments carry the detail, so the body doesn't repeat them. It is one line with the verdict and the tally: `Approving: 2 suggestions.`, `Commenting: 2 should-fix, 1 question.` or `Requesting changes: 1 blocker, 1 should-fix.` When requesting changes, follow that line with a `> [!IMPORTANT]` alert listing each blocker in one line with `(file:line)`. Nothing else: no thanks, no list of suggestions. A point on a file the PR doesn't touch can't go inline, so it goes in the body as one labelled line. In a re-review, each earlier Blocker or Should fix that is still open gets one labelled line too, and the alert lists only new blockers, so it is left out when there are none (step 8). When paired PRs share a bug, the comment goes where the fix belongs and the other PR's body gets one line pointing there.
 
 **Lint and preview.** Write the review to `review.json` (shape in [`review-posting.md`](../../../shared/references/review-posting.md)), run [`draft-lint.py`](../../../shared/scripts/draft-lint.py) `review.json`, and fix everything it flags before showing the draft.
 
@@ -76,7 +76,7 @@ Recommend it with the draft; it is part of what the user confirms.
 
 When the author pushed after the user's review ("re-review #n", or step 1 found their earlier review):
 
-1. The fixed point is the `commit_id` of the user's last review, not the base. Review only `<commit_id>..<head>`.
+1. Review only what the author changed since the user's last review. "Re-review range" in [`review-posting.md`](../../../shared/references/review-posting.md) finds that review and gives the fixed point and head to use, also after a force-push or a merge of the base.
 2. Pull their threads (GraphQL `reviewThreads`, query in [`review-posting.md`](../../../shared/references/review-posting.md)) and give each unresolved one a row:
 
    | Thread | Status | Evidence |
@@ -86,9 +86,9 @@ When the author pushed after the user's review ("re-review #n", or step 1 found 
    **Fixed** means the problem is gone, not only that the line changed; check with `paulie` when that isn't obvious.
 3. Draft the replies:
    - **Fixed**: reply "Fixed in <commit link>." and resolve the thread.
-   - **Not fixed**: no new comment; it goes back into the review body list.
+   - **Not fixed**, a Blocker or Should fix: no new comment and no reply. It gets one line in the review body with its label and a link to the thread: `**Should fix:** still open: failed cleans are only logged ([thread](url)).` It counts in the tally and the verdict like a new comment. A Suggestion or Question the author left alone is dropped: nothing is posted and its thread stays as it is.
    - **Answered or Disagreed**: if the reason holds, one line accepting it ("Makes sense, leaving it."); if it doesn't, one reply with the evidence. Anything that decides the verdict goes to the user first.
-4. New findings come only from the incremental diff, through steps 3 to 7.
+4. New findings come only from that range, through steps 3 to 7. The findings table holds only these; open threads stay in the table above. Update the review doc from the first review if there is one, and build none when nothing new was found.
 5. Verdict: Approve once no Blocker or Should fix is left open, Comment while only Should fix is. Same rule as step 7: the user sees every reply, resolve and the verdict before anything posts.
 
 Replying to reviewers on the user's own PRs is in [`pr-responding.md`](../../../shared/references/pr-responding.md).
