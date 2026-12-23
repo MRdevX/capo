@@ -103,6 +103,7 @@ def lint_review(review):
         out.append("review: more than one Question; keep the one that decides something")
     if ranks != sorted(ranks):
         out.append("review: comments out of order; Blocker, then Should fix, then Suggestion, then Question")
+    ranks += [label(l) for l in prose(review.get("body", "")).splitlines()[1:]]
     event, blockers, should = review.get("event"), ranks.count(0), ranks.count(1)
     if event == "REQUEST_CHANGES" and not blockers:
         out.append("review: REQUEST_CHANGES with no Blocker (fine only for a paired PR whose partner blocks)")
@@ -139,6 +140,9 @@ def selftest():
     assert "APPROVE with 1 Should fix" in "\n".join(lint_review(
         {"event": "APPROVE", "body": "Approving: 1 should-fix.", "comments": [fix]}))
     assert lint_review({"event": "COMMENT", "body": "Commenting: 1 should-fix.", "comments": [fix]}) == []
+    still_open = "\n\n**Blocker:** still open: a failed clean is only logged ([thread](https://github.com/o/r/pull/1#discussion_r1))."
+    assert lint_review({"event": "REQUEST_CHANGES", "body": "Requesting changes: 1 blocker." + still_open}) == []
+    assert "APPROVE with 1 Blocker" in "\n".join(lint_review({"event": "APPROVE", "body": "Approving." + still_open}))
     jira = lint("**Fixed.** Job 123e4567-e89b-12d3-a456-426614174000 at 2026-11-20T09:14\n> [!NOTE]\n"
                 "<https://github.com/o/r/pull/1>\n[PR](https://github.com/o/r/pull/1)", "md", False)
     assert [m.split(": ")[1] for m in jira] == ["UUID", "UTC timestamp", "GitHub alert in a Jira draft; use lowercase md2adf callouts"], jira

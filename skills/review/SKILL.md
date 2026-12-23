@@ -95,7 +95,7 @@ The skeptic checks callers across the repo and the consumers, the base branch, e
 
 ### 5. Aggregate
 
-Present the verified findings as the findings table in [`output.md`](../../shared/references/output.md): one table grouped by axis (Contracts, Security, Standards, Spec, Auditors), each row with where, the problem, the fix and how it was verified. A Contracts BLOCK goes first: it means the change cannot merge as written. Do **not** rerank across axes: the passes are deliberately separate (see _Why separate passes_). Choosing what to post across them happens in step 7.
+Present the verified findings as the findings table in [`output.md`](../../shared/references/output.md): one table grouped by axis (Contracts, Security, Correctness, Standards, Spec, Auditors), each row with where, the problem, the fix and how it was verified. A Contracts BLOCK goes first: it means the change cannot merge as written. Do **not** rerank across axes: the passes are deliberately separate (see _Why separate passes_). Choosing what to post across them happens in step 7.
 
 End with one line: the count per axis.
 
