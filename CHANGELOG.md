@@ -1,6 +1,12 @@
 # Changelog
 
 - - -
+## [v3.6.1](https://github.com/MRdevX/capo/compare/571790cb13296227027405ad86bf9093cbf790b1..v3.6.1) - 2026-12-23
+#### Bug Fixes
+- (**review**) list correctness findings and handle force-pushed re-reviews - ([571790c](https://github.com/MRdevX/capo/commit/571790cb13296227027405ad86bf9093cbf790b1)) - Mahdi Rashidi
+
+- - -
+
 ## [v3.6.0](https://github.com/MRdevX/capo/compare/baa18f07f1ae286031980e1efad5a34c484f0690..v3.6.0) - 2026-12-23
 #### Features
 - (**skills**) keep ticket lessons, reproduce first and slim self reviews - ([baa18f0](https://github.com/MRdevX/capo/commit/baa18f07f1ae286031980e1efad5a34c484f0690)) - Mahdi Rashidi
