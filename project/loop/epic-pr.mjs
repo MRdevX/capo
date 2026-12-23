@@ -2,7 +2,8 @@
 // The epic's pull request: opened as a draft when the first ticket lands, updated with each ticket, and marked ready
 // at the end. The branch itself is pushed by `agent-loop.mjs epic push`; run that first.
 //
-//   status   <branch>                 -> the PR, its state, and whether Finish still has to run
+//   status   <branch>                 -> the PR, its state, whether Finish still has to run, and `checks`, the PR's
+//                                        checks when the config lists `requiredChecks` (else null)
 //   publish  <branch> --data <file>   -> open or update the PR, and comment on the ticket that landed
 //                                        {title, overview, pr?, tickets: [{id, title, status, note?, reference?}],
 //                                         landed?: {id, title, gate, follow_ups, summary}}
@@ -20,17 +21,19 @@
 
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { epicChecks } from './lib/checks.mjs';
 import { fail, failWith, MAX_BUFFER, out, parseArgs } from './lib/cli.mjs';
 import { checkoutRoot, loopConfigOrFail } from './lib/config.mjs';
 import { checkTickets, FINISHED, finishedSha, notFinished, ticketComment, ticketMarker, withFinish, withProgress } from './lib/epic-body.mjs';
 import { CURRENT_REPO, gh, ghApi } from './lib/gh.mjs';
 import { mergedKeysIn } from './lib/issue-refs.mjs';
+import { readChecks } from './lib/merge-gate.mjs';
 import { answerMarker, feedbackFrom } from './lib/pr-feedback.mjs';
 import { prRef } from './lib/pull-request.mjs';
 
 const EXIT = { ok: 0, error: 1, gone: 3 };
 const BASE = 'main';
-const { id: ids } = loopConfigOrFail();
+const { id: ids, requiredChecks = [] } = loopConfigOrFail();
 const args = parseArgs(process.argv.slice(2));
 const [command, branch] = args.positional;
 
@@ -104,7 +107,8 @@ function status() {
   if (!pull) return out({ ok: true, pr: null, state: null });
   const open = stateOf(pull) === 'OPEN';
   const finished = finishedSha(pull.body);
-  out({ ok: true, pr: pull.html_url, state: stateOf(pull), draft: Boolean(pull.draft), needsFinish: open && finished !== head() });
+  const checks = open && requiredChecks.length > 0 ? epicChecks(readChecks(CURRENT_REPO, { headRefOid: pull.head.sha }), requiredChecks) : null;
+  out({ ok: true, pr: pull.html_url, state: stateOf(pull), draft: Boolean(pull.draft), needsFinish: open && finished !== head(), checks });
 }
 
 function publish() {

@@ -9,7 +9,7 @@ project.
 
 | Surface | Paths | Gate line in Acceptance | Ticket-mode gate | Skill | Host tool |
 | ------- | ----- | ----------------------- | ---------------- | ----- | --------- |
-| <name> | `<paths>` | `<gate>` green locally | `<gate scoped to --base>` | `<skill>` | <tool or none> |
+| <name> | `<paths>` | `<gate>` green locally | `<lint, typecheck and tests of the changed workspace>`, or `<gate scoped to --base>` without `requiredChecks` | `<skill>` | <tool or none> |
 
 ## Size line
 
@@ -34,4 +34,4 @@ Review skill: `review`. Cleanup skill: `cleanup`.
 | `bootstrap` | Run in each new worktree (install deps, seed env files), or null |
 | `cleanup` | Run before and after a loop to free disk, or null |
 | `mainWorkflow` | Workflow file whose last run on `main` must be green in workspace mode; null checks the latest run of any workflow |
-| `requiredChecks` | Check names (the job name, as `gh pr checks` lists it) that must have passed before `agent-merge.mjs` merges a PR. A listed check that has not reported yet keeps the PR pending until it does or the merge times out; without the key, a PR with no Actions check counts as green after the grace window |
+| `requiredChecks` | Check names (the job name, as `gh pr checks` lists it) that must have passed before `agent-merge.mjs` merges a PR. A listed check that has not reported yet keeps the PR pending until it does or the merge times out; without the key, a PR with no Actions check counts as green after the grace window. In epic mode it also says the PR runs the full gate: tickets then run quick checks only, and a red check is fixed before the next ticket |
