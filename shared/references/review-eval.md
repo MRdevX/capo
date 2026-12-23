@@ -44,7 +44,7 @@ exactly what the skill should learn to produce.
    - **Form**: labels present, lint clean, each claim traced to a line.
 5. Remove the worktree.
 
-A PR whose points `SKILL.md` already quotes is in-sample: use it to compare cost (agent runs), and
+A PR whose points `SKILL.md` or `teammate-pr.md` already quotes is in-sample: use it to compare cost (agent runs), and
 an out-of-sample PR for recall. Run the whole set after a large edit.
 
 ## Scores

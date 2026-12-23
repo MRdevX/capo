@@ -136,7 +136,7 @@ Both local layers miss `bash -c "…"`, `eval`, a script that pushes, a push thr
 | --- | --- | --- | --- | --- | --- |
 | [`alerts`](skills/alerts/SKILL.md) | skill | Debug | Triages a repository's open security alerts |  |  |
 | [`autopilot`](skills/autopilot/SKILL.md) | skill | Queue | Drains an epic, a Linear project, or the agent-ready queue unattended | onboard, refine, meadow |  |
-| [`build`](skills/build/SKILL.md) | skill | Build | Implement a planned ticket from docs/plans/&lt;ticket>.md in a loop | handle, plan, review, furio |  |
+| [`build`](skills/build/SKILL.md) | skill | Build | Implement a planned ticket from docs/plans/&lt;ticket>.md in a loop | debug, handle, plan, review, furio |  |
 | [`ci`](skills/ci/SKILL.md) | skill | CI | Finds why CI failed on a PR or branch | alerts, handle |  |
 | [`cleanup`](skills/cleanup/SKILL.md) | skill | Build | Boy-scout refactoring to the house rules | autopilot, christopher |  |
 | [`debug`](skills/debug/SKILL.md) | skill | Debug | Evidence loop for a production or staging problem | handle, incident, ticket, verify, harris, paulie |  |
@@ -155,7 +155,7 @@ Both local layers miss `bash -c "…"`, `eval`, a script that pushes, a push thr
 | [`pr`](skills/pr/SKILL.md) | skill | PR | Writes the pull request title and body in the house format (overview, before/after change table, breaking changes, affected endpoints, how to test, plus the project's extra sections), commits and pushes the branch, opens the PR as a draft, and answers or addresses review comments on the user's own PR | alerts, autopilot, build, handle, onboard, review, christopher | 1 references |
 | [`refine`](skills/refine/SKILL.md) | skill | Ticket | Brings a ticket up to the definition of ready from what the code, decision records, epic and siblings already settle, splits one past the size line into ready backlog sub-issues, and un-parks loop parks | autopilot, meadow |  |
 | [`retro`](skills/retro/SKILL.md) | skill | Setup | Monthly upkeep of capo's skills, agents and hooks |  | 2 scripts |
-| [`review`](skills/review/SKILL.md) | skill | Review | Reviews the changes since a fixed point (commit, branch, tag, or merge-base) on Standards, Spec, Security and Contracts, verifies every finding, and for a teammate's PR builds a plain-words review doc and posts the review with its verdict | build, handle, impact, infra-review, migration-check, pr, retro, ticket, christopher, furio, melfi, paulie, silvio | 2 references, 1 scripts |
+| [`review`](skills/review/SKILL.md) | skill | Review | Reviews the changes since a fixed point (commit, branch, tag, or merge-base) on Standards, Spec, Security and Contracts, verifies every finding, and for a teammate's PR builds a plain-words review doc and posts the review with its verdict | build, handle, impact, infra-review, migration-check, pr, retro, tdd, ticket, christopher, furio, melfi, paulie, silvio | 3 references, 1 scripts |
 | [`tdd`](skills/tdd/SKILL.md) | skill | Build | Test-driven development | build | 2 references |
 | [`ticket`](skills/ticket/SKILL.md) | skill | Ticket | Context and deploy state of a tracker ticket (Jira, Linear or GitHub issue) | debug, handle, impact, incident, plan, verify, christopher, melfi | 1 references |
 | [`today`](skills/today/SKILL.md) | skill | Day | Morning digest for the user | handle |  |
