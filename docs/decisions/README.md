@@ -43,5 +43,6 @@ Template: [`project/templates/decision-record.md`](../../project/templates/decis
 | [HR-0032](0032-verified-before-the-directory.md) | Get the publishing organization Verified before submitting to the plugin directory, and appeal what the guard needs | `accepted` | 2026-12-20 |
 | [HR-0033](0033-loop-proves-it-can-commit-and-push.md) | The loop proves it can sign and push before it claims a ticket, and waits instead of committing unsigned | `accepted` | 2026-12-23 |
 | [HR-0034](0034-lessons-go-into-tests-and-rules.md) | A ticket's lesson goes into a test or a project rule, debugging starts from a repeatable check, and a self review loads only its own steps | `accepted` | 2026-12-23 |
+| [HR-0035](0035-epic-pr-opens-with-the-first-ticket.md) | The epic PR opens as a draft with the first ticket, grows with each one, and has its review comments answered between tickets | `accepted` | 2026-12-23 |
 
 Cite these as **HR-NNNN** so they never collide with a project's own **DR-NNNN**.

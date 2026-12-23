@@ -106,9 +106,10 @@ behind a refinement lives in the description itself; the tracker keeps its histo
 
 | Marker | The whole comment |
 | ------ | ----------------- |
-| `Merged by the ticket loop` | `Merged by the ticket loop into <epic branch> (<sha>). Gate: <gate line>.` plus `Follow-ups: <id>, <id>` when debt was filed as tickets |
+| `Merged by the ticket loop` | `Merged by the ticket loop into <epic branch> (<sha>), in <epic PR>. Gate: <gate line>.` plus `Follow-ups: <id>, <id>` when debt was filed as tickets |
 | `Shipped by the ticket loop` | Workspace mode: `Shipped by the ticket loop: <PR> (merged \| open, merge exit <n>). Gate: <gate line>.` plus `Follow-ups:` as above |
-| `Epic PR opened by the ticket loop` | On the epic: `Epic PR opened by the ticket loop: <PR>. Merged: <id>, <id>. Parked: <id>.` |
+| `Epic PR opened by the ticket loop` | On the epic, when its first ticket lands: `Epic PR opened by the ticket loop: <PR>. It is a draft and grows with each ticket. Review comments on it are answered between tickets.` |
+| `Epic PR finished by the ticket loop` | On the epic, after a green Finish: `Epic PR finished by the ticket loop: <PR>. Merged: <id>, <id>. Parked: <id>.` |
 | `Parked by the ticket loop` | `Parked by the ticket loop: <one-line reason>.`, then numbered one-line questions, then `Reply and set Todo to continue.` A researched question is followed by its comparison: the options table, `Recommended:`, `Against it:`, `Reversible:` and the source links; the last line is then `Reply with the option, or "as recommended", and set Todo to continue.` |
 | `Decided by the ticket loop` | Only in a run with `--decide`. `Decided by the ticket loop:`, then one line per question: `<question> → <choice>, because <reason> (<link>). Undo: <what it costs>.` |
 | `Refined by the ticket loop` | `Refined by the ticket loop: description updated.` plus `Un-parked to Todo.` when it was parked |
