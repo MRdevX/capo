@@ -1,6 +1,12 @@
 # Changelog
 
 - - -
+## [v3.5.1](https://github.com/MRdevX/capo/compare/7955bebb55c71132e693a02346ca4309fdf2a3ea..v3.5.1) - 2026-12-23
+#### Bug Fixes
+- (**verify**) remove leftover merge-conflict text and lint for it - ([7955beb](https://github.com/MRdevX/capo/commit/7955bebb55c71132e693a02346ca4309fdf2a3ea)) - Mahdi Rashidi
+
+- - -
+
 ## [v3.5.0](https://github.com/MRdevX/capo/compare/0dba307eb378b5be7a29ebe2fd005d0c4b863180..v3.5.0) - 2026-12-23
 #### Features
 - (**autopilot**) prove signing and push access before claiming a ticket - ([0dba307](https://github.com/MRdevX/capo/commit/0dba307eb378b5be7a29ebe2fd005d0c4b863180)) - Mahdi Rashidi
