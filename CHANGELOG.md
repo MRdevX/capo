@@ -1,6 +1,12 @@
 # Changelog
 
 - - -
+## [v3.7.0](https://github.com/MRdevX/capo/compare/7a8fc59033958a550ad5e3de545f24575d2c110e..v3.7.0) - 2026-12-23
+#### Features
+- (**autopilot**) open the epic PR with the first ticket and grow it - ([7a8fc59](https://github.com/MRdevX/capo/commit/7a8fc59033958a550ad5e3de545f24575d2c110e)) - Mahdi Rashidi
+
+- - -
+
 ## [v3.6.1](https://github.com/MRdevX/capo/compare/571790cb13296227027405ad86bf9093cbf790b1..v3.6.1) - 2026-12-23
 #### Bug Fixes
 - (**review**) list correctness findings and handle force-pushed re-reviews - ([571790c](https://github.com/MRdevX/capo/commit/571790cb13296227027405ad86bf9093cbf790b1)) - Mahdi Rashidi
