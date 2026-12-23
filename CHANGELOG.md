@@ -1,6 +1,12 @@
 # Changelog
 
 - - -
+## [v3.6.0](https://github.com/MRdevX/capo/compare/baa18f07f1ae286031980e1efad5a34c484f0690..v3.6.0) - 2026-12-23
+#### Features
+- (**skills**) keep ticket lessons, reproduce first and slim self reviews - ([baa18f0](https://github.com/MRdevX/capo/commit/baa18f07f1ae286031980e1efad5a34c484f0690)) - Mahdi Rashidi
+
+- - -
+
 ## [v3.5.1](https://github.com/MRdevX/capo/compare/7955bebb55c71132e693a02346ca4309fdf2a3ea..v3.5.1) - 2026-12-23
 #### Bug Fixes
 - (**verify**) remove leftover merge-conflict text and lint for it - ([7955beb](https://github.com/MRdevX/capo/commit/7955bebb55c71132e693a02346ca4309fdf2a3ea)) - Mahdi Rashidi
