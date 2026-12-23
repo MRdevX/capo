@@ -30,6 +30,14 @@ export function checksFrom(checkRuns, workflowRuns, statuses) {
   ];
 }
 
+// What the loop does about the epic PR's checks between tickets. Only a check that failed is work: a cancelled run
+// was superseded by a newer push, and one that has not reported yet is read again on the next pass.
+export function epicChecks(checks, required) {
+  const failing = checks.filter((check) => check.bucket === 'fail').map(({ name, link }) => ({ name, link }));
+  if (failing.length > 0) return { state: 'red', failing };
+  return { state: verdict(checks, required).state === 'green' ? 'green' : 'pending', failing };
+}
+
 const unmet = (checks, required) =>
   required.filter((name) => !checks.some((check) => check.name === name && check.bucket === 'pass'));
 

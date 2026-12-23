@@ -5,7 +5,7 @@ const START = /<!-- capo:progress(?: finished=([0-9a-f]+))? -->/;
 const END = '<!-- capo:progress:end -->';
 
 const STATUSES = { landed: 'Landed', in_progress: 'In progress', parked: 'Parked', waiting: 'Waiting' };
-const IN_PROGRESS = '**In progress, do not merge yet.** Each landed ticket passed its own gate; the full gate runs at the end.';
+const IN_PROGRESS = '**In progress, do not merge yet.** Each landed ticket passed its own checks; the full gate runs at the end.';
 
 export const FINISHED = '**Finished.** The full gate and the review of the combined diff passed.';
 export const notFinished = (reason) => `**Not finished:** ${reason}`;

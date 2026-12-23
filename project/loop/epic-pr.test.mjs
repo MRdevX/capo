@@ -28,8 +28,8 @@ function commitFile(cwd, name, content, message) {
 }
 
 // A bare origin, the loop's checkout with an open epic worktree, and helpers to land tickets on it.
-function epicRepo() {
-  const loop = loopRepo({ tracker: 'linear', team: 'ABC' });
+function epicRepo(config) {
+  const loop = loopRepo({ tracker: 'linear', team: 'ABC', ...config });
   const { root, repo } = loop;
   git(repo, 'remote', 'set-url', 'origin', join(root, 'origin.git'));
   git(root, 'init', '--quiet', '--bare', '-b', 'main', 'origin.git');
@@ -67,9 +67,9 @@ function epicRepo() {
   };
 }
 
-const withEpic = (name, body) =>
+const withEpic = (name, body, config) =>
   test(name, () => {
-    const epic = epicRepo();
+    const epic = epicRepo(config);
     try {
       body(epic);
     } finally {
@@ -335,4 +335,27 @@ withEpic('finish reports a blocked draft switch, and publish undoes a finished P
   routes({ [FIND]: { body: [pull({ draft: false, body: progress('abc123') })] }, [PATCH]: { body: pull() }, 'pr ready': {} });
   assert.equal(pr('publish', { tickets: [ticket('ABC-1', 'landed')] }).status, 0);
   assert.deepEqual(ghCalls().find((call) => call.args.includes('--undo')).args, ['pr', 'ready', '12', '--undo']);
+});
+
+withEpic(
+  'status reports the failed checks of the pushed commit when the config lists required checks',
+  ({ land, pr, routes }) => {
+    land('ABC-1');
+    const run = { name: 'gate', status: 'completed', conclusion: 'failure', html_url: 'https://ci/gate', check_suite: { id: 1 } };
+    routes({
+      [FIND]: { body: [pull({ head: { sha: 'abc' } })] },
+      [`GET ${REPO}/commits/abc/check-runs?per_page=100`]: { body: [{ check_runs: [run] }] },
+      [`GET ${REPO}/actions/runs?head_sha=abc&per_page=100`]: { body: [{ workflow_runs: [{ check_suite_id: 1, name: 'Gate' }] }] },
+      [`GET ${REPO}/commits/abc/statuses?per_page=100`]: { body: [] },
+    });
+    assert.deepEqual(pr('status').json.checks, { state: 'red', failing: [{ name: 'gate', link: 'https://ci/gate' }] });
+  },
+  { requiredChecks: ['gate'] },
+);
+
+withEpic('status reads no checks when the config lists none', ({ land, pr, routes, ghCalls }) => {
+  land('ABC-1');
+  routes({ [FIND]: { body: [pull()] } });
+  assert.equal(pr('status').json.checks, null);
+  assert.equal(ghCalls().length, 1);
 });

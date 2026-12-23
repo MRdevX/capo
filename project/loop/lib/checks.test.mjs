@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { checksFrom, verdict } from './checks.mjs';
+import { checksFrom, epicChecks, verdict } from './checks.mjs';
 
 const check = (name, bucket) => ({ name, bucket, workflow: 'Gate' });
 
@@ -61,4 +61,12 @@ test('REST check runs and statuses map to the buckets gh pr checks gives', () =>
 
 test('a check run from no workflow has no workflow name, so it never counts as a gate', () => {
   assert.equal(checksFrom([run('codesmith', 'completed', 'success', 5)], [], [])[0].workflow, '');
+});
+
+test('only a failed check is work for the epic loop; cancelled and unreported ones wait', () => {
+  const failed = { ...check('ci', 'fail'), link: 'https://ci/1' };
+  assert.deepEqual(epicChecks([failed, check('lint', 'pending')], ['gate']), { state: 'red', failing: [{ name: 'ci', link: 'https://ci/1' }] });
+  assert.equal(epicChecks([check('gate', 'cancel')], ['gate']).state, 'pending');
+  assert.equal(epicChecks([check('lint', 'pass')], ['gate']).state, 'pending');
+  assert.deepEqual(epicChecks([check('gate', 'pass')], ['gate']), { state: 'green', failing: [] });
 });

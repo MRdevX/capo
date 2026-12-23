@@ -78,7 +78,7 @@ command is safe to repeat. JSON input goes in a scratchpad file.
 
 | Command | Use |
 | ------- | --- |
-| `status` | Returns `pr`, `state`, `draft`, `needsFinish` |
+| `status` | Returns `pr`, `state`, `draft`, `needsFinish`, `checks` (`{state, failing}`; null without `requiredChecks`) |
 | `publish --data F` | `{title, overview, pr, tickets, landed}`: opens or refreshes the PR; with `landed`, comments on that ticket |
 | `feedback` | Returns `open`, the comments to answer, and `ignored`, those of bots and people without write access: for the report, never to act on |
 | `reply --data F` | `[{key, body}]` |
@@ -130,6 +130,9 @@ tools the project's surfaces need (ticket-loop.md) and which exist.
    - PR open: `feedback`. When `open` is not empty, dispatch the implementer with `mode: review`,
      the epic worktree, those comments and the gate lines. Then `epic push`, then `reply` with its
      `replies`, in that order, so the commit links work. File its `debt` as in step 10.
+   - `checks.state` is `red`: hand its `failing` to the same `mode: review` dispatch, or to one of
+     its own when no comment is open, then `epic push`. Never wait for `pending`. Red again after
+     that, with no `green` seen between: claim nothing more and go to Finish.
 1. **Load.** The epic's order line once (`issue <epic>`), then the rank input. Epic mode adds
    `"epicBranch": "<branch>"` to it. MCP path: build `{mode, me, order, epicBranch, issues:
    [{id, title, status, labels, priority, assignee, hasChildren, blockedBy, branch, startedAt,
@@ -149,7 +152,8 @@ tools the project's surfaces need (ticket-loop.md) and which exist.
    and stop the run. Epic PR open: `publish` without `landed`, so it shows what is in progress.
 7. **Implement.** Dispatch the implementer (`model: <tier>`, `mode: ticket`, or `pr` in
    workspace mode) with worktree, branch, base, id, title, description, surfaces and their gate
-   lines and skills from ticket-loop.md. It returns `{outcome, commit, pr, summary, questions,
+   lines and skills from ticket-loop.md, and with `mode: ticket` whether the config lists
+   `requiredChecks` (the PR runs the full gate). It returns `{outcome, commit, pr, summary, questions,
    split, debt, gate, attempts, error}`. `stuck`: go to "When a commit or push fails
    mid-run". `too_big`: hand `split` to the refine skill, `worktree remove <id>`, back to 1.
 8. **Research** when it returned `parked`, as
