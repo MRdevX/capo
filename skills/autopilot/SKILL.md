@@ -39,9 +39,9 @@ which one it lives in. State names are the config's.
   [`deciding.md`](../../shared/references/deciding.md). Without it the research goes into the
   `Parked` comment and a person answers.
 
-Bounds for you and every subagent: never push to `main`, force-push, use `--no-verify`, or
-edit decision records or vendored house files. One implementer at a time. Tickets a person
-blocked or claimed stay theirs.
+Bounds for you and every subagent: never push to `main`, force-push, use `--no-verify`, commit
+unsigned where the project signs, or edit decision records or vendored house files. One
+implementer at a time. Tickets a person blocked or claimed stay theirs.
 
 ## Tracker
 
@@ -69,6 +69,19 @@ goes in a scratchpad file passed by path.
 blocked.
 
 ## 0. Preconditions
+
+First prove that this machine can commit and push, before anything is claimed:
+
+```bash
+node $LOOP/preflight.mjs
+```
+
+It makes one commit in a throwaway repo with this project's git settings, signed when
+`commit.gpgsign` is on, and runs `git push --dry-run` to `origin`, each with a 30-second limit.
+Non-zero: claim nothing and stop. Tell the user which check failed (`commit` or `push`), its
+`error` word for word, the signing `format` or the `remote`, and what to do about it (unlock or
+start the signer, sign in to the remote again). Script missing: the project's loop is older than
+this skill; stop and say to run the house-rules `sync`.
 
 ```bash
 MAIN=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
@@ -103,8 +116,8 @@ tools the project's surfaces need (ticket-loop.md) and which exist.
 7. **Implement.** Dispatch the implementer (`model: <tier>`, `mode: ticket`, or `pr` in
    workspace mode) with worktree, branch, base, id, title, description, surfaces and their gate
    lines and skills from ticket-loop.md. It returns `{outcome, commit, pr, questions, split,
-   debt, gate, attempts}`. `too_big`: hand `split` to the refine skill, `worktree remove <id>`,
-   back to 1.
+   debt, gate, attempts, error}`. `stuck`: go to "When a commit or push fails
+   mid-run". `too_big`: hand `split` to the refine skill, `worktree remove <id>`, back to 1.
 8. **Research** when it returned `parked`, as
    [`deciding.md`](../../shared/references/deciding.md) says: one `meadow` per researchable
    question, in one message. With `--decide` and every question passing its rule: one `Decided`
@@ -125,13 +138,36 @@ tools the project's surfaces need (ticket-loop.md) and which exist.
    - Always: `worktree remove <id>` and a ledger line `<id> | outcome | sha or PR | model |
      attempts | researched, decided`. Back to 1.
 
+## When a commit or push fails mid-run
+
+An implementer returns `stuck`, or your own `epic merge` or a push fails: run
+`node $LOOP/preflight.mjs`. It passes: the cause is something else; try the failed step once
+more, then handle its error as that step says. It fails:
+
+1. Tell the user now, not in the report: the check, its `error`, and which ticket waits.
+2. Keep the ticket claimed and its worktree as it is, since the work in it may be uncommitted.
+   Do not park it, run `worktree remove`, claim another ticket or dispatch an implementer.
+3. Do the work that needs no commit: triage the other open tickets in scope, waiting ones
+   included, and run `refine` on each that is not ready or too big (step 5, with its mode's
+   limits).
+4. Run the preflight again after each refined ticket, and every 15 minutes once none is left
+   (a background `sleep 900`, never a tight loop).
+5. It passes: finish the failed step first. For `stuck`, dispatch the implementer again in the
+   same worktree and mode, with its `error` and "commit or push what is there, then go on".
+   Then back to the pass.
+6. Still failing 8 hours after the first failure: stop, and report the ticket, its worktree
+   path and the `error`.
+
+Never get past it by turning signing off (`--no-gpg-sign`, `commit.gpgsign=false`), or by
+changing the key, the signer, the remote or its credentials. Those are the user's.
+
 ## Finish (epic mode)
 
 When rank exits 2 and `epic status <epic-branch>` shows `unpushed` > 0, dispatch the
 implementer with `mode: finish`, the epic worktree, the branch, the merged and parked ticket
 ids, and every decision you made with `--decide`. It merges `origin/main`, runs the full gate and one review on the combined diff, pushes, and
-opens the PR or updates the open one. It returns `{outcome, pr, gate, questions}`. One `Epic PR`
-comment on the epic. Red after its fix round: report the branch and the failure, push nothing.
+opens the PR or updates the open one. It returns `{outcome, pr, gate, questions, error}`;
+`stuck` goes the same way as for a ticket. One `Epic PR` comment on the epic. Red after its fix round: report the branch and the failure, push nothing.
 
 Pushed: `node $LOOP/agent-loop.mjs epic close <epic-branch>` (a re-run reopens it from
 `origin`), then the config's `cleanup`, and shut down any simulator or emulator you booted.
@@ -139,8 +175,8 @@ Pushed: `node $LOOP/agent-loop.mjs epic close <epic-branch>` (a re-run reopens i
 ## Stop when
 
 Nothing is claimable (after Finish); `--max N` tickets dispatched; a precondition broke
-mid-run; workspace mode only: `main-health` exits 7, three shipped in review mode, or two parks
-in a row.
+mid-run (signing and pushing have their own rule above); workspace mode only: `main-health`
+exits 7, three shipped in review mode, or two parks in a row.
 
 ## Report
 

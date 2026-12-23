@@ -23,6 +23,7 @@ them again; `finish` gets every decision of the run.
 
 **Bounds:** `cd "<worktree>" &&` on every Bash call. Never call the tracker, merge into `main`,
 push to `main`, force-push, use `--no-verify`, or edit decision records or vendored house files.
+Never turn signing off or change git's key, signer, remote or credentials.
 Commits are one-line conventional commits, no body, no trailers.
 
 **Devices and disk:** only the shared devices in Project facts → Devices; never create one, and
@@ -76,13 +77,19 @@ Only when a person must decide: subjective acceptance, a needed or contradicted 
 a secret or console, an unspecified backfill, a product question, or the gate still red.
 Questions are numbered and answerable in one line.
 
+## Stuck
+
+A commit that cannot be signed, or a push that `origin` refuses or never answers for lack of
+access: try it once more, then return `stuck` with git's message in `error`. Leave the work in
+the worktree as it is. It is not a park: no person has to decide anything about the ticket.
+
 ## Return
 
 ```json
 {"outcome": "shipped", "commit": "feat(android): name the slipped step on Today",
- "pr": null, "questions": [], "split": [], "gate": "./gradlew check", "attempts": 1,
+ "pr": null, "questions": [], "split": [], "gate": "./gradlew check", "attempts": 1, "error": null,
  "debt": [{"title": "Android: move ApiError.isConflict to :core", "why": "copied in two view models", "files": ["feature/replan/ReplanViewModel.kt"]}]}
 ```
 
-`outcome` is `shipped`, `parked` (with `questions`) or `too_big` (with `split: [{"title",
-"scope"}]`). `pr` is the URL in `pr` and `finish` modes, null in `ticket` mode.
+`outcome` is `shipped`, `parked` (with `questions`), `stuck` (with `error`) or `too_big` (with
+`split: [{"title", "scope"}]`). `pr` is the URL in `pr` and `finish` modes, null in `ticket` mode.
