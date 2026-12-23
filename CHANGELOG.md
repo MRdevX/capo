@@ -1,6 +1,12 @@
 # Changelog
 
 - - -
+## [v3.8.0](https://github.com/MRdevX/capo/compare/c925fea4dc7f0be2e5712e9cef71d7d75ffb2568..v3.8.0) - 2026-12-23
+#### Features
+- (**autopilot**) run quick checks per ticket when the epic PR runs the gate - ([c925fea](https://github.com/MRdevX/capo/commit/c925fea4dc7f0be2e5712e9cef71d7d75ffb2568)) - Mahdi Rashidi
+
+- - -
+
 ## [v3.7.0](https://github.com/MRdevX/capo/compare/7a8fc59033958a550ad5e3de545f24575d2c110e..v3.7.0) - 2026-12-23
 #### Features
 - (**autopilot**) open the epic PR with the first ticket and grow it - ([7a8fc59](https://github.com/MRdevX/capo/commit/7a8fc59033958a550ad5e3de545f24575d2c110e)) - Mahdi Rashidi
