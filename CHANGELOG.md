@@ -1,6 +1,12 @@
 # Changelog
 
 - - -
+## [v3.9.2](https://github.com/MRdevX/capo/compare/e3ea4ea7d7e7ea2e84d443aecb98a50fbab75563..v3.9.2) - 2026-12-24
+#### Build system
+- develop and run cloud sessions on node 26 lts - ([e3ea4ea](https://github.com/MRdevX/capo/commit/e3ea4ea7d7e7ea2e84d443aecb98a50fbab75563)) - Mahdi Rashidi
+
+- - -
+
 ## [v3.9.1](https://github.com/MRdevX/capo/compare/bb5ba2fe5c060009cd055f578343d9e4cfeade6e..v3.9.1) - 2026-12-24
 #### Bug Fixes
 - (**shared**) link skills by public URL so shared works without skills - ([87b145c](https://github.com/MRdevX/capo/commit/87b145cac962120e991af00110924b2079c98888)) - Mahdi Rashidi
