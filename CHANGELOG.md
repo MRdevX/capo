@@ -1,6 +1,12 @@
 # Changelog
 
 - - -
+## [v3.8.5](https://github.com/MRdevX/capo/compare/cf684723db814b6c9183319fd38dc4db4568ba82..v3.8.5) - 2026-12-24
+#### Tests
+- (**loop**) cover tracker commands and raise the loop line floor to 95 - ([cf68472](https://github.com/MRdevX/capo/commit/cf684723db814b6c9183319fd38dc4db4568ba82)) - Cursor Agent, Mahdi Rashidi
+
+- - -
+
 ## [v3.8.4](https://github.com/MRdevX/capo/compare/a9b4aebe39a958633f7841df402008272a790432..v3.8.4) - 2026-12-24
 #### Continuous Integration
 - (**coverage**) print traced Python statement and branch coverage - ([a9b4aeb](https://github.com/MRdevX/capo/commit/a9b4aebe39a958633f7841df402008272a790432)) - Cursor Agent, Mahdi Rashidi
