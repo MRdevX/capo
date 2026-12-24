@@ -285,13 +285,44 @@ def selftest():
     assert men[2] == {"type": "mention", "attrs": {"id": "5b10ac", "text": "@Ana B"}}, men
     card = convert("<https://github.com/o/r/pull/1>")["content"][0]["content"][0]
     assert card == {"type": "inlineCard", "attrs": {"url": "https://github.com/o/r/pull/1"}}, card
-    for bad in ["> [!info]\n> | a |\n> | - |", "> [!tip]\n> x", "| a | b |\n| - | - |\n| 1 |", "```\nx"]:
+    for bad in ["> [!info]\n> | a |\n> | - |", "> [!tip]\n> x", "| a | b |\n| - | - |\n| 1 |", "```\nx",
+                "| a | b |\n| 1 | 2 |", "  - orphan", "> [!panel]\n> x"]:
         try:
             convert(bad)
         except ValueError:
             continue
         raise AssertionError(f"should have failed: {bad!r}")
+    quote = convert("> quoted\n> still quoted")["content"][0]
+    assert quote["type"] == "blockquote" and [n.get("text") for n in quote["content"][0]["content"]] == ["quoted", None, "still quoted"], quote
+    headed = convert("> [!info] Heads up\n> body")["content"][0]
+    assert headed["attrs"] == {"panelType": "info"} and headed["content"][0]["content"][0]["text"] == "Heads up", headed
+    plain = convert("```\nno lang\n```")["content"][0]
+    assert plain["type"] == "codeBlock" and "attrs" not in plain, plain
+    wrapped = convert("- one\n  continued")["content"][0]["content"][0]["content"][0]["content"][0]["text"]
+    assert wrapped == "one continued", wrapped
+    nested = convert("- parent\n  - child\n    continued")["content"][0]["content"][0]["content"][1]
+    assert nested["type"] == "bulletList" and nested["content"][0]["content"][0]["content"][0]["text"] == "child continued", nested
+    cli()
     print("md2adf selftest ok")
+
+
+def cli():
+    """The command line: a file, stdin, a convert error, and a usage error."""
+    import subprocess
+    import tempfile
+    here = __file__
+    with tempfile.TemporaryDirectory() as tmp:
+        draft = f"{tmp}/draft.md"
+        open(draft, "w", encoding="utf-8").write("Hello\n")
+        got = subprocess.run([sys.executable, here, draft], capture_output=True, text=True)
+        assert got.returncode == 0 and json.loads(got.stdout)["content"][0]["content"][0]["text"] == "Hello", got
+        got = subprocess.run([sys.executable, here, "-"], input="Hi\n", capture_output=True, text=True)
+        assert got.returncode == 0 and json.loads(got.stdout)["content"][0]["content"][0]["text"] == "Hi", got
+        open(draft, "w", encoding="utf-8").write("| a | b |\n| 1 | 2 |\n")
+        got = subprocess.run([sys.executable, here, draft], capture_output=True, text=True)
+        assert got.returncode != 0 and "md2adf:" in got.stderr, got
+        got = subprocess.run([sys.executable, here], capture_output=True, text=True)
+        assert got.returncode != 0 and "md2adf.py" in (got.stderr + got.stdout), got
 
 
 if __name__ == "__main__":

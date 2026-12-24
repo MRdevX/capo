@@ -128,17 +128,24 @@ def main(argv):
 def selftest():
     import tempfile
     proto = ("service Orders {{ rpc GetOrder (OrderQuery) returns (Order); {extra} }}\n"
-             "message OrderQuery {{ string id = 1; }}\nmessage Order {{ {fields} }}\nmessage Audit {{ string actor = 1; }}\n")
+             "message OrderQuery {{ string id = 1; }}\nmessage Order {{ {fields} }}\nenum Status {{ OPEN = 0; }}\nmessage Audit {{ string actor = 1; }}\n")
     base = {
         "proto/orders.proto": proto.format(extra="rpc PurgeOrders (OrderQuery) returns (Audit);", fields="string id = 1; Money total = 2;") + "message Money { int64 cents = 1; }\n",
         "src/orders.controller.ts": "@Controller({ path: 'orders', version: '2' })\nexport class OrdersController {\n  @Get(':id/invoice')\n  invoice() {}\n  @Post()\n  create() {}\n}\n",
         "src/orders.types.ts": "export interface CreateOrderRequest {\n  sku: string;\n  note?: string;\n}\nexport function formatTotal() {}\n",
+        "src/orders.routes.ts": "app.setGlobalPrefix('api');\napp.get('/orders', list);\n",
+        "src/named.ts": "export { formatTotal };\n",
+        "src/orders.py": "def format_total():\n    return 1\n",
+        "src/orders.go": "func FormatTotal() {}\ntype Order struct{}\n",
         "schema/order-placed.json": '{"properties": {"orderId": {}, "placedAt": {}}, "required": ["orderId"]}\n',
-        "openapi.yaml": "paths:\n  /orders/{id}/refund:\n    post:\n      summary: x\n",
+        "schema/order.yaml": "# keep\nrequired:\n  - orderId\n",
+        "schema/broken.json": "{not json\n",
+        "openapi.yaml": "# generated\npaths:\n  /orders/{id}/refund:\n    post:\n      summary: x\n  /orders:\n    get:\n      summary: y\n",
         "proto/billing.proto": "package billing;\nmessage Order { string invoice = 1; }\n",
     }
-    consumer = {"lib/client.rb": "stub.get_order(query)\n", "src/api.ts": "http.get(`/v2/orders/${id}/invoice`)\nimport { formatTotal } from 'orders'\nconst body: CreateOrderRequest = {}\n",
-                "src/events.ts": "on('order-placed', (e) => e.placedAt)\nhttp.post('/orders/' + id + '/refund')\n", "node_modules/x/index.js": "purge_orders()\n"}
+    consumer = {"lib/client.rb": "stub.get_order(query)\n", "src/api.ts": "http.get(`/v2/orders/${id}/invoice`)\nimport { formatTotal } from 'orders'\nimport { format_total } from 'orders'\nFormatTotal()\nhttp.get('/orders')\nconst status: Status = 'OPEN'\nconst body: CreateOrderRequest = {}\n",
+                "src/events.ts": "on('order-placed', (e) => e.placedAt)\nhttp.post('/orders/' + id + '/refund')\n", "node_modules/x/index.js": "purge_orders()\n",
+                "lib/purge.pb.go": "PurgeOrders()\n", "yarn.lock": "GetOrder\n"}
     def edit(path, old, new):
         return path, base[path].replace(old, new)
     cases = [
@@ -159,6 +166,19 @@ def selftest():
         ("payload key removed", edit("schema/order-placed.json", ', "placedAt": {}', ""), 2, "key `properties.placedAt` removed"),
         ("payload key now required", edit("schema/order-placed.json", '["orderId"]', '["orderId", "placedAt"]'), 2, "is now required"),
         ("openapi method changed", edit("openapi.yaml", "post:", "put:"), 2, "route `POST /orders/{id}/refund` removed or changed"),
+        ("rpc signature changed", edit("proto/orders.proto", "rpc GetOrder (OrderQuery) returns (Order);", "rpc GetOrder (OrderQuery) returns (Audit);"), 2, "rpc `GetOrder` (OrderQuery) -> (Order) is now (OrderQuery) -> (Audit)"),
+        ("rpc added", edit("proto/orders.proto", "rpc GetOrder (OrderQuery) returns (Order);", "rpc GetOrder (OrderQuery) returns (Order); rpc ListOrders (OrderQuery) returns (Order);"), 0, "rpc `ListOrders` added"),
+        ("message added", edit("proto/orders.proto", "message Audit { string actor = 1; }\n", "message Audit { string actor = 1; }\nmessage Extra { string x = 1; }\n"), 0, "message `Extra` added"),
+        ("enum value renumbered", edit("proto/orders.proto", "OPEN = 0;", "OPEN = 1;"), 2, "`Status.OPEN` = 0: number 0 is now 1"),
+        ("shape field removed", edit("src/orders.types.ts", "  note?: string;\n", ""), 2, "field `CreateOrderRequest.note` removed"),
+        ("shape field retyped", edit("src/orders.types.ts", "sku: string;", "sku: number;"), 2, "field `CreateOrderRequest.sku`: `string` is now `number`"),
+        ("router path removed", edit("src/orders.routes.ts", "app.get('/orders', list);\n", ""), 2, "route `GET /orders` removed or changed"),
+        ("global prefix changed", edit("src/orders.routes.ts", "setGlobalPrefix('api')", "setGlobalPrefix('v2')"), 1, "route `PREFIX /api` removed or changed"),
+        ("named export removed", edit("src/named.ts", "export { formatTotal };\n", "export { other };\n"), 2, "exported `formatTotal` removed"),
+        ("python export removed", edit("src/orders.py", "def format_total():\n    return 1\n", "def other():\n    return 1\n"), 2, "exported `format_total` removed"),
+        ("go export removed", edit("src/orders.go", "func FormatTotal() {}\n", ""), 2, "exported `FormatTotal` removed"),
+        ("yaml required added", edit("schema/order.yaml", "  - orderId\n", "  - orderId\n  - placedAt\n"), 2, "`required[placedAt]` is now required"),
+        ("invalid json stays quiet", edit("schema/broken.json", "{not json\n", "{still bad\n"), 0, "1 changed"),
     ]
     with tempfile.TemporaryDirectory() as tmp:
         api, web = os.path.join(tmp, "api"), os.path.join(tmp, "web")
@@ -176,7 +196,9 @@ def selftest():
         run("git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "base")
         def check(*extra):
             return run(sys.executable, os.path.abspath(__file__), "main", *extra)
-        globs = ["--contract", "proto/**/*.proto", "--contract", "src/*.controller.ts", "--contract", "src/orders.types.ts", "--contract", "schema", "--contract", "openapi.yaml"]
+        globs = ["--contract", "proto/**/*.proto", "--contract", "src/*.controller.ts", "--contract", "src/orders.types.ts",
+                 "--contract", "src/orders.routes.ts", "--contract", "src/named.ts", "--contract", "src/orders.py", "--contract", "src/orders.go",
+                 "--contract", "schema", "--contract", "openapi.yaml"]
         for name, change, want, text in cases:
             write(api, base)
             if change:
@@ -189,10 +211,16 @@ def selftest():
         for name, extra in (("missing consumer", [*globs, "--consumer", os.path.join(tmp, "gone")]), ("glob matches nothing", ["--contract", "grpc/**/*.proto"]), ("no contract", [])):
             got = check(*extra)
             assert got.returncode == 3 and got.stderr and "VERDICT" not in got.stdout, (name, got.returncode, got.stdout)
+        got = run(sys.executable, os.path.abspath(__file__), "no-such-base", *globs)
+        assert got.returncode == 3 and "unknown base ref" in got.stderr, ("unknown base", got.returncode, got.stderr)
+        os.remove(os.path.join(api, "schema/order-placed.json"))
+        got = check(*globs, "--consumer", web)
+        assert got.returncode == 2 and "contract file removed or moved" in got.stdout, ("removed json", got.returncode, got.stdout)
+        write(api, base)
         os.rename(os.path.join(api, "proto"), os.path.join(api, "moved"))
         got = check(*globs, "--consumer", web)
         assert got.returncode == 2 and "rpc `GetOrder` removed" in got.stdout, ("moved protos must not pass", got.returncode, got.stdout)
-    print(f"contract-check selftest ok ({len(cases) + 5} cases)")
+    print(f"contract-check selftest ok ({len(cases) + 7} cases)")
 
 if __name__ == "__main__":
     selftest() if sys.argv[1:] == ["--selftest"] else sys.exit(main(sys.argv[1:]))

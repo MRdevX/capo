@@ -89,7 +89,7 @@ test('the measurement command prints statement and branch numbers and exits 0', 
   assert.equal(ran.status, 0, ran.stderr || ran.stdout);
   assert.match(ran.stdout, /python collector: \d+\.\d+/);
   assert.match(ran.stdout, /python statements \d+\.\d+% \(\d+\/\d+\) branches \d+\.\d+% \(\d+\/\d+\) floor \d+/);
-  assert.match(ran.stdout, /skills\/impact\/scripts\/contract-check\.py statements 9\d\.\d+% /);
+  assert.match(ran.stdout, /skills\/impact\/scripts\/contract-check\.py statements (?:9\d|100)\.\d+% /);
   assert.match(ran.stdout, /skills\/impact\/scripts\/contract_parsers\.py statements /);
 });
 

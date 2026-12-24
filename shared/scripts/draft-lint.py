@@ -146,8 +146,37 @@ def selftest():
     jira = lint("**Fixed.** Job 123e4567-e89b-12d3-a456-426614174000 at 2026-11-20T09:14\n> [!NOTE]\n"
                 "<https://github.com/o/r/pull/1>\n[PR](https://github.com/o/r/pull/1)", "md", False)
     assert [m.split(": ")[1] for m in jira] == ["UUID", "UTC timestamp", "GitHub alert in a Jira draft; use lowercase md2adf callouts"], jira
+    blocker = {"path": "a.ts", "line": 3, "body": "**Blocker:** a failed clean is only logged."}
+    assert "COMMENT with 1 Blocker" in "\n".join(lint_review(
+        {"event": "COMMENT", "body": "Commenting: 1 blocker.", "comments": [blocker]}))
+    crowded = [{"path": "a.ts", "line": n, "body": f"**Suggestion:** cut the unused branch {n}."} for n in range(1, 8)]
+    assert "7 comments" in "\n".join(lint_review(
+        {"event": "COMMENT", "body": "Commenting: 7 suggestions.", "comments": crowded}))
     fixtures()
+    cli()
     print("draft-lint selftest ok")
+
+
+def cli():
+    """The command line: one draft path, --github, a review JSON, and a usage error."""
+    import subprocess
+    import tempfile
+    here = str(pathlib.Path(__file__).resolve())
+    with tempfile.TemporaryDirectory() as tmp:
+        clean = pathlib.Path(tmp) / "ok.md"
+        clean.write_text("Looks good.\n", encoding="utf-8")
+        got = subprocess.run([sys.executable, here, str(clean)], capture_output=True, text=True)
+        assert got.returncode == 0 and "draft-lint: clean" in got.stdout, got
+        dirty = pathlib.Path(tmp) / "bad.gh.md"
+        dirty.write_text("See https://example.com/very/long\n", encoding="utf-8")
+        got = subprocess.run([sys.executable, here, "--github", str(dirty)], capture_output=True, text=True)
+        assert got.returncode == 1 and "bare URL" in got.stdout, got
+        review = pathlib.Path(tmp) / "review.json"
+        review.write_text('{"event": "COMMENT", "body": "Commenting.", "comments": []}', encoding="utf-8")
+        got = subprocess.run([sys.executable, here, str(review)], capture_output=True, text=True)
+        assert got.returncode == 0 and "draft-lint: clean" in got.stdout, got
+        got = subprocess.run([sys.executable, here], capture_output=True, text=True)
+        assert got.returncode == 1 and "draft-lint.py" in (got.stderr + got.stdout), got
 
 
 def fixtures():
