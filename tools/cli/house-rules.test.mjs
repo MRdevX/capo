@@ -260,3 +260,59 @@ test('sync removes a machine-only skill a project got from an earlier sync', () 
   assert.equal(existsSync(join(project, '.agents/skills/retro')), false);
   assert.ok(existsSync(join(project, '.agents/skills/review/SKILL.md')));
 });
+
+test('sync --plugin drops the vendored capo skills and agents, keeps the project ones, and enables the plugin', () => {
+  const project = gitProject();
+  syncProject(project);
+  const own = '.agents/skills/acme-deploy/SKILL.md';
+  mkdirSync(dirname(join(project, own)), { recursive: true });
+  writeFileSync(join(project, own), '---\nname: acme-deploy\n---\n');
+  const settingsPath = join(project, '.claude/settings.json');
+  const settings = JSON.parse(readFileSync(settingsPath, 'utf8'));
+  writeFileSync(settingsPath, JSON.stringify({ ...settings, enabledPlugins: { 'capo@capo': false, 'other@market': true } }));
+
+  ok(['sync', `--project=${project}`, '--plugin']);
+  const lockPath = join(project, '.agents/house-rules.lock.json');
+  const lock = JSON.parse(readFileSync(lockPath, 'utf8'));
+  assert.equal(lock.skills, 'plugin');
+  assert.deepEqual(Object.keys(lock.files).filter((file) => file.startsWith('.agents/skills/') || file.startsWith('.claude/agents/')), []);
+  assert.deepEqual(readdirSync(join(project, '.agents/skills')), ['acme-deploy']);
+  assert.equal(existsSync(join(project, '.claude/agents')), false);
+  assert.ok(existsSync(join(project, '.agents/hooks/guard-bash.sh')));
+  assert.ok(existsSync(join(project, '.agents/shared/references/output.md')));
+
+  const after = JSON.parse(readFileSync(settingsPath, 'utf8'));
+  assert.deepEqual(after.enabledPlugins, { 'capo@capo': true, 'other@market': true });
+  assert.deepEqual(after.extraKnownMarketplaces.capo, { source: { source: 'github', repo: 'MRdevX/capo' } });
+  assert.ok(after.hooks.PreToolUse.length);
+
+  assert.doesNotMatch(syncProject(project), /lock\.json|settings\.json|\.agents\/skills\//);
+  assert.equal(JSON.parse(readFileSync(lockPath, 'utf8')).skills, 'plugin');
+});
+
+test('status flags a plugin enabled beside vendored skills and a plugin-mode project without it', () => {
+  const root = mkdtempSync(join(tmpdir(), 'house-rules-root-'));
+  const twice = join(root, 'org/twice');
+  const off = join(root, 'org/off');
+  const clean = join(root, 'org/clean');
+  for (const project of [twice, off, clean]) {
+    mkdirSync(project, { recursive: true });
+    execFileSync('git', ['init', '--quiet'], { cwd: project });
+  }
+  syncProject(twice);
+  ok(['sync', `--project=${off}`, '--plugin']);
+  ok(['sync', `--project=${clean}`, '--plugin']);
+  const enable = (project, value) => {
+    const path = join(project, '.claude/settings.json');
+    writeFileSync(path, JSON.stringify({ ...JSON.parse(readFileSync(path, 'utf8')), enabledPlugins: { 'capo@capo': value } }));
+  };
+  enable(twice, true);
+  enable(off, false);
+
+  const result = cli(['status', `--root=${root}`]);
+  assert.equal(result.status, 0, result.stderr);
+  const line = (repo) => result.stdout.split('\n').find((text) => text.includes(`org/${repo}`)) ?? '';
+  assert.match(line('twice'), /each loads twice; run sync --plugin/);
+  assert.match(line('off'), /capo@capo is not enabled/);
+  assert.doesNotMatch(line('clean'), /behind the source|loads twice|not enabled/);
+});

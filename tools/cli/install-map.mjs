@@ -20,6 +20,10 @@ export const sourcePaths = {
 export const listSkills = () => readdirSync(sourcePaths.skills).filter((name) => existsSync(join(sourcePaths.skills, name, 'SKILL.md')));
 export const listAgents = () => readdirSync(sourcePaths.agents).filter((name) => name.endsWith('.md'));
 
+// The plugin a project enables with `sync --plugin` in place of vendored skills and agents.
+export const capoPlugin = 'capo@capo';
+export const capoMarketplace = { capo: { source: { source: 'github', repo: 'MRdevX/capo' } } };
+
 // Skills a machine gets from `install` and projects never get from `sync`.
 export const machineSkills = ['onboard', 'retro'];
 

@@ -8,14 +8,14 @@ import { sync } from './commands/sync.mjs';
 import { source } from './install-map.mjs';
 import { JsonFileError } from './lib/fs.mjs';
 
-const USAGE = 'Usage: house-rules <install|sync|status> [--dry-run] [--global] [--project=<dir>] [--root=<dir>]';
+const USAGE = 'Usage: house-rules <install|sync|status> [--dry-run] [--global] [--plugin] [--project=<dir>] [--root=<dir>]';
 
 function parse(argv) {
   try {
     return parseArgs({
       args: argv,
       allowPositionals: true,
-      options: { 'dry-run': { type: 'boolean' }, global: { type: 'boolean' }, project: { type: 'string' }, root: { type: 'string' } },
+      options: { 'dry-run': { type: 'boolean' }, global: { type: 'boolean' }, plugin: { type: 'boolean' }, project: { type: 'string' }, root: { type: 'string' } },
     });
   } catch (error) {
     console.error(`house-rules: ${error.message}\n${USAGE}`);
@@ -32,7 +32,7 @@ const context = { dryRun, report };
 
 const commands = {
   install: () => install({ ...context, globalInstall: Boolean(values.global) }),
-  sync: () => sync({ ...context, project: resolve(values.project ?? process.cwd()) }),
+  sync: () => sync({ ...context, plugin: Boolean(values.plugin), project: resolve(values.project ?? process.cwd()) }),
   status: () => status({ ...context, root: resolve(values.root ?? process.env.HOUSE_RULES_ROOT ?? dirname(dirname(source))) }),
 };
 if (!commands[command] || positionals.length > 1) {

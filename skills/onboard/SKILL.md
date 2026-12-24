@@ -15,10 +15,11 @@ shell variable, so copy the path as written here), the checkout behind a global 
 (clone it from `https://github.com/MRdevX/capo` if none exists). Work in the project's main
 checkout on a branch, never on `main`.
 
-A project that only uses the plugin needs steps 1, 2, 4 and 8, plus a copy of the rules: copy
-`$HR/house-rules.md` to `.agents/house-rules.md` so `AGENTS.md` imports it with
-`@.agents/house-rules.md`, the same line a vendored project uses. Skip step 3: do not vendor
-skills into a project that also has the plugin enabled, or each skill loads twice.
+A project whose sessions all have the plugin (on every machine, and in the cloud through the
+owner's claude.ai account) takes its skills from the plugin: in step 3 run `sync --plugin`, which
+vendors the rules, hooks and loop but not capo's skills and agents, and enables `capo@capo` in
+`.claude/settings.json`. Never vendor skills into a project that also has the plugin enabled, or
+each skill loads twice ([HR-0040](https://github.com/MRdevX/capo/blob/main/docs/decisions/0040-plugin-for-skills-sync-for-the-rest.md)).
 
 ## 1. Learn the repo before writing anything
 
@@ -45,7 +46,10 @@ pulls `~/.house-rules`, so cloud sessions and colleagues need nothing else. Othe
 directly. Sync also merges the house hooks (Bash guard, format on edit, context after compaction)
 and the house `permissions.deny` rules into `.claude/settings.json`. Before the first sync, show the
 user what it will write (`sync --dry-run` lists every file and the settings change) and wait for
-their go. Then link the skills:
+their go. Ask whether the project's sessions all have the capo plugin; if so, add `--plugin` to
+the sync (the lock remembers it). A cloud session loads the plugin only when it is added to the
+owner's claude.ai account, not from the repo's settings. Then link the skills, which in plugin mode
+are only the project's own:
 
 ```bash
 pnpm house-rules:sync        # or: node ~/.house-rules/tools/cli/house-rules.mjs sync --project=.
