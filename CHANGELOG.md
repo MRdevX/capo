@@ -1,6 +1,12 @@
 # Changelog
 
 - - -
+## [v3.8.9](https://github.com/MRdevX/capo/compare/833abf97fc6f890468a08ae1e967a7f7632a0010..v3.8.9) - 2026-12-24
+#### Continuous Integration
+- (**release**) publish a GitHub release on every merge to main (#44) - ([833abf9](https://github.com/MRdevX/capo/commit/833abf97fc6f890468a08ae1e967a7f7632a0010)) - Mahdi Rashidi, Cursor Agent
+
+- - -
+
 ## [v3.8.8](https://github.com/MRdevX/capo/compare/144fbed53d3f08cdc17539a6797c5c01d3626e83..v3.8.8) - 2026-12-24
 #### Tests
 - (**coverage**) raise Python statement floor to 95 (#43) - ([144fbed](https://github.com/MRdevX/capo/commit/144fbed53d3f08cdc17539a6797c5c01d3626e83)) - Mahdi Rashidi, Cursor Agent
