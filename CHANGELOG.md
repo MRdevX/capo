@@ -1,6 +1,12 @@
 # Changelog
 
 - - -
+## [v3.8.4](https://github.com/MRdevX/capo/compare/a9b4aebe39a958633f7841df402008272a790432..v3.8.4) - 2026-12-24
+#### Continuous Integration
+- (**coverage**) print traced Python statement and branch coverage - ([a9b4aeb](https://github.com/MRdevX/capo/commit/a9b4aebe39a958633f7841df402008272a790432)) - Cursor Agent, Mahdi Rashidi
+
+- - -
+
 ## [v3.8.3](https://github.com/MRdevX/capo/compare/1ec9c9de85b84e1e949b3ad065620ac88f3c1145..v3.8.3) - 2026-12-24
 #### Bug Fixes
 - (**loop**) drain the preflight dummy signer stdin - ([e8e4af4](https://github.com/MRdevX/capo/commit/e8e4af439414f53d61af1906f4bb3ff6c259f2c8)) - Cursor Agent
