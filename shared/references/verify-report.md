@@ -28,7 +28,7 @@ All of this stays in the evidence folder, never in the comment:
 
 Never post a screenshot that shows the user's camera, face, or anything personal; keep those local and say "I left out the in-call screenshots" if the call itself was the proof. Codes from a cancelled test session are fine to show.
 
-They go into the comment inline, not as loose attachments: steps in [`../SKILL.md`](../../skills/verify/SKILL.md) section 5.
+They go into the comment inline, not as loose attachments: steps in [the `verify` skill](https://github.com/MRdevX/capo/blob/main/skills/verify/SKILL.md) section 5.
 
 ## Example
 

@@ -149,3 +149,14 @@ test('a file the plugin directory refuses fails: over 256 KiB, a binary that is 
   assert.match(directoryProblems(root, ['tool.bin']).join(), /tool\.bin: a binary that is not an image/);
   assert.match(directoryProblems(root, Array(513).fill('ok.md')).join(), /^513 files/);
 });
+
+test('a shared file links a skill by its public URL, since a plugin-mode project has no skills', () => {
+  const root = mkdtempSync(join(tmpdir(), 'lint-shared-skill-'));
+  mkdirSync(join(root, 'shared/references'), { recursive: true });
+  mkdirSync(join(root, 'skills/verify'), { recursive: true });
+  writeFileSync(join(root, 'skills/verify/SKILL.md'), '');
+  const file = join(root, 'shared/references/x.md');
+  const problems = linkProblems(file, '[v](../../skills/verify/SKILL.md) [u](https://github.com/MRdevX/capo/blob/main/skills/verify/SKILL.md)', root);
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /`\.\.\/\.\.\/skills\/verify\/SKILL\.md` points into a skill/);
+});
