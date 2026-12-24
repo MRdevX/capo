@@ -5,7 +5,7 @@
 # best-effort and the slow ones run in parallel.
 set -uo pipefail
 
-NODE_MAJOR=24
+NODE_MAJOR=26
 PNPM_MAJOR=11
 TYPST_VERSION=0.15.1
 # The digest GitHub publishes for typst-x86_64-unknown-linux-musl.tar.xz of that release.
