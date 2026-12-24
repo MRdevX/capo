@@ -197,6 +197,9 @@ detail that is true for one owner only is a Project fact, never skill text
   switched off by default without a decision record.
 - New dependencies, base images and CI actions are pinned (lockfile, digest or commit SHA) and
   come with the fewest permissions that work.
+- A public repository never runs a job on a self-hosted runner: a fork's pull request could run
+  code on it. Private repositories run CI on the workstation first
+  ([HR-0043](https://github.com/MRdevX/capo/blob/main/docs/decisions/0043-workstation-runners-first.md)).
 - A change that collects, stores or shares data about people in a new way is flagged to the
   person in the **Data protection** fact before it goes live.
 - The scan and the review pass: [`security.md`](shared/references/security.md), agent `furio`
