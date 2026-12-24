@@ -19,10 +19,11 @@ has the shape of a skill, agent or script.
 
 ## Releases
 
-Nobody bumps a version or edits `CHANGELOG.md` by hand ([HR-0024](docs/decisions/0024-releases-from-conventional-commits.md)).
+Nobody bumps a version, edits `CHANGELOG.md` or publishes a release by hand
+([HR-0039](docs/decisions/0039-publish-release-on-every-merge.md)).
 A merge to `main` makes one version commit from the conventional commits since the last one
 (`feat` is a minor, a breaking change a major, anything else a patch), writes the changelog
-entry and rolls one draft release. Publishing the draft is the release.
+entry and publishes that version's GitHub release.
 
 ## Trying your change
 

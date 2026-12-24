@@ -2,10 +2,10 @@
 id: 0024
 title: Versions, the changelog and the draft release come from conventional commits on every merge
 issues: []
-status: accepted
+status: superseded
 date: 2026-12-16
 supersedes: []
-superseded_by: []
+superseded_by: [HR-0039]
 related: []
 areas: [tooling]
 ---
