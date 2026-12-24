@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readdirSync, readlinkSync, rmSync, unlinkSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { projectPaths, source } from '../install-map.mjs';
-import { isSymlink, link, readJson, sha256, writeJson } from '../lib/fs.mjs';
+import { link, readJson, sha256, writeJson } from '../lib/fs.mjs';
 import { vendoredCopies } from '../lib/inventory.mjs';
 import { mergeHouseHooks } from '../settings-hooks.mjs';
 import { mergeHouseDenyRules } from '../settings-permissions.mjs';
@@ -63,13 +63,6 @@ function syncSettings({ path, settings }, writtenDenyRules, plugin, { dryRun, re
   return written;
 }
 
-function unlinkShared(project, { dryRun, report }) {
-  const path = join(project, projectPaths.sharedLink);
-  if (!isSymlink(path) || join(project, '.claude', readlinkSync(path)) !== join(project, projectPaths.shared)) return;
-  if (!dryRun) unlinkSync(path);
-  report('removed', path, 'the plugin brings its own shared files');
-}
-
 // Plugin mode is kept in the lock, so a plain sync after `sync --plugin` stays in it.
 export const usesPlugin = (lock) => lock?.skills === 'plugin';
 
@@ -85,8 +78,7 @@ export function sync({ project, plugin: pluginFlag = false, ...context }) {
   const files = copyFiles(project, copies, context);
 
   // Subagents live in .claude/agents and cite ../shared, so .claude needs the folder beside them.
-  if (plugin) unlinkShared(project, context);
-  else link(join(project, projectPaths.shared), join(project, projectPaths.sharedLink), context, { relativeTarget: true });
+  link(join(project, projectPaths.shared), join(project, projectPaths.sharedLink), context, { relativeTarget: true });
   const denyRules = syncSettings(settings, previous?.denyRules, plugin, context);
 
   const lock = { source: 'github.com/MRdevX/capo', commit, ...(plugin && { skills: 'plugin' }), files, denyRules };
