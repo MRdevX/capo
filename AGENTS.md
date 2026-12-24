@@ -15,9 +15,10 @@ Shared coding rules, capo's skills and subagents: a public Claude Code plugin, a
 
 | Command | Does |
 | --- | --- |
-| `npm run check` | Coverage judgement (the suite under Node's V8 coverage, loop copies remapped onto `project/loop/`), then shellcheck. CI runs it plus `claude plugin validate`. Run it before every commit |
+| `npm run check` | Coverage judgement (the suite under Node's V8 coverage, loop copies remapped onto `project/loop/`; Python statements and branches printed, no Python floor), then shellcheck. CI runs it plus `claude plugin validate`. Run it before every commit |
 | `npm test` | The suite with no coverage threshold |
-| `npm run coverage` | Remeasure `tools/`, `shared/`, `project/loop/` and the wrapper, and judge each line floor |
+| `npm run coverage` | Remeasure `tools/`, `shared/`, `project/loop/` and the wrapper, judge each line floor, and print Python statement and branch coverage |
+| `node tools/coverage/python.mjs` | Remeasure Python with `python3-coverage`, tracing subprocesses; prints statement and branch numbers and does not apply a floor |
 | `node tools/coverage/check.mjs --raise` | Raise each floor to `min(95, floor(measured lines))` without lowering it |
 | `npm run lint` | Only the structure lint, with one line per problem |
 | `node tools/cli/index.mjs --write` | Regenerates the README index after a skill or agent is added, renamed or redescribed |
