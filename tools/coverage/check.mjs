@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import {
   AREAS,
+  FLOORED,
+  PYTHON,
   RAISE_COMMAND,
   baseFloors,
   fillReport,
@@ -16,6 +18,7 @@ import {
   mergeBase,
   newSources,
   raisedFloors,
+  reachableFloor,
   readFloors,
   writeFloors,
 } from './floors.mjs';
@@ -95,23 +98,37 @@ export function checkCoverage({
   console.log(`optional tools: gitleaks ${gitleaks}`);
   for (const area of judged.stats) printArea(area, floors?.[area.id]);
 
+  let python;
   if (run) {
-    const python = measurePython({ root });
+    python = measurePython({ root, floor: floors?.[PYTHON], judge: !measure });
     if (!python.ok) problems.push(...python.problems);
+  }
+
+  const raises = [...judged.raises];
+  if (
+    python?.ok &&
+    !python.skipped &&
+    Number.isInteger(floors?.[PYTHON]) &&
+    reachableFloor(python.statements.value) > floors[PYTHON]
+  ) {
+    raises.push({ id: PYTHON, to: reachableFloor(python.statements.value) });
   }
 
   if (raise) {
     if (problems.length || !floors) {
       console.error('raise refused: the current floors do not pass');
     } else {
-      const next = raisedFloors(floors, judged.stats, areas);
+      const stats = [...judged.stats];
+      if (python?.ok && !python.skipped) stats.push({ id: PYTHON, lines: python.statements });
+      const names = areas === AREAS ? FLOORED : areas;
+      const next = raisedFloors(floors, stats, names);
       writeFloors(root, next);
-      for (const id of AREAS) {
+      for (const id of FLOORED) {
         if (next[id] !== floors[id]) console.log(`raised ${id} from ${floors[id]} to ${next[id]}`);
       }
     }
-  } else if (judged.raises.length && !problems.length) {
-    for (const item of judged.raises) console.log(`${item.id} can rise to ${item.to}`);
+  } else if (raises.length && !problems.length) {
+    for (const item of raises) console.log(`${item.id} can rise to ${item.to}`);
     console.log(RAISE_COMMAND);
   }
 

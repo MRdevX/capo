@@ -5,6 +5,8 @@ import { uncoveredFile } from './v8.mjs';
 
 export const TARGET = 95;
 export const AREAS = ['tools/', 'shared/', 'project/loop/', 'project/templates/house-rules-wrapper.mjs'];
+export const PYTHON = 'python';
+export const FLOORED = [...AREAS, PYTHON];
 export const FLOORS_FILE = 'tools/coverage/floors.json';
 export const RAISE_COMMAND = 'node tools/coverage/check.mjs --raise';
 
@@ -108,6 +110,7 @@ export function readFloors(root, file = FLOORS_FILE) {
 export function writeFloors(root, floors, file = FLOORS_FILE) {
   const ordered = {};
   for (const id of AREAS) ordered[id] = floors[id];
+  if (floors[PYTHON] !== undefined) ordered[PYTHON] = floors[PYTHON];
   writeFileSync(join(root, file), `${JSON.stringify(ordered, null, 2)}\n`);
 }
 
@@ -157,11 +160,11 @@ export function newSources(root, commit, sources) {
 export function floorProblems(floors, previous) {
   const problems = [];
   if (!floors) return ['missing floors file'];
-  for (const id of AREAS) {
+  for (const id of FLOORED) {
     if (floors[id] === undefined) problems.push(`${id} has no floor`);
   }
   for (const [id, floor] of Object.entries(floors)) {
-    if (!AREAS.includes(id)) problems.push(`${id} has a floor but is not a JavaScript area`);
+    if (!FLOORED.includes(id)) problems.push(`${id} has a floor but is not a coverage area`);
     if (!Number.isInteger(floor) || floor < 0 || floor > TARGET) {
       problems.push(`${id}: ${floor} is not a whole number from 0 to ${TARGET}`);
     }
@@ -172,7 +175,7 @@ export function floorProblems(floors, previous) {
   return problems;
 }
 
-export function raisedFloors(floors, stats, names = AREAS) {
+export function raisedFloors(floors, stats, names = FLOORED) {
   const next = { ...floors };
   for (const area of stats) {
     if (!names.includes(area.id)) continue;
@@ -180,6 +183,15 @@ export function raisedFloors(floors, stats, names = AREAS) {
     next[area.id] = Math.max(current, reachableFloor(area.lines.value));
   }
   return next;
+}
+
+export function pythonProblems(measured, floor) {
+  if (!measured || measured.skipped) return [];
+  if (!Number.isInteger(floor)) return [];
+  if (measured.statements.value < floor) {
+    return [`python statements ${measured.statements.value.toFixed(2)}% are below the floor ${floor}`];
+  }
+  return [];
 }
 
 export function judge({ report, floors, sources, added, root }) {

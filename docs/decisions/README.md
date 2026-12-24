@@ -46,5 +46,6 @@ Template: [`project/templates/decision-record.md`](../../project/templates/decis
 | [HR-0035](0035-epic-pr-opens-with-the-first-ticket.md) | The epic PR opens as a draft with the first ticket, grows with each one, and has its review comments answered between tickets | `accepted` | 2026-12-23 |
 | [HR-0036](0036-tickets-run-quick-checks.md) | Epic tickets run quick checks when the PR runs the full gate, and the loop fixes a red PR before the next ticket | `accepted` | 2026-12-23 |
 | [HR-0037](0037-javascript-line-coverage-floors.md) | Hold each JavaScript area to a line-coverage floor that only rises, up to 95 | `accepted` | 2026-12-24 |
+| [HR-0038](0038-python-statement-coverage-floor.md) | Hold Python to a statement-coverage floor that only rises, up to 95 | `accepted` | 2026-12-24 |
 
 Cite these as **HR-NNNN** so they never collide with a project's own **DR-NNNN**.

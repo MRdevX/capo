@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import {
   AREAS,
+  PYTHON,
   areaOf,
   areaStats,
   baseFloors,
@@ -18,6 +19,7 @@ import {
   mergeBase,
   newSources,
   percent,
+  pythonProblems,
   raisedFloors,
   reachableFloor,
   readFloors,
@@ -46,7 +48,7 @@ function repo() {
   writeFileSync(join(root, 'project/loop/fixtures/fake.mjs'), 'export const fake = 1;\n');
   writeFileSync(join(root, 'project/templates/house-rules-wrapper.mjs'), 'export const wrap = 1;\n');
   writeFileSync(join(root, 'project/templates/other.mjs'), 'export const other = 1;\n');
-  writeFloors(root, { 'tools/': 10, 'shared/': 10, 'project/loop/': 10, 'project/templates/house-rules-wrapper.mjs': 10 });
+  writeFloors(root, { 'tools/': 10, 'shared/': 10, 'project/loop/': 10, 'project/templates/house-rules-wrapper.mjs': 10, python: 10 });
   git(root, 'add', '.');
   git(root, 'commit', '-qm', 'init');
   return root;
@@ -87,13 +89,22 @@ test('listInScope reads the four areas from a checkout and from a plain folder',
 });
 
 test('a floor only goes up, stays a whole percent, and names every area', () => {
-  const floors = { 'tools/': 95, 'shared/': 95, 'project/loop/': 84, 'project/templates/house-rules-wrapper.mjs': 0 };
-  assert.deepEqual(floorProblems(floors, { 'project/loop/': 84 }), []);
+  const floors = { 'tools/': 95, 'shared/': 95, 'project/loop/': 84, 'project/templates/house-rules-wrapper.mjs': 0, python: 92 };
+  assert.deepEqual(floorProblems(floors, { 'project/loop/': 84, python: 92 }), []);
   assert.match(floorProblems({ ...floors, 'project/loop/': 80 }, { 'project/loop/': 84 }).join('\n'), /lowered from 84 to 80/);
+  assert.match(floorProblems({ ...floors, python: 90 }, { python: 92 }).join('\n'), /python: lowered from 92 to 90/);
   assert.match(floorProblems({ ...floors, 'tools/': 96 }, {}).join('\n'), /not a whole number from 0 to 95/);
   assert.match(floorProblems({ 'tools/': 95 }, {}).join('\n'), /has no floor/);
-  assert.match(floorProblems({ ...floors, extra: 1 }, {}).join('\n'), /not a JavaScript area/);
+  assert.match(floorProblems({ ...floors, extra: 1 }, {}).join('\n'), /not a coverage area/);
   assert.deepEqual(floorProblems(null, {}), ['missing floors file']);
+});
+
+test('Python statements fail below the floor and branches do not', () => {
+  const measured = { skipped: false, statements: { value: 91.5 }, branches: { value: 10 } };
+  assert.deepEqual(pythonProblems(measured, 92), ['python statements 91.50% are below the floor 92']);
+  assert.deepEqual(pythonProblems({ skipped: false, statements: { value: 92.88 }, branches: { value: 10 } }, 92), []);
+  assert.deepEqual(pythonProblems({ skipped: true, statements: { value: 0 } }, 92), []);
+  assert.equal(PYTHON, 'python');
 });
 
 test('raise writes the reachable floor and never lowers a committed value', () => {
@@ -104,7 +115,7 @@ test('raise writes the reachable floor and never lowers a committed value', () =
     { id: 'project/templates/house-rules-wrapper.mjs', lines: { value: 100 } },
   ];
   const next = raisedFloors(
-    { 'tools/': 95, 'shared/': 95, 'project/loop/': 84, 'project/templates/house-rules-wrapper.mjs': 0 },
+    { 'tools/': 95, 'shared/': 95, 'project/loop/': 84, 'project/templates/house-rules-wrapper.mjs': 0, python: 92 },
     stats,
   );
   assert.equal(next['tools/'], 95);
@@ -113,6 +124,8 @@ test('raise writes the reachable floor and never lowers a committed value', () =
   assert.equal(next['project/templates/house-rules-wrapper.mjs'], 95);
   const onlyLoop = raisedFloors(next, stats, ['project/loop/']);
   assert.equal(onlyLoop['project/loop/'], 85);
+  const withPython = raisedFloors(next, [...stats, { id: 'python', lines: { value: 93.2 } }]);
+  assert.equal(withPython.python, 93);
 });
 
 test('the judge fails a drop, a thin new file, and a missing file, and still reports branches', () => {

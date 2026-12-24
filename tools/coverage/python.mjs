@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { PYTHON, pythonProblems, readFloors } from './floors.mjs';
 
 const repo = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 
@@ -62,10 +63,16 @@ function share(covered, total) {
   return { covered, total, value: total === 0 ? 100 : (covered / total) * 100 };
 }
 
-function printCount(label, stats) {
+function collectorVersion() {
+  const result = python(['-I', '-c', 'import coverage; print(coverage.__version__)']);
+  return result.status === 0 ? result.stdout.trim() : 'unknown';
+}
+
+function printCount(label, stats, floor) {
   const statements = `${stats.statements.value.toFixed(2)}% (${stats.statements.covered}/${stats.statements.total})`;
   const branches = stats.branches.total ? `${stats.branches.value.toFixed(2)}% (${stats.branches.covered}/${stats.branches.total})` : 'n/a';
-  console.log(`${label} statements ${statements} branches ${branches} no floor`);
+  const held = floor === undefined ? 'no floor' : `floor ${floor}`;
+  console.log(`${label} statements ${statements} branches ${branches} ${held}`);
 }
 
 function readReport(path, root, sources) {
@@ -85,7 +92,13 @@ function readReport(path, root, sources) {
   };
 }
 
-export function measurePython({ root = repo, scripts = PYTHON_SELFTESTS, sources = listPythonSources(root) } = {}) {
+export function measurePython({
+  root = repo,
+  scripts = PYTHON_SELFTESTS,
+  sources = listPythonSources(root),
+  floor,
+  judge = false,
+} = {}) {
   if (!sources.length) return { ok: true, skipped: true, problems: [] };
   if (!coverageAvailable()) {
     console.error('python: coverage.py is missing; install python3-coverage');
@@ -143,21 +156,27 @@ export function measurePython({ root = repo, scripts = PYTHON_SELFTESTS, sources
     }
 
     const measured = readReport(jsonPath, root, sources);
+    const held = Number.isInteger(floor) ? floor : undefined;
+    const problems = [...measured.problems, ...(judge ? pythonProblems({ ...measured, skipped: false }, held) : [])];
+    console.log(`python collector: ${collectorVersion()}`);
     console.log('python: measured');
     for (const source of sources) {
       const summary = measured.files.get(source);
       if (!summary) continue;
-      printCount(source, {
-        statements: share(summary.covered_lines, summary.num_statements),
-        branches: share(summary.covered_branches, summary.num_branches),
-      });
+      printCount(
+        source,
+        {
+          statements: share(summary.covered_lines, summary.num_statements),
+          branches: share(summary.covered_branches, summary.num_branches),
+        },
+      );
     }
-    printCount('python', measured);
-    if (measured.problems.length) {
-      for (const problem of measured.problems) console.error(problem);
-      return { ok: false, skipped: false, problems: measured.problems, ...measured };
+    printCount('python', measured, held);
+    if (problems.length) {
+      for (const problem of problems) console.error(problem);
+      return { ...measured, ok: false, skipped: false, problems };
     }
-    return { ok: true, skipped: false, problems: [], ...measured };
+    return { ...measured, ok: true, skipped: false, problems: [] };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -169,6 +188,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       root: { type: 'string' },
     },
   });
-  const result = measurePython({ root: resolve(values.root ?? repo) });
+  const root = resolve(values.root ?? repo);
+  const floors = readFloors(root);
+  const result = measurePython({ root, floor: floors?.[PYTHON], judge: Number.isInteger(floors?.[PYTHON]) });
   process.exit(result.ok ? 0 : 1);
 }
