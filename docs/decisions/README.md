@@ -51,5 +51,6 @@ Template: [`project/templates/decision-record.md`](../../project/templates/decis
 | [HR-0040](0040-plugin-for-skills-sync-for-the-rest.md) | A project can take capo's skills from the plugin and only the rules, hooks and loop from sync | `accepted` | 2026-12-24 |
 | [HR-0041](0041-shared-links-skills-by-url.md) | Shared files link a skill by its public URL, so they work in a project without skills | `accepted` | 2026-12-24 |
 | [HR-0042](0042-vendor-for-every-agent-tool.md) | Vendor capo into every shared project and give Cursor its own agent copies | `accepted` | 2026-12-24 |
+| [HR-0044](0044-maintenance-pass.md) | A maintain skill runs the maintenance pass, and a maintainer agent makes each fix | `proposed` | 2026-12-24 |
 
 Cite these as **HR-NNNN** so they never collide with a project's own **DR-NNNN**.

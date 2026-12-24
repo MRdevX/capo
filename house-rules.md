@@ -201,3 +201,7 @@ detail that is true for one owner only is a Project fact, never skill text
   person in the **Data protection** fact before it goes live.
 - The scan and the review pass: [`security.md`](shared/references/security.md), agent `furio`
   ([HR-0014](https://github.com/MRdevX/capo/blob/main/docs/decisions/0014-security-pass.md)).
+- Upgrades, advisories and leaked secrets: [`maintenance.md`](shared/references/maintenance.md),
+  agent `bobby`
+  ([HR-0044](https://github.com/MRdevX/capo/blob/main/docs/decisions/0044-maintenance-pass.md)).
+  A leaked secret is rotated by its owner before anything else; history is not rewritten.

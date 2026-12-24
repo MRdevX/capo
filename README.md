@@ -7,7 +7,7 @@
 capo takes a ticket from first read to pull request in Claude Code: it plans, builds test-first,
 reviews the change on four axes, opens the PR and checks the deploy. It does the legwork, then
 **stops for your call at every gate**, and nothing leaves your machine until you have seen the
-exact text. 26 skills, 9 agents. Works with Linear, Jira or GitHub issues.
+exact text. 27 skills, 10 agents. Works with Linear, Jira or GitHub issues.
 
 ## How it works
 
@@ -76,6 +76,7 @@ plugin, so they stay current ([HR-0040](docs/decisions/0040-plugin-for-skills-sy
 | `/capo:migration-check [base]` | Reviews the database migrations in a diff for locks and rollout order | nothing; read-only |
 | `/capo:infra-review [base] [plan]` | Reviews a Terraform, Helm, manifest or workflow change before it is applied | nothing; it never applies |
 | `/capo:alerts [repo]` | Triages open security alerts, grouped by the fix that closes them (add `fix` for draft PRs) | fix branches, dismissals, rotation |
+| `/capo:maintain [deps\|security\|secrets\|pins]` | A maintenance pass: outdated dependencies, advisories, secrets in the history, stale pins, each fix proven by the gate (add `fix` for draft PRs) | the plan, each draft PR; merging, dismissals and rotation stay yours |
 | `/capo:incident ABC-123` | Drafts the incident write-up from the investigation | posting it and filing follow-ups |
 | `/capo:facts-check` | Finds facts and rules that point at paths or commands that no longer exist | each edit |
 
@@ -102,6 +103,7 @@ whose job it echoes, and shows up in results with its role beside it: `paulie (s
 </tr>
 <tr>
 <td align="center" valign="top"><img src="docs/assets/crew/meadow.svg" width="80" alt="meadow" title="Reads up, argues both sides"><br><b><code>meadow</code></b><br>Investigator<br><sub>Researches an open decision: options, trade-offs, a recommendation, a link per claim</sub></td>
+<td align="center" valign="top"><img src="docs/assets/crew/bobby.svg" width="80" alt="bobby" title="Looks after things, day in, day out"><br><b><code>bobby</code></b><br>Maintainer<br><sub>Makes one upgrade or security fix and proves it: changelog, lockfile, gate</sub></td>
 </tr>
 </table>
 
@@ -138,10 +140,10 @@ Both local layers miss `bash -c "…"`, `eval`, a script that pushes, a push thr
 <!-- index:start -->
 | Name | Kind | Job | What it does | Mentioned by | Bundled |
 | --- | --- | --- | --- | --- | --- |
-| [`alerts`](skills/alerts/SKILL.md) | skill | Debug | Triages a repository's open security alerts |  |  |
+| [`alerts`](skills/alerts/SKILL.md) | skill | Debug | Triages a repository's open security alerts | maintain, bobby |  |
 | [`autopilot`](skills/autopilot/SKILL.md) | skill | Queue | Drains an epic, a Linear project, or the agent-ready queue unattended | onboard, refine, meadow |  |
 | [`build`](skills/build/SKILL.md) | skill | Build | Implement a planned ticket from docs/plans/&lt;ticket>.md in a loop | debug, handle, plan, review, furio |  |
-| [`ci`](skills/ci/SKILL.md) | skill | CI | Finds why CI failed on a PR or branch | alerts, handle |  |
+| [`ci`](skills/ci/SKILL.md) | skill | CI | Finds why CI failed on a PR or branch | alerts, handle, bobby |  |
 | [`cleanup`](skills/cleanup/SKILL.md) | skill | Build | Boy-scout refactoring to the house rules | autopilot, christopher |  |
 | [`debug`](skills/debug/SKILL.md) | skill | Debug | Evidence loop for a production or staging problem | handle, incident, ticket, verify, harris, paulie |  |
 | [`decide`](skills/decide/SKILL.md) | skill | Plan | Reads and writes decision records (DR-NNNN) in docs/decisions |  |  |
@@ -152,26 +154,28 @@ Both local layers miss `bash -c "…"`, `eval`, a script that pushes, a push thr
 | [`impact`](skills/impact/SKILL.md) | skill | Review | Checks whether the current diff breaks a consumer of this repo | review | 3 scripts |
 | [`incident`](skills/incident/SKILL.md) | skill | Debug | Writes an incident summary or post-mortem draft from an investigation that already happened |  |  |
 | [`infra-review`](skills/infra-review/SKILL.md) | skill | Review | Reviews an infrastructure change before it is applied |  |  |
+| [`maintain`](skills/maintain/SKILL.md) | skill | Build | Runs a maintenance pass on a repository | alerts, bobby |  |
 | [`migration-check`](skills/migration-check/SKILL.md) | skill | Review | Reviews the database migrations in a diff for what hurts in production |  |  |
 | [`omerta`](skills/omerta/SKILL.md) | skill | Build | The house comment bar | cleanup, review |  |
 | [`onboard`](skills/onboard/SKILL.md) | skill | Setup | Sets up a new or existing repo for the house rules | autopilot, facts-check |  |
 | [`plan`](skills/plan/SKILL.md) | skill | Plan | Plan a ticket (ABC-123) before any code is written | build, debug, handle, infra-review, ticket, meadow |  |
-| [`pr`](skills/pr/SKILL.md) | skill | PR | Writes the pull request title and body in the house format (overview, before/after change table, breaking changes, affected endpoints, how to test, plus the project's extra sections), commits and pushes the branch, opens the PR as a draft, and answers or addresses review comments on the user's own PR | alerts, autopilot, build, handle, onboard, review, christopher | 1 references |
+| [`pr`](skills/pr/SKILL.md) | skill | PR | Writes the pull request title and body in the house format (overview, before/after change table, breaking changes, affected endpoints, how to test, plus the project's extra sections), commits and pushes the branch, opens the PR as a draft, and answers or addresses review comments on the user's own PR | alerts, autopilot, build, handle, maintain, onboard, review, christopher | 1 references |
 | [`refine`](skills/refine/SKILL.md) | skill | Ticket | Brings a ticket up to the definition of ready from what the code, decision records, epic and siblings already settle, splits one past the size line into ready backlog sub-issues, and un-parks loop parks | autopilot, meadow |  |
 | [`retro`](skills/retro/SKILL.md) | skill | Setup | Monthly upkeep of capo's skills, agents and hooks |  | 2 scripts |
-| [`review`](skills/review/SKILL.md) | skill | Review | Reviews the changes since a fixed point (commit, branch, tag, or merge-base) on Standards, Spec, Security and Contracts, verifies every finding, and for a teammate's PR builds a plain-words review doc and posts the review with its verdict | build, handle, impact, infra-review, migration-check, pr, retro, tdd, ticket, christopher, furio, melfi, paulie, silvio | 3 references, 1 scripts |
+| [`review`](skills/review/SKILL.md) | skill | Review | Reviews the changes since a fixed point (commit, branch, tag, or merge-base) on Standards, Spec, Security and Contracts, verifies every finding, and for a teammate's PR builds a plain-words review doc and posts the review with its verdict | build, handle, impact, infra-review, maintain, migration-check, pr, retro, tdd, ticket, christopher, furio, melfi, paulie, silvio | 3 references, 1 scripts |
 | [`tdd`](skills/tdd/SKILL.md) | skill | Build | Test-driven development | build | 2 references |
 | [`ticket`](skills/ticket/SKILL.md) | skill | Ticket | Context and deploy state of a tracker ticket (Jira, Linear or GitHub issue) | debug, handle, impact, incident, plan, verify, christopher, melfi | 1 references |
 | [`today`](skills/today/SKILL.md) | skill | Day | Morning digest for the user | handle |  |
 | [`verify`](skills/verify/SKILL.md) | skill | Verify | Verify a shipped ticket on its environments | debug, handle, incident, ticket, harris |  |
 | [`artie`](agents/artie.md) | agent | Ticket refiner | Decides whether a parked, under-specified or oversized ticket can be made ready from the code, decision records, epic and siblings, and returns the rewrite as patch operations or a split into pieces that each fit the definition of ready | autopilot, refine |  |
+| [`bobby`](agents/bobby.md) | agent | Maintainer | Makes one maintenance fix in the worktree it is given | alerts, maintain |  |
 | [`christopher`](agents/christopher.md) | agent | Implementer | Implements one ticket in the worktree it is given and commits it for the loop's epic branch, or opens its PR in workspace mode, answers review comments on the epic PR, or finishes the epic branch | autopilot |  |
-| [`furio`](agents/furio.md) | agent | Security review | Read a diff for security defects it introduces, reopens or exposes | build, handle, infra-review, review, silvio |  |
+| [`furio`](agents/furio.md) | agent | Security review | Read a diff for security defects it introduces, reopens or exposes | alerts, build, handle, infra-review, maintain, review, bobby, silvio |  |
 | [`harris`](agents/harris.md) | agent | Evidence | Settle one hypothesis about a production or staging problem with the cheapest evidence | debug, handle, review, verify, paulie |  |
 | [`hesh`](agents/hesh.md) | agent | Ticket sizer | Judges one ticket against the definition of ready and returns a small JSON verdict (ready, too big, gaps, surfaces, model tier) | autopilot |  |
-| [`meadow`](agents/meadow.md) | agent | Investigator | Research one open decision | autopilot, handle, plan, refine |  |
+| [`meadow`](agents/meadow.md) | agent | Investigator | Research one open decision | autopilot, handle, maintain, plan, refine |  |
 | [`melfi`](agents/melfi.md) | agent | Spec review | Check a diff against what was asked | build, handle, review |  |
-| [`paulie`](agents/paulie.md) | agent | Skeptic | Adversarially verify one claim before it reaches the user or a teammate's PR | build, debug, handle, plan, review, furio |  |
+| [`paulie`](agents/paulie.md) | agent | Skeptic | Adversarially verify one claim before it reaches the user or a teammate's PR | build, debug, handle, maintain, plan, review, furio |  |
 | [`silvio`](agents/silvio.md) | agent | Standards review | Check a diff or a docs/plans/&lt;ticket>.md plan against the house rules, the project's accepted decision records and its documented standards (AGENTS.md, CLAUDE.md, CLAUDE.local.md, path-scoped .claude/rules, reviewer lessons, a review checklist) plus a fixed code-smell baseline | build, handle, plan, review |  |
 <!-- index:end -->
 
