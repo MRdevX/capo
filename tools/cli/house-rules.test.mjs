@@ -261,7 +261,7 @@ test('sync removes a machine-only skill a project got from an earlier sync', () 
   assert.ok(existsSync(join(project, '.agents/skills/review/SKILL.md')));
 });
 
-test('sync --plugin drops the vendored capo skills and agents, keeps the project ones, and enables the plugin', () => {
+test('sync --plugin drops the vendored capo skills, agents and shared files, keeps the project skills, and enables the plugin', () => {
   const project = gitProject();
   syncProject(project);
   const own = '.agents/skills/acme-deploy/SKILL.md';
@@ -279,7 +279,8 @@ test('sync --plugin drops the vendored capo skills and agents, keeps the project
   assert.deepEqual(readdirSync(join(project, '.agents/skills')), ['acme-deploy']);
   assert.equal(existsSync(join(project, '.claude/agents')), false);
   assert.ok(existsSync(join(project, '.agents/hooks/guard-bash.sh')));
-  assert.ok(existsSync(join(project, '.agents/shared/references/output.md')));
+  assert.equal(existsSync(join(project, '.agents/shared')), false);
+  assert.equal(isLink(join(project, '.claude/shared')), false);
 
   const after = JSON.parse(readFileSync(settingsPath, 'utf8'));
   assert.deepEqual(after.enabledPlugins, { 'capo@capo': true, 'other@market': true });

@@ -48,6 +48,7 @@ Template: [`project/templates/decision-record.md`](../../project/templates/decis
 | [HR-0037](0037-javascript-line-coverage-floors.md) | Hold each JavaScript area to a line-coverage floor that only rises, up to 95 | `accepted` | 2026-12-24 |
 | [HR-0038](0038-python-statement-coverage-floor.md) | Hold Python to a statement-coverage floor that only rises, up to 95 | `accepted` | 2026-12-24 |
 | [HR-0039](0039-publish-release-on-every-merge.md) | Publish the GitHub release for the version that lands on every merge | `accepted` | 2026-12-24 |
-| [HR-0040](0040-plugin-for-skills-sync-for-the-rest.md) | A project can take capo's skills from the plugin and only the rules, hooks and loop from sync | `accepted` | 2026-12-24 |
+| [HR-0040](0040-plugin-for-skills-sync-for-the-rest.md) | A project can take capo's skills from the plugin and only the rules, hooks and loop from sync | `accepted`; shared files superseded by HR-0041 | 2026-12-24 |
+| [HR-0041](0041-plugin-mode-leaves-out-shared.md) | In plugin mode, sync also leaves out shared/ and the .claude/shared link | `accepted` | 2026-12-24 |
 
 Cite these as **HR-NNNN** so they never collide with a project's own **DR-NNNN**.
