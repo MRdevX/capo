@@ -6,6 +6,7 @@ import { link, readJson, sha256, writeJson } from '../lib/fs.mjs';
 import { vendoredCopies } from '../lib/inventory.mjs';
 import { mergeHouseHooks } from '../settings-hooks.mjs';
 import { mergeHouseDenyRules } from '../settings-permissions.mjs';
+import { mergeCapoPlugin } from '../settings-plugin.mjs';
 
 function sourceCommit() {
   const git = (...args) => execFileSync('git', args, { cwd: source, encoding: 'utf8' }).trim();
@@ -49,35 +50,41 @@ function copyFiles(project, copies, { dryRun, report }) {
   return files;
 }
 
-function syncSettings({ path, settings }, writtenDenyRules, { dryRun, report }) {
-  const { settings: merged, written } = mergeHouseDenyRules(mergeHouseHooks(settings), writtenDenyRules);
+function syncSettings({ path, settings }, writtenDenyRules, plugin, { dryRun, report }) {
+  const withPlugin = plugin ? mergeCapoPlugin(settings) : settings;
+  const { settings: merged, written } = mergeHouseDenyRules(mergeHouseHooks(withPlugin), writtenDenyRules);
   if (JSON.stringify(merged) === JSON.stringify(settings)) {
     report('unchanged', path);
     return written;
   }
   const existed = existsSync(path);
   if (!dryRun) writeJson(path, merged);
-  report(existed ? 'updated' : 'added', path, 'house hooks and deny rules');
+  report(existed ? 'updated' : 'added', path, plugin ? 'house hooks, deny rules and the capo plugin' : 'house hooks and deny rules');
   return written;
 }
 
-export function sync({ project, ...context }) {
+// Plugin mode is kept in the lock, so a plain sync after `sync --plugin` stays in it.
+export const usesPlugin = (lock) => lock?.skills === 'plugin';
+
+export function sync({ project, plugin: pluginFlag = false, ...context }) {
   const lockPath = join(project, projectPaths.lock);
   const previous = readJson(lockPath, null);
   const settings = readSettings(project);
   const commit = sourceCommit();
+  const plugin = pluginFlag || usesPlugin(previous);
 
-  const copies = vendoredCopies(project);
+  const copies = vendoredCopies(project, { skills: !plugin });
   removeDropped(project, previous?.files ?? {}, new Set(copies.map(([, to]) => relative(project, to))), context);
   const files = copyFiles(project, copies, context);
 
   // Subagents live in .claude/agents and cite ../shared, so .claude needs the folder beside them.
   link(join(project, projectPaths.shared), join(project, projectPaths.sharedLink), context, { relativeTarget: true });
-  const denyRules = syncSettings(settings, previous?.denyRules, context);
+  const denyRules = syncSettings(settings, previous?.denyRules, plugin, context);
 
-  const lock = { source: 'github.com/MRdevX/capo', commit, files, denyRules };
+  const lock = { source: 'github.com/MRdevX/capo', commit, ...(plugin && { skills: 'plugin' }), files, denyRules };
   const same =
     previous?.commit === lock.commit &&
+    previous?.skills === lock.skills &&
     JSON.stringify(previous?.files) === JSON.stringify(files) &&
     JSON.stringify(previous?.denyRules) === JSON.stringify(denyRules);
   if (same) return context.report('unchanged', lockPath);

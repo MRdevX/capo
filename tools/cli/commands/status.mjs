@@ -6,7 +6,8 @@ import { isSymlink, readJson, sha256 } from '../lib/fs.mjs';
 import { vendoredCopies } from '../lib/inventory.mjs';
 import { missingHouseHooks } from '../settings-hooks.mjs';
 import { missingHouseDenyRules } from '../settings-permissions.mjs';
-import { readSettings } from './sync.mjs';
+import { capoPluginEnabled } from '../settings-plugin.mjs';
+import { readSettings, usesPlugin } from './sync.mjs';
 
 const AGENTS_MAX_LINES = 200;
 
@@ -64,11 +65,13 @@ function projectProblems(project) {
     const path = join(project, file);
     return !existsSync(path) || sha256(path) !== hash;
   });
-  const outdated = vendoredCopies(project).filter(([from, to]) => !existsSync(to) || sha256(from) !== sha256(to));
+  const plugin = usesPlugin(lock);
+  const outdated = vendoredCopies(project, { skills: !plugin }).filter(([from, to]) => !existsSync(to) || sha256(from) !== sha256(to));
   const missing = missingFacts(project);
   const { settings } = readSettings(project);
   const hooks = missingHouseHooks(settings);
   const denyRules = missingHouseDenyRules(settings);
+  const pluginEnabled = capoPluginEnabled(settings);
   const agentsFile = join(project, 'AGENTS.md');
   const agentsLines = existsSync(agentsFile) ? readFileSync(agentsFile, 'utf8').split('\n').length : 0;
   return [
@@ -77,6 +80,8 @@ function projectProblems(project) {
     missing.length ? `missing facts: ${missing.join(', ')}` : null,
     hooks.length ? `missing hooks: ${hooks.join(', ')}; run sync` : null,
     denyRules.length ? `missing ${denyRules.length} house deny rule(s); run sync` : null,
+    !plugin && pluginEnabled ? 'the capo plugin is enabled beside vendored skills, so each loads twice; run sync --plugin' : null,
+    plugin && !pluginEnabled ? 'synced for the plugin but capo@capo is not enabled; run sync' : null,
     agentsLines > AGENTS_MAX_LINES ? `AGENTS.md is ${agentsLines} lines; keep it under ${AGENTS_MAX_LINES}` : null,
     ...brokenSkills(project),
     ...oldWrapper(project),
