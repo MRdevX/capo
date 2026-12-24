@@ -1,6 +1,14 @@
 # Changelog
 
 - - -
+## [v3.8.3](https://github.com/MRdevX/capo/compare/1ec9c9de85b84e1e949b3ad065620ac88f3c1145..v3.8.3) - 2026-12-24
+#### Bug Fixes
+- (**loop**) drain the preflight dummy signer stdin - ([e8e4af4](https://github.com/MRdevX/capo/commit/e8e4af439414f53d61af1906f4bb3ff6c259f2c8)) - Cursor Agent
+#### Continuous Integration
+- (**coverage**) judge JavaScript line floors from remapped V8 coverage - ([1ec9c9d](https://github.com/MRdevX/capo/commit/1ec9c9de85b84e1e949b3ad065620ac88f3c1145)) - Cursor Agent
+
+- - -
+
 ## [v3.8.2](https://github.com/MRdevX/capo/compare/bf04cc9a889bb1197a2727ac4cfc8736095f4fc4..v3.8.2) - 2026-12-24
 #### Documentation
 - (**decisions**) hold JavaScript areas to rising line floors up to 95 - ([bf04cc9](https://github.com/MRdevX/capo/commit/bf04cc9a889bb1197a2727ac4cfc8736095f4fc4)) - Cursor Agent, Mahdi Rashidi
