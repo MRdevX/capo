@@ -1,6 +1,13 @@
 # Changelog
 
 - - -
+## [v3.9.1](https://github.com/MRdevX/capo/compare/bb5ba2fe5c060009cd055f578343d9e4cfeade6e..v3.9.1) - 2026-12-24
+#### Bug Fixes
+- (**shared**) link skills by public URL so shared works without skills - ([87b145c](https://github.com/MRdevX/capo/commit/87b145cac962120e991af00110924b2079c98888)) - Mahdi Rashidi
+- (**sync**) leave shared files out in plugin mode - ([bb5ba2f](https://github.com/MRdevX/capo/commit/bb5ba2fe5c060009cd055f578343d9e4cfeade6e)) - Mahdi Rashidi
+
+- - -
+
 ## [v3.9.0](https://github.com/MRdevX/capo/compare/b812045c5cd117dbde47347150738ae0dc4ecb5e..v3.9.0) - 2026-12-24
 #### Features
 - (**sync**) vendor rules and hooks only, with skills from the plugin - ([b812045](https://github.com/MRdevX/capo/commit/b812045c5cd117dbde47347150738ae0dc4ecb5e)) - Mahdi Rashidi
