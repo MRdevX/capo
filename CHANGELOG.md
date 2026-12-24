@@ -1,6 +1,12 @@
 # Changelog
 
 - - -
+## [v3.10.0](https://github.com/MRdevX/capo/compare/89715e70403bf8caee20d8c0862153c6135209b3..v3.10.0) - 2026-12-24
+#### Features
+- (**sync**) vendor capo for cursor and turn the plugin off beside it (#48) - ([89715e7](https://github.com/MRdevX/capo/commit/89715e70403bf8caee20d8c0862153c6135209b3)) - Mahdi Rashidi
+
+- - -
+
 ## [v3.9.2](https://github.com/MRdevX/capo/compare/e3ea4ea7d7e7ea2e84d443aecb98a50fbab75563..v3.9.2) - 2026-12-24
 #### Build system
 - develop and run cloud sessions on node 26 lts - ([e3ea4ea](https://github.com/MRdevX/capo/commit/e3ea4ea7d7e7ea2e84d443aecb98a50fbab75563)) - Mahdi Rashidi
