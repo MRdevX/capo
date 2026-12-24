@@ -1,12 +1,12 @@
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
-import { projectPaths, source } from '../install-map.mjs';
+import { projectPaths, skillLinks, source } from '../install-map.mjs';
 import { link, readJson, sha256, writeJson } from '../lib/fs.mjs';
-import { vendoredCopies } from '../lib/inventory.mjs';
+import { copyContent, expectedHash, vendoredCopies } from '../lib/inventory.mjs';
 import { mergeHouseHooks } from '../settings-hooks.mjs';
 import { mergeHouseDenyRules } from '../settings-permissions.mjs';
-import { mergeCapoPlugin } from '../settings-plugin.mjs';
+import { disableCapoPlugin, mergeCapoPlugin } from '../settings-plugin.mjs';
 
 function sourceCommit() {
   const git = (...args) => execFileSync('git', args, { cwd: source, encoding: 'utf8' }).trim();
@@ -33,8 +33,9 @@ function removeDropped(project, previousFiles, wanted, { dryRun, report }) {
 
 function copyFiles(project, copies, { dryRun, report }) {
   const files = {};
-  for (const [from, to] of copies) {
-    const hash = sha256(from);
+  for (const copy of copies) {
+    const to = copy[1];
+    const hash = expectedHash(copy);
     const existed = existsSync(to);
     files[relative(project, to)] = hash;
     if (existed && sha256(to) === hash) {
@@ -43,7 +44,7 @@ function copyFiles(project, copies, { dryRun, report }) {
     }
     if (!dryRun) {
       mkdirSync(dirname(to), { recursive: true });
-      cpSync(from, to);
+      writeFileSync(to, copyContent(copy));
     }
     report(existed ? 'updated' : 'added', to);
   }
@@ -51,7 +52,7 @@ function copyFiles(project, copies, { dryRun, report }) {
 }
 
 function syncSettings({ path, settings }, writtenDenyRules, plugin, { dryRun, report }) {
-  const withPlugin = plugin ? mergeCapoPlugin(settings) : settings;
+  const withPlugin = plugin ? mergeCapoPlugin(settings) : disableCapoPlugin(settings);
   const { settings: merged, written } = mergeHouseDenyRules(mergeHouseHooks(withPlugin), writtenDenyRules);
   if (JSON.stringify(merged) === JSON.stringify(settings)) {
     report('unchanged', path);
@@ -59,19 +60,19 @@ function syncSettings({ path, settings }, writtenDenyRules, plugin, { dryRun, re
   }
   const existed = existsSync(path);
   if (!dryRun) writeJson(path, merged);
-  report(existed ? 'updated' : 'added', path, plugin ? 'house hooks, deny rules and the capo plugin' : 'house hooks and deny rules');
+  report(existed ? 'updated' : 'added', path, plugin ? 'house hooks, deny rules and the capo plugin' : 'house hooks, deny rules and the capo plugin turned off');
   return written;
 }
 
-// Plugin mode is kept in the lock, so a plain sync after `sync --plugin` stays in it.
+// Plugin mode is kept in the lock, so a plain sync after `sync --plugin` stays in it; `sync --vendor` leaves it.
 export const usesPlugin = (lock) => lock?.skills === 'plugin';
 
-export function sync({ project, plugin: pluginFlag = false, ...context }) {
+export function sync({ project, plugin: pluginFlag = false, vendor = false, ...context }) {
   const lockPath = join(project, projectPaths.lock);
   const previous = readJson(lockPath, null);
   const settings = readSettings(project);
   const commit = sourceCommit();
-  const plugin = pluginFlag || usesPlugin(previous);
+  const plugin = pluginFlag || (!vendor && usesPlugin(previous));
 
   const copies = vendoredCopies(project, { skills: !plugin });
   removeDropped(project, previous?.files ?? {}, new Set(copies.map(([, to]) => relative(project, to))), context);
@@ -79,6 +80,7 @@ export function sync({ project, plugin: pluginFlag = false, ...context }) {
 
   // Subagents live in .claude/agents and cite ../shared, so .claude needs the folder beside them.
   link(join(project, projectPaths.shared), join(project, projectPaths.sharedLink), context, { relativeTarget: true });
+  if (!plugin) for (const skillLink of skillLinks) link(join(project, projectPaths.skills), join(project, skillLink), context, { relativeTarget: true });
   const denyRules = syncSettings(settings, previous?.denyRules, plugin, context);
 
   const lock = { source: 'github.com/MRdevX/capo', commit, ...(plugin && { skills: 'plugin' }), files, denyRules };

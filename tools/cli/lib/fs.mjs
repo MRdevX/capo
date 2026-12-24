@@ -17,8 +17,12 @@ export function filesUnder(dir) {
   });
 }
 
+export function hashOf(data) {
+  return createHash('sha256').update(data).digest('hex');
+}
+
 export function sha256(path) {
-  return createHash('sha256').update(readFileSync(path)).digest('hex');
+  return hashOf(readFileSync(path));
 }
 
 export class JsonFileError extends Error {}

@@ -33,6 +33,7 @@ export const projectPaths = {
   shared: '.agents/shared',
   sharedLink: '.claude/shared',
   agents: '.claude/agents',
+  cursorAgents: '.cursor/agents',
   hooks: '.agents/hooks',
   loop: '.agents/loop',
   cloudSessionStart: '.agents/cloud-session-start.sh',
@@ -40,6 +41,9 @@ export const projectPaths = {
   lock: '.agents/house-rules.lock.json',
   settings: '.claude/settings.json',
 };
+
+// Claude Code reads skills only from .claude/skills; Cursor also reads .cursor/skills (HR-0042).
+export const skillLinks = ['.claude/skills', '.cursor/skills'];
 
 // Prefixes of skill and agent names from before the crew names (HR-0017). Copies and links with
 // these names are still ours, so install and sync remove them.
