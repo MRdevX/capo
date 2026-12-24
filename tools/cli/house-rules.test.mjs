@@ -54,6 +54,22 @@ test('install --global links every skill and subagent and keeps skills from othe
   assert.ok(isLink(join(home, '.claude/skills/private-notes')));
 });
 
+test('install removes a global house-rules import from CLAUDE.md, and --dry-run only reports it', () => {
+  const home = freshHome();
+  mkdirSync(join(home, '.claude'), { recursive: true });
+  const claude = join(home, '.claude/CLAUDE.md');
+  writeFileSync(claude, 'keep me\n@/opt/house-rules.md\n');
+  const dry = ok(['install', '--dry-run'], { home });
+  assert.match(dry, /\[dry run\]/);
+  assert.match(dry, /removed the global rules import/);
+  assert.equal(readFileSync(claude, 'utf8'), 'keep me\n@/opt/house-rules.md\n');
+  const installed = install(home);
+  assert.match(installed, /removed the global rules import/);
+  assert.equal(readFileSync(claude, 'utf8'), 'keep me\n');
+  const again = install(home);
+  assert.match(again, /unchanged/);
+});
+
 test('plain install after --global goes back to the machine-only skills and keeps foreign links', () => {
   const home = homeWithForeignSkill();
   install(home, '--global');

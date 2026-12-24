@@ -99,3 +99,82 @@ test('main-health is green when the last run on main passed', () => {
     assert.equal(result.json.state, 'green');
   });
 });
+
+test('main-health reports when no Main run exists yet, and when the last run is still going', () => {
+  withRepo({ 'run list': { body: [] } }, (loop) => {
+    const none = loop.run('agent-merge.mjs', ['main-health']);
+    assert.equal(none.status, 0, none.stdout);
+    assert.equal(none.json.state, 'none');
+  });
+  const run = { status: 'in_progress', conclusion: null, headSha: SHA, url: 'https://example.test/run', createdAt: 'then' };
+  withRepo({ 'run list': { body: [run] } }, (loop) => {
+    const running = loop.run('agent-merge.mjs', ['main-health']);
+    assert.equal(running.status, 0, running.stdout);
+    assert.equal(running.json.state, 'running');
+    assert.equal(running.json.run, 'https://example.test/run');
+  });
+});
+
+test('merge refuses a missing PR, an unknown command, a failed merge, and a repository with no merge method', () => {
+  withRepo(prRoutes(), (loop) => {
+    const missing = loop.run('agent-merge.mjs', ['merge']);
+    assert.equal(missing.status, 1);
+    assert.match(missing.json.error, /merge needs a PR number or URL/);
+    const usage = loop.run('agent-merge.mjs', ['dance']);
+    assert.equal(usage.status, 1);
+    assert.match(usage.json.error, /Usage: agent-merge.mjs/);
+  });
+  withRepo({ ...prRoutes(), [`PUT ${REPO}/pulls/5/merge`]: { status: 1, stderr: 'conflict' } }, (loop) => {
+    const failed = loop.run('agent-merge.mjs', ['merge', '5']);
+    assert.equal(failed.status, 1);
+    assert.match(failed.json.error, /the merge failed: conflict/);
+  });
+  withRepo({ ...prRoutes(), [`GET ${REPO}`]: { body: { allow_squash_merge: false, allow_merge_commit: false, allow_rebase_merge: false } } }, (loop) => {
+    const none = loop.run('agent-merge.mjs', ['merge', '5']);
+    assert.equal(none.status, 1);
+    assert.match(none.json.error, /allows no merge method/);
+  });
+});
+
+test('merge reports a behind branch as blocked when GitHub cannot update it', () => {
+  withRepo(
+    {
+      ...prRoutes({ pr: pull({ mergeable_state: 'behind' }) }),
+      [`PUT ${REPO}/pulls/5/update-branch`]: { status: 1, stderr: 'update refused' },
+    },
+    (loop) => {
+      const result = loop.run('agent-merge.mjs', ['merge', '5']);
+      assert.equal(result.status, 6);
+      assert.equal(result.json.outcome, 'blocked');
+      assert.match(result.json.reason, /behind main and the branch update failed: update refused/);
+      assert.ok(!loop.ghCalls().some((call) => call.path?.endsWith('/merge')));
+    },
+  );
+});
+
+test('merge updates a behind branch, re-checks it, and then lands it', () => {
+  const behind = pull({ mergeable_state: 'behind' });
+  withRepo(
+    {
+      ...prRoutes(),
+      [`GET ${REPO}/pulls/5`]: { sequence: [{ body: behind }, { body: pull() }] },
+      [`PUT ${REPO}/pulls/5/update-branch`]: { body: { message: 'Updating' } },
+    },
+    (loop) => {
+      const result = loop.run('agent-merge.mjs', ['merge', '5']);
+      assert.equal(result.status, 0, result.stderr || result.stdout);
+      assert.equal(result.json.outcome, 'merged');
+      assert.ok(loop.ghCalls().some((call) => call.method === 'PUT' && call.path?.endsWith('/update-branch')));
+    },
+  );
+});
+
+test('merge leaves a fork branch in place after landing the PR', () => {
+  const fork = pull({ head: { ref: 'feature/5-a-change', sha: SHA, repo: { full_name: 'fork/app' } } });
+  withRepo(prRoutes({ pr: fork }), (loop) => {
+    const result = loop.run('agent-merge.mjs', ['merge', '5']);
+    assert.equal(result.status, 0, result.stdout);
+    assert.equal(result.json.outcome, 'merged');
+    assert.ok(!loop.ghCalls().some((call) => call.method === 'DELETE'));
+  });
+});

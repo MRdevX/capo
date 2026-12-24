@@ -129,6 +129,21 @@ test('service map: a missing source and an unknown key are stale, another repo i
   assert.match(out, /facts-check: 4 stale, 2 not checked/);
 });
 
+test('a home path and an absolute path under the home or parent folder are stale when missing', () => {
+  const dir = project({});
+  const home = dirname(dir);
+  writeFileSync(join(home, 'present-key.pem'), 'ok\n');
+  writeFileSync(join(dir, 'AGENTS.md'), `Keys live in \`~/missing-key.pem\` and \`~/present-key.pem\`.\nSee \`${join(home, 'gone.md')}\` and \`${join(home, 'also-gone.md')}\`.\n`);
+  execFileSync('git', ['-C', dir, 'add', 'AGENTS.md']);
+  execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'facts']);
+  const { status, out } = check(dir);
+  assert.equal(status, 1);
+  assert.match(out, /path `~\/missing-key\.pem` does not exist/);
+  assert.doesNotMatch(out, /present-key/);
+  assert.match(out, new RegExp(`path \`${join(home, 'gone.md').replaceAll('/', '\\/')}\` does not exist`));
+  assert.match(out, new RegExp(`path \`${join(home, 'also-gone.md').replaceAll('/', '\\/')}\` does not exist`));
+});
+
 test('files of the parent folder and files passed as arguments are read; no facts file exits 2', () => {
   const dir = project({});
   const parent = dirname(dir);
