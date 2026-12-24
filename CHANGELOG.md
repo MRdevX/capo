@@ -1,6 +1,12 @@
 # Changelog
 
 - - -
+## [v3.8.8](https://github.com/MRdevX/capo/compare/144fbed53d3f08cdc17539a6797c5c01d3626e83..v3.8.8) - 2026-12-24
+#### Tests
+- (**coverage**) raise Python statement floor to 95 (#43) - ([144fbed](https://github.com/MRdevX/capo/commit/144fbed53d3f08cdc17539a6797c5c01d3626e83)) - Mahdi Rashidi, Cursor Agent
+
+- - -
+
 ## [v3.8.7](https://github.com/MRdevX/capo/compare/0eebdaf93b06e40983dae2e436457a7c4afeab72..v3.8.7) - 2026-12-24
 #### Continuous Integration
 - (**workflows**) pin shared workflows at v0.2.0 (#42) - ([0eebdaf](https://github.com/MRdevX/capo/commit/0eebdaf93b06e40983dae2e436457a7c4afeab72)) - Mahdi Rashidi, Cursor Agent

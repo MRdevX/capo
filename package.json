@@ -1,6 +1,6 @@
 {
   "name": "capo",
-  "version": "3.8.7",
+  "version": "3.8.8",
   "private": true,
   "description": "Capo: house rules, skills and subagents for Claude Code, as a plugin or vendored into each project",
   "license": "MIT",
