@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { loopRepo } from './fixtures/loop-repo.mjs';
 
-const SIGNS = `echo '[GNUPG:] SIG_CREATED ' >&2\necho '-----BEGIN PGP SIGNATURE-----'\necho '-----END PGP SIGNATURE-----'`;
+const SIGNS = `cat >/dev/null\necho '[GNUPG:] SIG_CREATED ' >&2\necho '-----BEGIN PGP SIGNATURE-----'\necho '-----END PGP SIGNATURE-----'`;
 
 function script(path, body) {
   writeFileSync(path, `#!/bin/sh\n${body}\n`);
