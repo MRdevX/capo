@@ -46,16 +46,17 @@ pulls `~/.house-rules`, so cloud sessions and colleagues need nothing else. Othe
 directly. Sync also merges the house hooks (Bash guard, format on edit, context after compaction)
 and the house `permissions.deny` rules into `.claude/settings.json`. Before the first sync, show the
 user what it will write (`sync --dry-run` lists every file and the settings change) and wait for
-their go. Ask whether the project's sessions all have the capo plugin; if so, add `--plugin` to
-the sync (the lock remembers it). A cloud session loads the plugin only when it is added to the
-owner's claude.ai account, not from the repo's settings. Then link the skills, which in plugin mode
-are only the project's own:
+their go. Ask who works in the project. If colleagues, Cursor, Codex, Cursor Cloud Agents or cloud
+sessions without the account plugin use it, vendor (the default). Sync then links `.claude/skills`
+and `.cursor/skills` to `.agents/skills`, writes Cursor's copies of the agents to `.cursor/agents`,
+and turns `capo@capo` off in `.claude/settings.json` so nothing loads twice
+([HR-0042](https://github.com/MRdevX/capo/blob/main/docs/decisions/0042-vendor-for-every-agent-tool.md)).
+Only for a project its owner alone works in, add `--plugin` (the lock remembers it; `--vendor` goes
+back). A cloud session loads the plugin only when it is added to the owner's claude.ai account, not
+from the repo's settings.
 
 ```bash
 pnpm house-rules:sync        # or: node ~/.house-rules/tools/cli/house-rules.mjs sync --project=.
-mkdir -p .claude .cursor
-ln -sfn ../.agents/skills .claude/skills
-ln -sfn ../.agents/skills .cursor/skills
 ```
 
 ## 4. Decision records and docs

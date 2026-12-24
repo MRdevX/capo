@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { capoPluginEnabled, mergeCapoPlugin } from './settings-plugin.mjs';
+import { capoPluginDisabled, capoPluginEnabled, disableCapoPlugin, mergeCapoPlugin } from './settings-plugin.mjs';
 
 test('enables capo from its marketplace and keeps the other plugins and settings', () => {
   const merged = mergeCapoPlugin({
@@ -20,4 +20,13 @@ test('merging twice gives the same settings, and missing settings count as not e
   assert.deepEqual(mergeCapoPlugin(once), once);
   assert.equal(capoPluginEnabled({}), false);
   assert.equal(capoPluginEnabled(undefined), false);
+});
+
+test('turning capo off keeps the other plugins and adds no marketplace', () => {
+  const off = disableCapoPlugin({ enabledPlugins: { 'capo@capo': true, 'other@market': true } });
+  assert.deepEqual(off.enabledPlugins, { 'capo@capo': false, 'other@market': true });
+  assert.equal(off.extraKnownMarketplaces, undefined);
+  assert.ok(capoPluginDisabled(off));
+  assert.equal(capoPluginDisabled({}), false);
+  assert.deepEqual(disableCapoPlugin(undefined).enabledPlugins, { 'capo@capo': false });
 });

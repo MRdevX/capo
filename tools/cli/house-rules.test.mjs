@@ -312,7 +312,49 @@ test('status flags a plugin enabled beside vendored skills and a plugin-mode pro
   const result = cli(['status', `--root=${root}`]);
   assert.equal(result.status, 0, result.stderr);
   const line = (repo) => result.stdout.split('\n').find((text) => text.includes(`org/${repo}`)) ?? '';
-  assert.match(line('twice'), /each loads twice; run sync --plugin/);
+  assert.match(line('twice'), /load each skill twice; run sync/);
   assert.match(line('off'), /capo@capo is not enabled/);
   assert.doesNotMatch(line('clean'), /behind the source|loads twice|not enabled/);
+});
+
+test('a vendored sync gives Cursor the agents, links the skills for both tools and turns the plugin off', () => {
+  const project = gitProject();
+  syncProject(project);
+  const lock = JSON.parse(readFileSync(join(project, '.agents/house-rules.lock.json'), 'utf8'));
+  assert.deepEqual(readdirSync(join(project, '.cursor/agents')).sort(), [...agents].sort());
+  assert.ok(Object.keys(lock.files).includes('.cursor/agents/meadow.md'));
+  const meadow = readFileSync(join(project, '.cursor/agents/meadow.md'), 'utf8');
+  assert.match(meadow, /\nreadonly: true\n---\n/);
+  assert.doesNotMatch(meadow, /^(tools|disallowedTools|model|effort):/m);
+  assert.doesNotMatch(readFileSync(join(project, '.cursor/agents/christopher.md'), 'utf8'), /readonly/);
+  for (const skillLink of ['.claude/skills', '.cursor/skills']) assert.equal(readlinkSync(join(project, skillLink)), '../.agents/skills');
+  const settings = JSON.parse(readFileSync(join(project, '.claude/settings.json'), 'utf8'));
+  assert.equal(settings.enabledPlugins['capo@capo'], false);
+  assert.doesNotMatch(syncProject(project), /\.cursor\/agents|settings\.json|lock\.json/);
+});
+
+test('sync --vendor leaves plugin mode, and --plugin with --vendor is refused', () => {
+  const project = gitProject();
+  ok(['sync', `--project=${project}`, '--plugin']);
+  ok(['sync', `--project=${project}`, '--vendor']);
+  const lock = JSON.parse(readFileSync(join(project, '.agents/house-rules.lock.json'), 'utf8'));
+  assert.equal(lock.skills, undefined);
+  assert.ok(existsSync(join(project, '.agents/skills', skills.find((name) => !machineSkills.includes(name)), 'SKILL.md')));
+  assert.equal(JSON.parse(readFileSync(join(project, '.claude/settings.json'), 'utf8')).enabledPlugins['capo@capo'], false);
+  assert.equal(cli(['sync', `--project=${project}`, '--plugin', '--vendor']).status, 1);
+});
+
+test('status is clean after a vendored sync and names a missing skill link and a stale Cursor agent', () => {
+  const root = mkdtempSync(join(tmpdir(), 'house-rules-root-'));
+  const project = join(root, 'org/app');
+  mkdirSync(project, { recursive: true });
+  execFileSync('git', ['init', '--quiet'], { cwd: project });
+  syncProject(project);
+  const line = () => cli(['status', `--root=${root}`]).stdout.split('\n').find((text) => text.includes('org/app')) ?? '';
+  assert.doesNotMatch(line(), /skill links|behind the source|twice/);
+
+  execFileSync('rm', [join(project, '.cursor/skills')]);
+  writeFileSync(join(project, '.cursor/agents/meadow.md'), 'stale\n');
+  assert.match(line(), /missing skill links: \.cursor\/skills; run sync/);
+  assert.match(line(), /1 file\(s\) behind the source/);
 });

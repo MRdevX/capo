@@ -1,12 +1,12 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, readlinkSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
-import { projectFacts, projectPaths } from '../install-map.mjs';
+import { dirname, join, resolve } from 'node:path';
+import { projectFacts, projectPaths, skillLinks } from '../install-map.mjs';
 import { isSymlink, readJson, sha256 } from '../lib/fs.mjs';
-import { vendoredCopies } from '../lib/inventory.mjs';
+import { copyIsCurrent, vendoredCopies } from '../lib/inventory.mjs';
 import { missingHouseHooks } from '../settings-hooks.mjs';
 import { missingHouseDenyRules } from '../settings-permissions.mjs';
-import { capoPluginEnabled } from '../settings-plugin.mjs';
+import { capoPluginDisabled, capoPluginEnabled } from '../settings-plugin.mjs';
 import { readSettings, usesPlugin } from './sync.mjs';
 
 const AGENTS_MAX_LINES = 200;
@@ -39,6 +39,14 @@ function brokenSkills(project) {
   ];
 }
 
+function missingSkillLinks(project) {
+  const skills = join(project, projectPaths.skills);
+  return skillLinks.filter((skillLink) => {
+    const path = join(project, skillLink);
+    return !isSymlink(path) || resolve(dirname(path), readlinkSync(path)) !== skills;
+  });
+}
+
 function oldWrapper(project) {
   const wrapper = join(project, 'scripts/house-rules.mjs');
   if (!existsSync(wrapper)) return [];
@@ -66,12 +74,13 @@ function projectProblems(project) {
     return !existsSync(path) || sha256(path) !== hash;
   });
   const plugin = usesPlugin(lock);
-  const outdated = vendoredCopies(project, { skills: !plugin }).filter(([from, to]) => !existsSync(to) || sha256(from) !== sha256(to));
+  const outdated = vendoredCopies(project, { skills: !plugin }).filter((copy) => !copyIsCurrent(copy));
   const missing = missingFacts(project);
   const { settings } = readSettings(project);
   const hooks = missingHouseHooks(settings);
   const denyRules = missingHouseDenyRules(settings);
   const pluginEnabled = capoPluginEnabled(settings);
+  const links = plugin ? [] : missingSkillLinks(project);
   const agentsFile = join(project, 'AGENTS.md');
   const agentsLines = existsSync(agentsFile) ? readFileSync(agentsFile, 'utf8').split('\n').length : 0;
   return [
@@ -80,7 +89,8 @@ function projectProblems(project) {
     missing.length ? `missing facts: ${missing.join(', ')}` : null,
     hooks.length ? `missing hooks: ${hooks.join(', ')}; run sync` : null,
     denyRules.length ? `missing ${denyRules.length} house deny rule(s); run sync` : null,
-    !plugin && pluginEnabled ? 'the capo plugin is enabled beside vendored skills, so each loads twice; run sync --plugin' : null,
+    !plugin && !capoPluginDisabled(settings) ? 'capo@capo is not turned off beside vendored skills, so Claude Code and Cursor load each skill twice; run sync' : null,
+    links.length ? `missing skill links: ${links.join(', ')}; run sync` : null,
     plugin && !pluginEnabled ? 'synced for the plugin but capo@capo is not enabled; run sync' : null,
     agentsLines > AGENTS_MAX_LINES ? `AGENTS.md is ${agentsLines} lines; keep it under ${AGENTS_MAX_LINES}` : null,
     ...brokenSkills(project),
