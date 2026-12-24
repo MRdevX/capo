@@ -114,3 +114,34 @@ test('semgrep runs with the given rule files and metrics off', () => {
   assert.equal(result.status, 1);
   assert.match(result.stdout, /scan --config \/rules\/a\.yml --config \/rules\/b\.yml --metrics=off/);
 });
+
+const historyLeak = '[ "$1" = git ] && { echo "leak in history"; exit 1; }; exit 0';
+
+test('--all scans the history and every tracked lockfile and workflow, changed or not', () => {
+  const dir = repo();
+  const git = (...args) => execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args]);
+  mkdirSync(join(dir, '.github', 'workflows'), { recursive: true });
+  writeFileSync(join(dir, '.github', 'workflows', 'ci.yml'), 'on: push\n');
+  writeFileSync(join(dir, 'uv.lock'), 'x\n');
+  git('add', '.');
+  git('commit', '-q', '-m', 'lock');
+  const bin = stubs({ gitleaks: historyLeak, 'osv-scanner': osv(1), actionlint: 'exit 0', semgrep: 'echo "$@"; exit 1' });
+  const result = spawnSync('bash', [script, '--all'], {
+    cwd: dir,
+    env: { PATH: `${bin}:/usr/bin:/bin`, HOME: dir, SEC_SCAN_SEMGREP_CONFIG: '/rules/a.yml' },
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /secrets \(history\): findings\nleak in history/);
+  assert.match(result.stdout, /deps: findings\nosv said/);
+  assert.match(result.stdout, /actionlint: clean/);
+  assert.match(result.stdout, /--error --quiet \.\n/);
+});
+
+test('--all on a clean repo names what it had nothing to scan', () => {
+  const { status, out } = scan(repo(), stubs({ gitleaks: 'exit 0' }), ['--all']);
+  assert.equal(status, 0);
+  assert.match(out, /secrets \(history\): clean/);
+  assert.match(out, /deps: skipped \(no lockfile tracked\)/);
+  assert.match(out, /actions: skipped \(no workflow tracked\)/);
+});
