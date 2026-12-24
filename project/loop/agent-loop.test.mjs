@@ -226,6 +226,126 @@ test('epic merge that git refuses fails as JSON and leaves the epic branch where
   }
 });
 
+function repoWithOrigin(config = { tracker: 'linear', team: 'ABC' }) {
+  const loop = loopRepo(config);
+  const origin = join(loop.root, 'origin.git');
+  git(loop.root, 'init', '--quiet', '--bare', '-b', 'main', origin);
+  git(loop.repo, 'remote', 'set-url', 'origin', origin);
+  git(loop.repo, 'config', 'user.email', 'test@example.test');
+  git(loop.repo, 'config', 'user.name', 'test');
+  writeFileSync(join(loop.repo, 'shared.txt'), 'base\n');
+  git(loop.repo, 'add', 'shared.txt');
+  commit(loop.repo, 'chore: base');
+  git(loop.repo, 'push', '--quiet', '-u', 'origin', 'main');
+  return { loop, repo: loop.repo, origin };
+}
+
+test('rank refuses stdin that is not JSON, and an unknown command prints usage', () => {
+  const { loop } = repoWithWorktrees();
+  try {
+    const broken = loop.run('agent-loop.mjs', ['rank']);
+    assert.equal(broken.status, 1);
+    assert.match(broken.json.error, /could not parse the JSON/);
+    const usage = loop.run('agent-loop.mjs', ['dance']);
+    assert.equal(usage.status, 1);
+    assert.match(usage.json.error, /Usage: agent-loop.mjs/);
+    const epic = loop.run('agent-loop.mjs', ['epic']);
+    assert.equal(epic.status, 1);
+    assert.match(epic.json.error, /Usage: epic/);
+    const worktree = loop.run('agent-loop.mjs', ['worktree']);
+    assert.equal(worktree.status, 1);
+    assert.match(worktree.json.error, /Usage: worktree/);
+  } finally {
+    loop.cleanup();
+  }
+});
+
+test('worktree add creates a ticket checkout, refuses a second add, and remove reports a missing one', () => {
+  const { loop, repo } = repoWithOrigin();
+  try {
+    const added = loop.run('agent-loop.mjs', ['worktree', 'add', 'ABC-8', 'abc-8-work']);
+    assert.equal(added.status, 0, added.stdout);
+    assert.equal(added.json.branch, 'abc-8-work');
+    assert.equal(added.json.reused, false);
+    assert.ok(existsSync(join(repo, '.claude', 'worktrees', 'ABC-8')));
+    const again = loop.run('agent-loop.mjs', ['worktree', 'add', 'ABC-8', 'abc-8-work']);
+    assert.equal(again.status, 1);
+    assert.match(again.json.error, /already exists/);
+    const missing = loop.run('agent-loop.mjs', ['worktree', 'remove', 'ABC-9']);
+    assert.equal(missing.status, 0, missing.stdout);
+    assert.equal(missing.json.removed, false);
+    const removed = loop.run('agent-loop.mjs', ['worktree', 'remove', 'ABC-8']);
+    assert.equal(removed.status, 0, removed.stdout);
+    assert.equal(removed.json.removed, true);
+    assert.equal(existsSync(join(repo, '.claude', 'worktrees', 'ABC-8')), false);
+  } finally {
+    loop.cleanup();
+  }
+});
+
+test('epic open, merge, push and close land a ticket and drop the worktrees', () => {
+  const { loop, repo } = repoWithOrigin();
+  try {
+    const opened = loop.run('agent-loop.mjs', ['epic', 'open', 'epic-x']);
+    assert.equal(opened.status, 0, opened.stdout);
+    assert.equal(opened.json.created, true);
+    const added = loop.run('agent-loop.mjs', ['worktree', 'add', 'ABC-3', 'abc-3-change', '--base', 'epic-x']);
+    assert.equal(added.status, 0, added.stdout);
+    writeFileSync(join(repo, '.claude', 'worktrees', 'ABC-3', 'ticket.txt'), 'done\n');
+    git(join(repo, '.claude', 'worktrees', 'ABC-3'), 'add', 'ticket.txt');
+    git(join(repo, '.claude', 'worktrees', 'ABC-3'), 'commit', '--quiet', '-m', 'feat: ticket');
+    const merged = loop.run('agent-loop.mjs', ['epic', 'merge', 'ABC-3', 'feat: ticket', '--into', 'epic-x']);
+    assert.equal(merged.status, 0, merged.stdout);
+    assert.equal(merged.json.id, 'ABC-3');
+    assert.equal(existsSync(join(repo, '.claude', 'worktrees', 'ABC-3')), false);
+    const pushed = loop.run('agent-loop.mjs', ['epic', 'push', 'epic-x']);
+    assert.equal(pushed.status, 0, pushed.stdout);
+    assert.ok(pushed.json.pushed > 0);
+    const closed = loop.run('agent-loop.mjs', ['epic', 'close', 'epic-x']);
+    assert.equal(closed.status, 0, closed.stdout);
+    assert.equal(closed.json.removed, true);
+    const missing = loop.run('agent-loop.mjs', ['epic', 'close', 'epic-x']);
+    assert.equal(missing.status, 0, missing.stdout);
+    assert.equal(missing.json.removed, false);
+  } finally {
+    loop.cleanup();
+  }
+});
+
+test('epic merge refuses a ticket that is not based on the epic tip', () => {
+  const { loop, repo, worktree } = repoWithWorktrees();
+  try {
+    worktree('epic-epic-x', 'epic-x');
+    const ticket = worktree('ABC-3', 'abc-3-change', 'main');
+    writeFileSync(join(ticket, 'ticket.txt'), 'x\n');
+    git(ticket, 'add', 'ticket.txt');
+    git(ticket, 'commit', '--quiet', '-m', 'feat: change');
+    git(join(repo, '.claude', 'worktrees', 'epic-epic-x'), 'commit', '--allow-empty', '--quiet', '-m', 'chore: epic moved');
+    const result = loop.run('agent-loop.mjs', ['epic', 'merge', 'ABC-3', 'feat: change', '--into', 'epic-x']);
+    assert.equal(result.status, 3);
+    assert.match(result.json.error, /not based on the tip/);
+  } finally {
+    loop.cleanup();
+  }
+});
+
+test('worktree add fails when bootstrap fails, and epic close refuses uncommitted work', () => {
+  const { loop, repo } = repoWithOrigin({ tracker: 'linear', team: 'ABC', bootstrap: 'false' });
+  try {
+    const added = loop.run('agent-loop.mjs', ['worktree', 'add', 'ABC-8', 'abc-8-work']);
+    assert.equal(added.status, 1);
+    assert.equal(added.json.ok, false);
+    const opened = loop.run('agent-loop.mjs', ['epic', 'open', 'epic-y']);
+    assert.equal(opened.status, 1);
+    writeFileSync(join(repo, '.claude', 'worktrees', 'epic-epic-y', 'dirty.txt'), 'nope\n');
+    const closed = loop.run('agent-loop.mjs', ['epic', 'close', 'epic-y']);
+    assert.equal(closed.status, 1);
+    assert.match(closed.json.error, /uncommitted changes/);
+  } finally {
+    loop.cleanup();
+  }
+});
+
 test('a git failure ends in the JSON error, not a stack trace', () => {
   const { loop } = repoWithWorktrees();
   try {
