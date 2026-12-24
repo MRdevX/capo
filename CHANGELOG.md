@@ -1,6 +1,12 @@
 # Changelog
 
 - - -
+## [v3.8.6](https://github.com/MRdevX/capo/compare/b325b1d39e6124de8956602e71fc1b198a01e5e5..v3.8.6) - 2026-12-24
+#### Continuous Integration
+- (**coverage**) hold Python statements to a rising floor of 92 (#41) - ([b325b1d](https://github.com/MRdevX/capo/commit/b325b1d39e6124de8956602e71fc1b198a01e5e5)) - Mahdi Rashidi, Cursor Agent
+
+- - -
+
 ## [v3.8.5](https://github.com/MRdevX/capo/compare/cf684723db814b6c9183319fd38dc4db4568ba82..v3.8.5) - 2026-12-24
 #### Tests
 - (**loop**) cover tracker commands and raise the loop line floor to 95 - ([cf68472](https://github.com/MRdevX/capo/commit/cf684723db814b6c9183319fd38dc4db4568ba82)) - Cursor Agent, Mahdi Rashidi
