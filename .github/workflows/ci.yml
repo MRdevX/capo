@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   check:
-    uses: MRdevX/workflows/.github/workflows/check.yml@78ec790276505a8328acd4af3f7f9cd1b90a6cc1 # v0.1.0
+    uses: MRdevX/workflows/.github/workflows/check.yml@12bcee99320ec3723081d3a09730d214f973694c # v0.2.0
     with:
       install: false
       fetch-depth: 0
