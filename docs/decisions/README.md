@@ -53,6 +53,5 @@ Template: [`project/templates/decision-record.md`](../../project/templates/decis
 | [HR-0042](0042-vendor-for-every-agent-tool.md) | Vendor capo into every shared project and give Cursor its own agent copies | `accepted` | 2026-12-24 |
 | [HR-0043](0043-workstation-runners-first.md) | Run private CI on the workstation first, with a routed hosted fallback, and never self-host public CI | `accepted` | 2026-12-24 |
 | [HR-0044](0044-maintenance-pass.md) | A maintain skill runs the maintenance pass, and a maintainer agent makes each fix | `proposed` | 2026-12-24 |
-||||||| ad1fce0
 
 Cite these as **HR-NNNN** so they never collide with a project's own **DR-NNNN**.
