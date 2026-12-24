@@ -1,6 +1,12 @@
 # Changelog
 
 - - -
+## [v3.12.0](https://github.com/MRdevX/capo/compare/01b6995afaa780114813d03741e69dc136c448c9..v3.12.0) - 2026-12-24
+#### Features
+- (**maintain**) add the maintain skill and the bobby maintainer agent (#50) - ([01b6995](https://github.com/MRdevX/capo/commit/01b6995afaa780114813d03741e69dc136c448c9)) - Mahdi Rashidi
+
+- - -
+
 ## [v3.11.0](https://github.com/MRdevX/capo/compare/6b1b06f2c7388f661f66fa561abaf21790126732..v3.11.0) - 2026-12-24
 #### Features
 - (**rules**) run private ci on the workstation first, never self-host public ci (#49) - ([6b1b06f](https://github.com/MRdevX/capo/commit/6b1b06f2c7388f661f66fa561abaf21790126732)) - Mahdi Rashidi
