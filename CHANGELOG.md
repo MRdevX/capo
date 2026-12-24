@@ -1,6 +1,12 @@
 # Changelog
 
 - - -
+## [v3.8.2](https://github.com/MRdevX/capo/compare/bf04cc9a889bb1197a2727ac4cfc8736095f4fc4..v3.8.2) - 2026-12-24
+#### Documentation
+- (**decisions**) hold JavaScript areas to rising line floors up to 95 - ([bf04cc9](https://github.com/MRdevX/capo/commit/bf04cc9a889bb1197a2727ac4cfc8736095f4fc4)) - Cursor Agent, Mahdi Rashidi
+
+- - -
+
 ## [v3.8.1](https://github.com/MRdevX/capo/compare/c5dd612c2381b03d0416f9ac50d98f92ae393bc8..v3.8.1) - 2026-12-24
 #### Bug Fixes
 - (**loop**) accept a GitHub login that works through the API - ([c5dd612](https://github.com/MRdevX/capo/commit/c5dd612c2381b03d0416f9ac50d98f92ae393bc8)) - Claude
