@@ -19,6 +19,7 @@ import {
   readFloors,
   writeFloors,
 } from './floors.mjs';
+import { measurePython } from './python.mjs';
 import { readCoverage } from './v8.mjs';
 
 const repo = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
@@ -93,6 +94,11 @@ export function checkCoverage({
   console.log(`javascript: checked`);
   console.log(`optional tools: gitleaks ${gitleaks}`);
   for (const area of judged.stats) printArea(area, floors?.[area.id]);
+
+  if (run) {
+    const python = measurePython({ root });
+    if (!python.ok) problems.push(...python.problems);
+  }
 
   if (raise) {
     if (problems.length || !floors) {
