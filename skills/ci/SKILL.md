@@ -52,7 +52,7 @@ this and stop.
 ## 3. Reproduce locally
 
 Run the same command the failing step ran, from the workflow file under `.github/workflows/`.
-In a Node 24 repo, prefix with `fnm exec --using=.nvmrc --`. If it passes locally, compare
+When the repo's `.nvmrc` differs from the shell's Node, prefix with `fnm exec --using=.nvmrc --`. If it passes locally, compare
 versions, env vars, and caches between CI and local before changing code.
 
 ## 4. Fix
