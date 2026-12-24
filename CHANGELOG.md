@@ -1,6 +1,12 @@
 # Changelog
 
 - - -
+## [v3.11.0](https://github.com/MRdevX/capo/compare/6b1b06f2c7388f661f66fa561abaf21790126732..v3.11.0) - 2026-12-24
+#### Features
+- (**rules**) run private ci on the workstation first, never self-host public ci (#49) - ([6b1b06f](https://github.com/MRdevX/capo/commit/6b1b06f2c7388f661f66fa561abaf21790126732)) - Mahdi Rashidi
+
+- - -
+
 ## [v3.10.0](https://github.com/MRdevX/capo/compare/89715e70403bf8caee20d8c0862153c6135209b3..v3.10.0) - 2026-12-24
 #### Features
 - (**sync**) vendor capo for cursor and turn the plugin off beside it (#48) - ([89715e7](https://github.com/MRdevX/capo/commit/89715e70403bf8caee20d8c0862153c6135209b3)) - Mahdi Rashidi
