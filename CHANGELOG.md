@@ -1,6 +1,12 @@
 # Changelog
 
 - - -
+## [v3.8.1](https://github.com/MRdevX/capo/compare/c5dd612c2381b03d0416f9ac50d98f92ae393bc8..v3.8.1) - 2026-12-24
+#### Bug Fixes
+- (**loop**) accept a GitHub login that works through the API - ([c5dd612](https://github.com/MRdevX/capo/commit/c5dd612c2381b03d0416f9ac50d98f92ae393bc8)) - Claude
+
+- - -
+
 ## [v3.8.0](https://github.com/MRdevX/capo/compare/c925fea4dc7f0be2e5712e9cef71d7d75ffb2568..v3.8.0) - 2026-12-23
 #### Features
 - (**autopilot**) run quick checks per ticket when the epic PR runs the gate - ([c925fea](https://github.com/MRdevX/capo/commit/c925fea4dc7f0be2e5712e9cef71d7d75ffb2568)) - Mahdi Rashidi
