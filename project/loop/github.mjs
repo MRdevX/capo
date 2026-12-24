@@ -103,8 +103,9 @@ function rankNode(issue) {
 }
 
 function whoami() {
-  if (gh(['auth', 'status']).status !== 0) fail('gh is not signed in; run `gh auth login`.', EXIT.noAuth);
-  out({ ok: true, me: me(), repo: api('GET', repo).full_name });
+  const user = gh(['api', 'user']);
+  if (user.status !== 0) fail(`gh is not signed in; run \`gh auth login\`. ${user.stderr.trim()}`, EXIT.noAuth);
+  out({ ok: true, me: JSON.parse(user.stdout).login, repo: api('GET', repo).full_name });
 }
 
 function childrenCount(issue) {

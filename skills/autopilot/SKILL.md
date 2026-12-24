@@ -117,8 +117,10 @@ node $LOOP/agent-loop.mjs worktree sweep
 Then the config's `doctor` and `cleanup` commands when set. Epic mode: `node
 $LOOP/agent-loop.mjs epic open <epic-branch>` (exit 1 on divergence: stop). It also
 needs `$LOOP/epic-pr.mjs`; missing: stop and say to run the house-rules `sync`. Workspace mode:
-`node $LOOP/agent-merge.mjs main-health` (exit 7: stop). Both modes: `gh auth status` (not signed in: stop). Note which host
-tools the project's surfaces need (ticket-loop.md) and which exist.
+`node $LOOP/agent-merge.mjs main-health` (exit 7: stop). Both modes:
+`gh api user` (fails: not signed in, stop; `gh auth status` can reject a token that works in
+cloud sessions). Note which host tools the project's surfaces need (ticket-loop.md) and which
+exist.
 
 ## The pass (repeat until a stop)
 

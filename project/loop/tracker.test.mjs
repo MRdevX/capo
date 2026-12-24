@@ -16,7 +16,7 @@ function withTracker(check) {
 test('whoami asks every enabled tracker and exits 3 when one has no credentials', () => {
   withTracker((loop) => {
     loop.routes({
-      'auth status': { body: '' },
+      'auth status': { status: 1, stderr: 'The token in GH_TOKEN is invalid.' },
       'GET user': { body: { login: 'me' } },
       'GET repos/{owner}/{repo}': { body: { full_name: 'example/app' } },
     });
@@ -42,5 +42,14 @@ test('a blocker from the other tracker is refused before anything is written', (
     assert.equal(result.status, 1);
     assert.match(result.json.error, /same tracker/);
     assert.deepEqual(loop.ghCalls(), []);
+  });
+});
+
+test('whoami exits 3 with the reason when the GitHub API refuses the login', () => {
+  withTracker((loop) => {
+    loop.routes({ 'GET user': { status: 1, stderr: 'gh: Bad credentials (HTTP 401)' } });
+    const result = loop.run('tracker.mjs', ['whoami']);
+    assert.equal(result.status, 3);
+    assert.match(result.json.trackers.github.error, /not signed in.*Bad credentials/);
   });
 });
