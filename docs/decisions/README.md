@@ -32,7 +32,7 @@ Template: [`project/templates/decision-record.md`](../../project/templates/decis
 | [HR-0021](0021-agent-models-and-return-blocks.md) | Evidence, spec and standards agents run on the mid-tier model, and every review agent returns a fixed block | `accepted` | 2026-12-15 |
 | [HR-0022](0022-one-plan-per-ticket-across-repos.md) | A ticket has one plan wherever its repos live, and lands producer before consumer | `accepted` | 2026-12-15 |
 | [HR-0023](0023-six-skills-for-drift-contracts-alerts-and-infra.md) | Six skills for facts drift, consumer contracts, security alerts, migrations, infrastructure and incidents | `accepted` | 2026-12-15 |
-| [HR-0024](0024-releases-from-conventional-commits.md) | Versions, the changelog and the draft release come from conventional commits on every merge | `accepted` | 2026-12-16 |
+| [HR-0024](0024-releases-from-conventional-commits.md) | Versions, the changelog and the draft release come from conventional commits on every merge | `superseded` by [HR-0039](0039-publish-release-on-every-merge.md) | 2026-12-16 |
 | [HR-0025](0025-investigator-and-loop-decisions.md) | An investigator researches every open decision, and the loop may take its recommendation only when told to | `accepted` | 2026-12-17 |
 | [HR-0026](0026-native-deny-rules-before-the-bash-guard.md) | Add native deny rules in front of the Bash guard, and keep the guard for every form a rule cannot match | `accepted` | 2026-12-20 |
 | [HR-0027](0027-contract-check-uses-buf-and-oasdiff-when-installed.md) | contract-check uses buf and oasdiff when they are installed, and its own parser otherwise | `proposed` | 2026-12-20 |
@@ -47,5 +47,6 @@ Template: [`project/templates/decision-record.md`](../../project/templates/decis
 | [HR-0036](0036-tickets-run-quick-checks.md) | Epic tickets run quick checks when the PR runs the full gate, and the loop fixes a red PR before the next ticket | `accepted` | 2026-12-23 |
 | [HR-0037](0037-javascript-line-coverage-floors.md) | Hold each JavaScript area to a line-coverage floor that only rises, up to 95 | `accepted` | 2026-12-24 |
 | [HR-0038](0038-python-statement-coverage-floor.md) | Hold Python to a statement-coverage floor that only rises, up to 95 | `accepted` | 2026-12-24 |
+| [HR-0039](0039-publish-release-on-every-merge.md) | Publish the GitHub release for the version that lands on every merge | `accepted` | 2026-12-24 |
 
 Cite these as **HR-NNNN** so they never collide with a project's own **DR-NNNN**.
