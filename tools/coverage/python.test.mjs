@@ -43,6 +43,21 @@ function fixture() {
   return root;
 }
 
+test('statements below the Python floor fail, and branches below it do not', { skip: !haveCoverage }, () => {
+  const root = fixture();
+  const sources = ['shared/scripts/entry.py', 'shared/scripts/child.py'];
+  const scripts = ['shared/scripts/entry.py'];
+  const measured = measurePython({ root, scripts, sources });
+  assert.equal(measured.ok, true);
+  assert.ok(measured.statements.value < 95);
+  const failed = measurePython({ root, scripts, sources, floor: 95, judge: true });
+  assert.equal(failed.ok, false);
+  assert.match(failed.problems.join('\n'), /python statements .* below the floor 95/);
+  const held = measurePython({ root, scripts, sources, floor: 0, judge: true });
+  assert.equal(held.ok, true);
+  assert.ok(held.branches.value < 100);
+});
+
 test('traced self-tests keep -I, count child statements, and do not apply a floor', { skip: !haveCoverage }, () => {
   const root = fixture();
   const result = measurePython({
@@ -72,7 +87,8 @@ test('a self-test that leaves isolated mode fails the measurement', { skip: !hav
 test('the measurement command prints statement and branch numbers and exits 0', { skip: !haveCoverage }, () => {
   const ran = spawnSync(process.execPath, [measurer], { encoding: 'utf8', cwd: repo });
   assert.equal(ran.status, 0, ran.stderr || ran.stdout);
-  assert.match(ran.stdout, /python statements \d+\.\d+% \(\d+\/\d+\) branches \d+\.\d+% \(\d+\/\d+\) no floor/);
+  assert.match(ran.stdout, /python collector: \d+\.\d+/);
+  assert.match(ran.stdout, /python statements \d+\.\d+% \(\d+\/\d+\) branches \d+\.\d+% \(\d+\/\d+\) floor \d+/);
   assert.match(ran.stdout, /skills\/impact\/scripts\/contract-check\.py statements 9\d\.\d+% /);
   assert.match(ran.stdout, /skills\/impact\/scripts\/contract_parsers\.py statements /);
 });
