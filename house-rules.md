@@ -200,6 +200,10 @@ detail that is true for one owner only is a Project fact, never skill text
 - A public repository never runs a job on a self-hosted runner: a fork's pull request could run
   code on it. Private repositories run CI on the workstation first
   ([HR-0043](https://github.com/MRdevX/capo/blob/main/docs/decisions/0043-workstation-runners-first.md)).
+- A pull request a bot opens gets a check before it merges, and that check never runs with a
+  person's access: a hosted runner, or a container thrown away after the job. Auto-merge is only
+  for a branch that requires the check
+  ([HR-0045](https://github.com/MRdevX/capo/blob/main/docs/decisions/0045-update-automation-in-three-tiers.md)).
 - A change that collects, stores or shares data about people in a new way is flagged to the
   person in the **Data protection** fact before it goes live.
 - The scan and the review pass: [`security.md`](shared/references/security.md), agent `furio`

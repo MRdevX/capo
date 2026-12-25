@@ -1,0 +1,41 @@
+# Conventions shared by every project; keep the entries whose ecosystem the repository has and
+# set each `directory`. Dependabot raises direct bumps. Alerts and security updates are
+# repository settings and work without this file.
+#
+# - Nothing younger than 7 days, majors 30: a bad release is usually pulled within the week.
+# - Minor and patch grouped, so a week is one or two pull requests. Majors come alone.
+# - No rebase on every merge to the default branch; `@dependabot rebase` still works.
+# - A pull request a bot opens must get a check before it merges, and never one that runs with
+#   a person's access (house-rules.md, Security).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories:
+      - /
+    schedule:
+      interval: monthly
+    rebase-strategy: disabled
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 2
+    rebase-strategy: disabled
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+    groups:
+      dev-dependencies:
+        dependency-type: development
+        update-types: [minor, patch]
+      production-dependencies:
+        dependency-type: production
+        update-types: [minor, patch]
