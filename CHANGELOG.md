@@ -1,6 +1,12 @@
 # Changelog
 
 - - -
+## [v3.13.0](https://github.com/MRdevX/capo/compare/d04eaaee432fa8512361171ec29f856239a7226e..v3.13.0) - 2026-12-25
+#### Features
+- (**maintain**) share the update bot conventions and check bot pull requests (#51) - ([d04eaae](https://github.com/MRdevX/capo/commit/d04eaaee432fa8512361171ec29f856239a7226e)) - Mahdi Rashidi
+
+- - -
+
 ## [v3.12.0](https://github.com/MRdevX/capo/compare/01b6995afaa780114813d03741e69dc136c448c9..v3.12.0) - 2026-12-24
 #### Features
 - (**maintain**) add the maintain skill and the bobby maintainer agent (#50) - ([01b6995](https://github.com/MRdevX/capo/commit/01b6995afaa780114813d03741e69dc136c448c9)) - Mahdi Rashidi
