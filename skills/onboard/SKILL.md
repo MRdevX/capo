@@ -63,7 +63,9 @@ pnpm house-rules:sync        # or: node ~/.house-rules/tools/cli/house-rules.mjs
 
 Create `docs/decisions/README.md` (index table, empty) and copy
 `$HR/project/templates/decision-record.md` to `docs/decisions/_template.md`. Copy
-`$HR/project/templates/pull_request_template.md` to `.github/` if the repo has none. Write
+`$HR/project/templates/pull_request_template.md` to `.github/` if the repo has none, and
+`$HR/project/templates/dependabot.yml` to `.github/dependabot.yml` if it has no update
+automation, keeping the entries whose ecosystem the repo has. Write
 `docs/agent/stack.md` listing the stack with pinned versions and official doc links, read from
 the lockfile.
 
