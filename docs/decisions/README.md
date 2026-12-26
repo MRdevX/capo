@@ -54,5 +54,8 @@ Template: [`project/templates/decision-record.md`](../../project/templates/decis
 | [HR-0043](0043-workstation-runners-first.md) | Run private CI on the workstation first, with a routed hosted fallback, and never self-host public CI | `accepted` | 2026-12-24 |
 | [HR-0044](0044-maintenance-pass.md) | A maintain skill runs the maintenance pass, and a maintainer agent makes each fix | `proposed` | 2026-12-24 |
 | [HR-0045](0045-update-automation-in-three-tiers.md) | A bot raises direct bumps, the maintenance pass fixes what it cannot, and every bot pull request is checked without a person's access | `proposed` | 2026-12-25 |
+| [HR-0046](0046-loop-spec-check.md) | The loop checks every ticket against its Acceptance with the spec reviewer before it lands | `proposed` | 2026-12-26 |
+| [HR-0047](0047-guarantees-in-guides.md) | A project may keep guarantees in its guides, each with an id and the test that proves it | `proposed` | 2026-12-26 |
+| [HR-0048](0048-this-repo-runs-its-own-loop.md) | This repo runs its own ticket loop through links into project/ | `proposed` | 2026-12-26 |
 
 Cite these as **HR-NNNN** so they never collide with a project's own **DR-NNNN**.
