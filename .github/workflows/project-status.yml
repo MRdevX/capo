@@ -1,0 +1,97 @@
+name: project-status
+
+# Mirrors the ticket loop's state labels onto the project's Status field, one way (HR-0049).
+on:
+  issues:
+    types: [opened, labeled, unlabeled, closed, reopened]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: project-status-${{ github.event.issue.number || 'all' }}
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    if: vars.PROJECT_NUMBER != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+      OWNER: ${{ github.repository_owner }}
+      REPO: ${{ github.event.repository.name }}
+      PROJECT_NUMBER: ${{ vars.PROJECT_NUMBER }}
+      ISSUE: ${{ github.event.issue.number }}
+    steps:
+      - name: Set Status from the state label
+        run: |
+          set -euo pipefail
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo "::notice::PROJECT_TOKEN is not set, nothing synced"
+            exit 0
+          fi
+
+          project=$(gh api graphql -F n="$PROJECT_NUMBER" -f o="$OWNER" -f query='
+            query($o: String!, $n: Int!) {
+              repositoryOwner(login: $o) {
+                ... on ProjectV2Owner {
+                  projectV2(number: $n) {
+                    id
+                    field(name: "Status") { ... on ProjectV2SingleSelectField { id options { id name } } }
+                    items(first: 100) { nodes { content { ... on Issue { number repository { name } } } } }
+                  }
+                }
+              }
+            }' --jq '.data.repositoryOwner.projectV2')
+          project_id=$(jq -r '.id' <<<"$project")
+          field_id=$(jq -r '.field.id' <<<"$project")
+
+          sync_issue() {
+            local number=$1 issue want option item
+            issue=$(gh api graphql -F n="$number" -f o="$OWNER" -f r="$REPO" -f query='
+              query($o: String!, $r: String!, $n: Int!) {
+                repository(owner: $o, name: $r) {
+                  issue(number: $n) {
+                    id
+                    state
+                    labels(first: 50) { nodes { name } }
+                    projectItems(first: 20) { nodes { id project { id } } }
+                  }
+                }
+              }' --jq '.data.repository.issue')
+            want=$(jq -r '
+              [.labels.nodes[].name] as $labels
+              | if .state == "CLOSED" then "Done"
+                elif $labels | index("blocked") then "Blocked"
+                elif $labels | index("in-review") then "In review"
+                elif $labels | index("in-progress") then "In progress"
+                elif $labels | index("backlog") then "Backlog"
+                else "Todo" end' <<<"$issue")
+            option=$(jq -r --arg want "$want" '.field.options[] | select(.name == $want) | .id' <<<"$project")
+            if [ -z "$option" ]; then
+              echo "::error::The project's Status field has no option named $want"
+              return 1
+            fi
+            item=$(jq -r --arg project "$project_id" '.projectItems.nodes[] | select(.project.id == $project) | .id' <<<"$issue")
+            if [ -z "$item" ]; then
+              item=$(gh api graphql -f project="$project_id" -f content="$(jq -r '.id' <<<"$issue")" -f query='
+                mutation($project: ID!, $content: ID!) {
+                  addProjectV2ItemById(input: { projectId: $project, contentId: $content }) { item { id } }
+                }' --jq '.data.addProjectV2ItemById.item.id')
+            fi
+            gh api graphql -f project="$project_id" -f item="$item" -f field="$field_id" -f option="$option" -f query='
+              mutation($project: ID!, $item: ID!, $field: ID!, $option: String!) {
+                updateProjectV2ItemFieldValue(input: {
+                  projectId: $project, itemId: $item, fieldId: $field, value: { singleSelectOptionId: $option }
+                }) { projectV2Item { id } }
+              }' >/dev/null
+            echo "#$number -> $want"
+          }
+
+          if [ -n "${ISSUE:-}" ]; then
+            sync_issue "$ISSUE"
+          else
+            jq -r --arg repo "$REPO" '.items.nodes[].content | select(.number != null and .repository.name == $repo) | .number' <<<"$project" |
+              while read -r number; do sync_issue "$number"; done
+          fi
