@@ -1,6 +1,12 @@
 # Changelog
 
 - - -
+## [v3.14.0](https://github.com/MRdevX/capo/compare/b9317367c713d8d7e24a68525cc666f9f4adb4df..v3.14.0) - 2026-12-26
+#### Features
+- (**autopilot**) spec-check each ticket and keep guarantees in guides (#65) - ([b931736](https://github.com/MRdevX/capo/commit/b9317367c713d8d7e24a68525cc666f9f4adb4df)) - Mahdi Rashidi
+
+- - -
+
 ## [v3.13.3](https://github.com/MRdevX/capo/compare/617725f284e121e3383979b959d214dad883df38..v3.13.3) - 2026-12-26
 #### Bug Fixes
 - (**coverage**) find coverage.py in child processes when a sitecustomize hook shadows the platform's (#63) - ([617725f](https://github.com/MRdevX/capo/commit/617725f284e121e3383979b959d214dad883df38)) - Mahdi Rashidi
