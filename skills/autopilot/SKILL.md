@@ -15,7 +15,8 @@ effort: medium
 You orchestrate: tracker, rank, worktrees, dispatch, merge, report. Subagents write the code and
 judge, returning JSON only: `hesh` (Haiku), `artie` (Opus),
 `christopher` (Sonnet, or Opus when triage says so). `meadow` (Opus) researches a question
-before it parks a ticket and returns a text block.
+before it parks a ticket, `melfi` (Sonnet) checks a finished one against its Acceptance; both
+return a text block.
 
 Read first, in the repo root: `.agents/ticket-format.md` (the ticket standard, states, comment
 markers), `docs/agent/ticket-loop.md` (this project's surfaces, gate lines, skills, size line,
@@ -131,7 +132,7 @@ exist.
    - Tickets have landed but `state` is null: `publish`.
    - PR open: `feedback`. When `open` is not empty, dispatch the implementer with `mode: review`,
      the epic worktree, those comments and the gate lines. Then `epic push`, then `reply` with its
-     `replies`, in that order, so the commit links work. File its `debt` as in step 10.
+     `replies`, in that order, so the commit links work. File its `debt` as in step 11.
    - `checks.state` is `red`: hand its `failing` to the same `mode: review` dispatch, or to one of
      its own when no comment is open, then `epic push`. Never wait for `pending`. Red again after
      that, with no `green` seen between: claim nothing more and go to Finish.
@@ -141,7 +142,7 @@ exist.
    lastCommentByLoop}]}`; `lastCommentByLoop` is whether a `blocked` issue's latest comment
    starts with `Parked by the ticket loop`.
 2. **Rank.** Pipe it to `node $LOOP/agent-loop.mjs rank`: `claimable`, `waiting`, `stale`,
-   `merged`. Hand back each `merged` (step 10). Exit 2: nothing claimable, go to Finish.
+   `merged`. Hand back each `merged` (step 11). Exit 2: nothing claimable, go to Finish.
 3. **Release** each `stale` claim: `todo`, assignee none, `Released` comment. Re-rank.
 4. **Triage** the first claimable with its description, labels, mode, parked flag and host
    tools. `host_can_run` false: skip it this run and report the missing tool.
@@ -162,17 +163,20 @@ exist.
    [`deciding.md`](../../shared/references/deciding.md) says: one `meadow` per researchable
    question, in one message. With `--decide` and every question passing its rule: one `Decided`
    comment, then the implementer once more in the same worktree with `decisions` (question,
-   choice, reason, link), and on from its new return. Otherwise park (step 10) with her
+   choice, reason, link), and on from its new return. Otherwise park (step 11) with her
    comparisons.
-9. **Land.**
-   - Epic mode: `node $LOOP/agent-loop.mjs epic merge <id> "<commit>" --into <epic-branch>`.
-     Exit 3 (epic moved): one round with the implementer, "rebase onto <epic-branch>", then
-     merge again. Then `epic push`, file its `debt` (step 10), and `publish` with `landed`.
-     `publish` exits 3 when the PR was merged or closed: hand back, tell the user and stop. Any
-     other `publish` failure does not hold up the work: send the same data in the next pass.
-   - Workspace mode with `--auto-merge`: `node $LOOP/agent-merge.mjs merge <pr>`. Exit 4: one
-     fix round, merge again; still red, park with the PR. Exit 5 or 6: leave it open.
-10. **Hand back.**
+9. **Spec check.** On `shipped`, before Land, `melfi` compares the ticket's diff with the ticket
+   (workspace mode: its PR is open and not yet merged), as
+   [`spec-check.md`](references/spec-check.md) says. Findings still open after a fix round park it.
+10. **Land.**
+    - Epic mode: `node $LOOP/agent-loop.mjs epic merge <id> "<commit>" --into <epic-branch>`.
+      Exit 3 (epic moved): one round with the implementer, "rebase onto <epic-branch>", then
+      merge again. Then `epic push`, file its `debt` (step 11), and `publish` with `landed`.
+      `publish` exits 3 when the PR was merged or closed: hand back, tell the user and stop. Any
+      other `publish` failure does not hold up the work: send the same data in the next pass.
+    - Workspace mode with `--auto-merge`: `node $LOOP/agent-merge.mjs merge <pr>`. Exit 4: one
+      fix round, merge again; still red, park with the PR. Exit 5 or 6: leave it open.
+11. **Hand back.**
    - Landed: `inReview`; each `debt` item is a backlog ticket (search the title first); one
      `Merged` (epic mode) or `Shipped` comment. When `publish` just created the PR: one `Epic PR
      opened` comment on the epic.

@@ -141,7 +141,7 @@ Both local layers miss `bash -c "…"`, `eval`, a script that pushes, a push thr
 | Name | Kind | Job | What it does | Mentioned by | Bundled |
 | --- | --- | --- | --- | --- | --- |
 | [`alerts`](skills/alerts/SKILL.md) | skill | Debug | Triages a repository's open security alerts | maintain, bobby |  |
-| [`autopilot`](skills/autopilot/SKILL.md) | skill | Queue | Drains an epic, a Linear project, or the agent-ready queue unattended | onboard, refine, meadow |  |
+| [`autopilot`](skills/autopilot/SKILL.md) | skill | Queue | Drains an epic, a Linear project, or the agent-ready queue unattended | onboard, refine, meadow | 1 references |
 | [`build`](skills/build/SKILL.md) | skill | Build | Implement a planned ticket from docs/plans/&lt;ticket>.md in a loop | debug, handle, plan, review, furio |  |
 | [`ci`](skills/ci/SKILL.md) | skill | CI | Finds why CI failed on a PR or branch | alerts, handle, bobby |  |
 | [`cleanup`](skills/cleanup/SKILL.md) | skill | Build | Boy-scout refactoring to the house rules | autopilot, christopher |  |
@@ -174,7 +174,7 @@ Both local layers miss `bash -c "…"`, `eval`, a script that pushes, a push thr
 | [`harris`](agents/harris.md) | agent | Evidence | Settle one hypothesis about a production or staging problem with the cheapest evidence | debug, handle, review, verify, paulie |  |
 | [`hesh`](agents/hesh.md) | agent | Ticket sizer | Judges one ticket against the definition of ready and returns a small JSON verdict (ready, too big, gaps, surfaces, model tier) | autopilot |  |
 | [`meadow`](agents/meadow.md) | agent | Investigator | Research one open decision | autopilot, handle, maintain, plan, refine |  |
-| [`melfi`](agents/melfi.md) | agent | Spec review | Check a diff against what was asked | build, handle, review |  |
+| [`melfi`](agents/melfi.md) | agent | Spec review | Check a diff against what was asked | autopilot, build, handle, review |  |
 | [`paulie`](agents/paulie.md) | agent | Skeptic | Adversarially verify one claim before it reaches the user or a teammate's PR | build, debug, handle, maintain, plan, review, furio |  |
 | [`silvio`](agents/silvio.md) | agent | Standards review | Check a diff or a docs/plans/&lt;ticket>.md plan against the house rules, the project's accepted decision records and its documented standards (AGENTS.md, CLAUDE.md, CLAUDE.local.md, path-scoped .claude/rules, reviewer lessons, a review checklist) plus a fixed code-smell baseline | build, handle, plan, review |  |
 <!-- index:end -->
