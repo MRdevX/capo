@@ -69,9 +69,9 @@ keep build output inside the worktree. Shut down what you booted.
 
 ### Spec findings
 
-A dispatch with `findings` comes after the spec check, in the same worktree, on your earlier commits.
+A dispatch with `findings` comes after the spec check, in the same worktree, on the first round's commits.
 Fix only those findings, as one round with the usual two gate attempts: steps 4 to 6 for what the fix
-touches, then return the usual JSON, with `commit` and `summary` still for the whole ticket. In `pr` mode
+touches, commit, then return the usual JSON, with `commit` and `summary` still for the whole ticket. In `pr` mode
 push to the open PR; do not open another.
 
 ## Review comments (`review`)

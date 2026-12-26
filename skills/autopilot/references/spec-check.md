@@ -4,7 +4,7 @@
 
 ## When
 
-Both modes, each time the implementer returns `shipped` for a ticket, and before Land. In workspace mode the ticket's PR is open by then: check it before `--auto-merge` merges it, and also in a run without the flag. Finish does not run it, since every ticket in the branch was checked when it landed.
+Both modes, after the implementer returns `shipped` and before Land. In workspace mode the ticket's PR is open by then: check it before `--auto-merge` merges it, and also in a run without the flag. Finish does not run it, since every ticket in the branch was checked when it landed.
 
 ## What she gets
 
@@ -22,7 +22,7 @@ Blocking kinds: `missing`, `partial`, `wrong` and `proof gap`.
 2. Blocking: the implementer once more in the same worktree and mode, its packet plus `findings` (her blocking findings, word for word). On `shipped`, `melfi` once more. Any other outcome goes the way it does after Implement.
 3. Blocking findings still open: park the ticket (the Hand back step) with her findings in the `Parked` comment, as the ticket standard's marker row says. A finding is not researched.
 
-A ticket gets one such fix round, whatever happens in between.
+A ticket gets one such fix round, whatever happens in between. File the `debt` of every return, since the fix round does not repeat the first one's.
 
 A return with no blocking finding that lacks its `Findings:` line, or ends in `Incomplete: ran out of turns`, is not a check: run her once more, and park when the second is no better.
 
