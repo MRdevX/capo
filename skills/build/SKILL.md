@@ -14,7 +14,7 @@ Done means: every acceptance criterion in the plan has its proof passing, every 
 
 Work in the ticket's worktree, not the main checkout. The plan's Status names it; if it names none, create it as `/handle` phase 4 describes and write branch and worktree into Status.
 
-Work through the plan's Changes table in dependency order. For each change, write the failing test the plan names first (`/tdd` at that seam), then the smallest code that passes it, copying the "Pattern to copy" file rather than inventing a shape. The repo's `AGENTS.md`, `CLAUDE.md`, `CLAUDE.local.md`, and path-scoped `.claude/rules/` apply as files are touched.
+Work through the plan's Changes table in dependency order. For each change, write the failing test the plan names first (`/tdd` at that seam), then the smallest code that passes it, copying the "Pattern to copy" file rather than inventing a shape. When the **Guarantees** Project fact is set and the change adds, changes or removes behaviour a guide's table covers, the row and its proving test change in the same commit as the code ([`guarantees.md`](../../shared/references/guarantees.md)). The repo's `AGENTS.md`, `CLAUDE.md`, `CLAUDE.local.md`, and path-scoped `.claude/rules/` apply as files are touched.
 
 ## Gates
 
