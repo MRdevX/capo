@@ -1,6 +1,13 @@
 # Changelog
 
 - - -
+## [v3.14.2](https://github.com/MRdevX/capo/compare/65c5442b1cbc2251047473dce9e001ed489bccea..v3.14.2) - 2026-12-26
+#### Bug Fixes
+- (**autopilot**) release a stale claim when nothing else is claimable (#70) - ([f2542be](https://github.com/MRdevX/capo/commit/f2542bef9bbe036655050a2364b0d2728eb39fb7)) - Mahdi Rashidi
+- (**autopilot**) reach Finish when every ticket left is skipped (#68) - ([65c5442](https://github.com/MRdevX/capo/commit/65c5442b1cbc2251047473dce9e001ed489bccea)) - Mahdi Rashidi
+
+- - -
+
 ## [v3.14.1](https://github.com/MRdevX/capo/compare/d548509900773584640f76ae5b7dd2cd48bd37d1..v3.14.1) - 2026-12-26
 #### Bug Fixes
 - (**autopilot**) keep a spec-check park until a person answers it (#66) - ([d548509](https://github.com/MRdevX/capo/commit/d548509900773584640f76ae5b7dd2cd48bd37d1)) - Mahdi Rashidi
