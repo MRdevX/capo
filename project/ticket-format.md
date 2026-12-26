@@ -24,6 +24,11 @@ record or the sibling implementation that motivates it.
 Which apps and slices change, the files or modules by name, what stays untouched, and what to
 mirror ("endpoints exactly as iOS `ReplanModel` uses them; read it, do not invent").
 
+Optional, and only in a project whose Guarantees fact is set (ids as in
+shared/references/guarantees.md); `Guarantees: none` is the other form:
+
+Guarantees: adds <id>, changes <id>, removes <id>
+
 ## Acceptance
 
 - One bullet per guarantee, each judgeable by a command or a deterministic check.
@@ -63,6 +68,8 @@ refinement, not to an implementer.
 9. No secret, dashboard, third-party console, or data backfill the ticket does not specify.
 10. `References` names the thing to mirror when one exists (the other platform's model, the
     shared type, the API path), so the implementer copies rather than invents.
+
+A ticket without the `Guarantees:` line is still ready.
 
 ## Epics
 
