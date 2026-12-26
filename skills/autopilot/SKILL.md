@@ -160,7 +160,7 @@ exist.
    lines and skills from ticket-loop.md, and with `mode: ticket` whether the config lists
    `requiredChecks` (the PR runs the full gate). It returns `{outcome, commit, pr, summary, questions,
    split, debt, gate, attempts, error}`. `stuck`: go to "When a commit or push fails
-   mid-run". `too_big`: hand `split` to the refine skill, `worktree remove <id>`, back to 1.
+   mid-run". `too_big`: hand `split` to the refine skill, `worktree remove <id>`, back to 0.
 8. **Research** when it returned `parked`, as
    [`deciding.md`](../../shared/references/deciding.md) says: one `meadow` per researchable
    question, in one message. With `--decide` and every question passing its rule: one `Decided`
@@ -185,7 +185,7 @@ exist.
     - Parked: `blocked`, remove the ready label, clear the assignee, one `Parked` comment, with
       the comparison for each researched question. Epic PR open: `publish` without `landed`.
     - Always: `worktree remove <id>` and a ledger line `<id> | outcome | sha or PR | model |
-      attempts | researched, decided`. Back to 1.
+      attempts | researched, decided`. Back to 0.
 
 ## When a commit or push fails mid-run
 
