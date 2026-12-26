@@ -1,0 +1,8 @@
+{
+  "tracker": "github",
+  "readyLabel": "agent-ready",
+  "doctor": null,
+  "bootstrap": null,
+  "cleanup": null,
+  "mainWorkflow": "ci.yml"
+}
