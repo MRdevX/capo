@@ -156,6 +156,7 @@ use:
 | Worktrees | command that creates and removes a worktree, or `git worktree` |
 | Review evals | folder with reference reviews and `SCORES.md` for `/review eval`, or none |
 | Code structure | naming guide and the check that enforces it, e.g. `docs/agent/code-structure.md`, `pnpm check:structure`, or none |
+| Guarantees | the guides that carry guarantee tables, e.g. `docs/guides/*.md`, or none |
 | Security | the project's known edges: how entry points are guarded, which helpers mask data, where secrets come from, a threat model or security standard to read |
 | Security scan | semgrep rule files for `sec-scan.sh`, e.g. `.semgrep/`, or none |
 | Data protection | who signs off a new collection, storage or sharing of data about people, and how to ask |

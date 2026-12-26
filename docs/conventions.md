@@ -117,7 +117,7 @@ The plugin is the repo root, and the plugin directory lists the same commit this
 | Rule | Checked |
 | --- | --- |
 | No leftover merge-conflict marker, in any file | yes |
-| The example ticket id is `ABC-123` (GitHub: `#123`) | yes, in what agents read |
+| The example ticket id is `ABC-123` (GitHub: `#123`), the example guarantee id `AREA-1` | yes, in what agents read |
 | "decision record", not "ADR" | yes, in what agents read |
 | The required Project facts are listed in `install-map.mjs`; `house-rules.md` §9 and `project/templates/AGENTS.md` carry the same rows in the same order | yes |
 | Accepted decision records are not edited, apart from link targets a move broke | no |

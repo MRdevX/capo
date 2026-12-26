@@ -112,7 +112,7 @@ export function wordingProblems(text) {
   return [
     /skill's `(references|scripts)\//.test(text) ? 'cites a file in prose; use a relative link' : null,
     /<(?!shared>)[a-z][a-z-]*>\/(?:scripts|references|assets)\//.test(text) ? 'uses a `<skill>/` placeholder; use a relative link, or `<shared>/` in a fenced command' : null,
-    /\b(?!(?:ABC|HR|DR|TEAM)-)[A-Z][A-Z0-9]+-\d+\b/.test(text) ? 'example ticket id is not `ABC-123`' : null,
+    /\b(?!(?:ABC|AREA|HR|DR|TEAM)-)[A-Z][A-Z0-9]+-\d+\b/.test(text) ? 'example ticket id is not `ABC-123`' : null,
     /\bADRs?\b/.test(text) ? 'says ADR; the term is decision record' : null,
   ].filter(Boolean);
 }
