@@ -1,6 +1,12 @@
 # Changelog
 
 - - -
+## [v3.14.3](https://github.com/MRdevX/capo/compare/46e548f60c3e43b5b1052ac67f944f48d0f89e66..v3.14.3) - 2026-12-26
+#### Bug Fixes
+- (**autopilot**) sync the epic PR before each new claim and release stale claims on red checks (#74) - ([46e548f](https://github.com/MRdevX/capo/commit/46e548f60c3e43b5b1052ac67f944f48d0f89e66)) - Mahdi Rashidi
+
+- - -
+
 ## [v3.14.2](https://github.com/MRdevX/capo/compare/65c5442b1cbc2251047473dce9e001ed489bccea..v3.14.2) - 2026-12-26
 #### Bug Fixes
 - (**autopilot**) release a stale claim when nothing else is claimable (#70) - ([f2542be](https://github.com/MRdevX/capo/commit/f2542bef9bbe036655050a2364b0d2728eb39fb7)) - Mahdi Rashidi
