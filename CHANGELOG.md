@@ -1,6 +1,10 @@
 # Changelog
 
 - - -
+## [v3.13.1](https://github.com/MRdevX/capo/compare/48d331092273954126e8f038cb7d83c28af9e2d1..v3.13.1) - 2026-12-26
+
+- - -
+
 ## [v3.13.0](https://github.com/MRdevX/capo/compare/d04eaaee432fa8512361171ec29f856239a7226e..v3.13.0) - 2026-12-25
 #### Features
 - (**maintain**) share the update bot conventions and check bot pull requests (#51) - ([d04eaae](https://github.com/MRdevX/capo/commit/d04eaaee432fa8512361171ec29f856239a7226e)) - Mahdi Rashidi
