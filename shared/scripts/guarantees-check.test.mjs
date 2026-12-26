@@ -87,3 +87,11 @@ test('a folder is read recursively, each file once, with proofs resolved against
   assert.equal(status, 1);
   assert.equal(out, 'docs/guides/area.md/deep.md: AREA-2: proof `gone.test.ts` does not exist\n');
 });
+
+test('a table written without outer pipes is checked too, and a lone pipe in prose is not a table', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'guarantees-check-'));
+  writeFileSync(join(dir, 'guide.md'), '## Guarantees\n\nRun `a | b` first.\n\n---\n\nId | Guarantee | Proof\n-- | --------- | -----\nAREA-1 | x | gone.test.ts\n');
+  const { status, out } = check(['guide.md'], dir);
+  assert.equal(status, 1);
+  assert.equal(out, 'guide.md: AREA-1: proof `gone.test.ts` does not exist\n');
+});

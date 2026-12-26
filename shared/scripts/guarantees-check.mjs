@@ -14,7 +14,7 @@ import { isDir, isFile } from './lib/facts.mjs';
 const HEADER = 'Id | Guarantee | Proof';
 const ID = /^[A-Z]+-\d+$/;
 const FENCE = /^(`{3,}(?=[^`]*$)|~{3,})/;
-const DELIMITER = /^[|\s:-]+$/;
+const DELIMITER = /^(?=.*\|)(?=.*-)[|\s:-]+$/;
 
 function markdownFiles(paths) {
   const under = (dir) =>
@@ -33,14 +33,16 @@ function guaranteeTables(text) {
   let inside = false;
   let fence = null;
   let table = null;
-  for (const raw of text.split('\n')) {
+  const lines = text.split('\n');
+  for (const [index, raw] of lines.entries()) {
     const line = raw.trim();
     const mark = FENCE.exec(line)?.[1];
     if (!fence && /^##? /.test(raw)) {
       inside = line === '## Guarantees';
       found ||= inside;
     }
-    if (inside && !fence && line.startsWith('|')) {
+    const opens = line.startsWith('|') || DELIMITER.test(lines[index + 1]?.trim());
+    if (inside && !fence && line.includes('|') && (table || opens)) {
       if (!table) tables.push((table = []));
       table.push(line);
     } else table = null;
