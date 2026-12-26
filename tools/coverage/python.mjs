@@ -68,6 +68,11 @@ function collectorVersion() {
   return result.status === 0 ? result.stdout.trim() : 'unknown';
 }
 
+function collectorDir() {
+  const result = python(['-I', '-c', 'import coverage, os; print(os.path.dirname(os.path.dirname(coverage.__file__)))']);
+  return result.status === 0 ? result.stdout.trim() : '';
+}
+
 function printCount(label, stats, floor) {
   const statements = `${stats.statements.value.toFixed(2)}% (${stats.statements.covered}/${stats.statements.total})`;
   const branches = stats.branches.total ? `${stats.branches.value.toFixed(2)}% (${stats.branches.covered}/${stats.branches.total})` : 'n/a';
@@ -123,7 +128,7 @@ export function measurePython({
   const env = {
     ...process.env,
     COVERAGE_PROCESS_START: rc,
-    PYTHONPATH: process.env.PYTHONPATH ? `${hook}:${process.env.PYTHONPATH}` : hook,
+    PYTHONPATH: [hook, collectorDir(), process.env.PYTHONPATH].filter(Boolean).join(':'),
   };
 
   try {
