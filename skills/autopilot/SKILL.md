@@ -142,9 +142,10 @@ exist.
    lastCommentByLoop}]}`; `lastCommentByLoop` is whether a `blocked` issue's latest comment
    starts with `Parked by the ticket loop`.
 2. **Rank.** Pipe it to `node $LOOP/agent-loop.mjs rank`: `claimable`, `waiting`, `stale`,
-   `merged`. Hand back each `merged` (step 11). Nothing is claimable on exit 2, or once every
-   claimable ticket is skipped (steps 4 and 5) with no `stale` claim left: go to Finish.
-3. **Release** each `stale` claim: `todo`, assignee none, `Released` comment. Re-rank.
+   `merged`. Hand back each `merged` (step 11). With no `stale` claim left, nothing is claimable
+   on `rank` exit 2 or once every claimable ticket is skipped (steps 4 and 5): go to Finish.
+3. **Release** each `stale` claim, also on exit 2: `todo`, assignee none, `Released` comment.
+   Released any: back to 1.
 4. **Triage** the first claimable not skipped, with its description, labels, mode, parked flag
    and host tools. `host_can_run` false: skip it for the run and report the missing tool.
 5. **Refine or split** when `ready` is false, `too_big`, or a loop park: run `refine`
