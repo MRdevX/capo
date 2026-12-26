@@ -77,6 +77,16 @@ copy into `.agents/` with `house-rules sync`; edit the source repo, never the co
   re-derive. Not for routine features, fixes, copy, or dependency bumps.
 - Records are immutable once accepted. Current behaviour is described in `docs/`, which is
   rewritten in place.
+- The size of a change sets the spec it needs. The guarantee parts apply only when the project's
+  **Guarantees** fact is set ([`guarantees.md`](shared/references/guarantees.md)).
+
+  | Change | Spec |
+  | ------ | ---- |
+  | Styling, copy, dependencies, infrastructure | none beyond the pull request |
+  | Behaviour fix | the guarantee it restores, and a test that failed before |
+  | Feature | a ticket with Acceptance, and the guarantees it changes |
+  | Epic or new domain | a decision record first, then tickets |
+
 - Skill: `decide`.
 
 ## 6. Leave it better: boy-scout refactoring
