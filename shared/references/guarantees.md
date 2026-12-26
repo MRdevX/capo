@@ -25,3 +25,13 @@ It sits in the guide, under this heading:
 | Proof | The path of the test file that proves the row, relative to the repo root |
 
 **Ids** are never reused and never renumbered. A guarantee that no longer holds is removed with its row.
+
+## Running it in the gate
+
+[`guarantees-check.mjs`](../scripts/guarantees-check.mjs) fails when a row's proof file is gone, an id is used twice or is not shaped as above, or a table has another header. Add it to the project's gate, run from the repo root with the path the **Guarantees** fact names (here `docs/guides/*.md`):
+
+```bash
+node <shared>/scripts/guarantees-check.mjs docs/guides/*.md
+```
+
+`<shared>` is the [`shared/`](..) folder next to `skills/` (`.agents/shared` in a project).
