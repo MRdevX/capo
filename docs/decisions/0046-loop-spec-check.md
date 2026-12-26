@@ -2,7 +2,7 @@
 id: 0046
 title: The loop checks every ticket against its Acceptance with the spec reviewer before it lands
 issues: []
-status: proposed
+status: accepted
 date: 2026-12-26
 supersedes: []
 superseded_by: []

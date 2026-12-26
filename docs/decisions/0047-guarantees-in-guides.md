@@ -2,7 +2,7 @@
 id: 0047
 title: A project may keep guarantees in its guides, each with an id and the test that proves it
 issues: []
-status: proposed
+status: accepted
 date: 2026-12-26
 supersedes: []
 superseded_by: []

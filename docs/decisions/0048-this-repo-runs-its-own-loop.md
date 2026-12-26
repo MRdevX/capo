@@ -2,7 +2,7 @@
 id: 0048
 title: This repo runs its own ticket loop through links into project/
 issues: []
-status: proposed
+status: accepted
 date: 2026-12-26
 supersedes: []
 superseded_by: []
