@@ -135,7 +135,8 @@ exist.
      `replies`, in that order, so the commit links work. File its `debt` as in step 11.
    - `checks.state` is `red`: hand its `failing` to the same `mode: review` dispatch, or to one of
      its own when no comment is open, then `epic push`. Never wait for `pending`. Red again after
-     that, with no `green` seen between: claim nothing more and go to Finish.
+     that, with no `green` seen between: claim nothing more. Run steps 1 to 3 (again after a
+     release), then go to Finish instead of step 4.
 1. **Load.** The epic's order line once (`issue <epic>`), then the rank input. Epic mode adds
    `"epicBranch": "<branch>"` to it. MCP path: build `{mode, me, order, epicBranch, issues:
    [{id, title, status, labels, priority, assignee, hasChildren, blockedBy, branch, startedAt,
@@ -160,7 +161,7 @@ exist.
    lines and skills from ticket-loop.md, and with `mode: ticket` whether the config lists
    `requiredChecks` (the PR runs the full gate). It returns `{outcome, commit, pr, summary, questions,
    split, debt, gate, attempts, error}`. `stuck`: go to "When a commit or push fails
-   mid-run". `too_big`: hand `split` to the refine skill, `worktree remove <id>`, back to 1.
+   mid-run". `too_big`: hand `split` to the refine skill, `worktree remove <id>`, back to 0.
 8. **Research** when it returned `parked`, as
    [`deciding.md`](../../shared/references/deciding.md) says: one `meadow` per researchable
    question, in one message. With `--decide` and every question passing its rule: one `Decided`
@@ -185,7 +186,7 @@ exist.
     - Parked: `blocked`, remove the ready label, clear the assignee, one `Parked` comment, with
       the comparison for each researched question. Epic PR open: `publish` without `landed`.
     - Always: `worktree remove <id>` and a ledger line `<id> | outcome | sha or PR | model |
-      attempts | researched, decided`. Back to 1.
+      attempts | researched, decided`. Back to 0.
 
 ## When a commit or push fails mid-run
 
@@ -221,8 +222,8 @@ the open comments):
    `origin/main`, runs the full gate and one review on the combined diff, and returns `{outcome,
    title, body, gate, questions, error}`. `stuck` goes the same way as for a ticket.
 2. Green: `epic push`, `publish` without `landed`, then `finish` with its title and body.
-   Tickets still parked, waiting or skipped: add `--draft-reason` naming them, and the PR stays a
-   draft.
+   Tickets still parked, waiting, skipped or unclaimed: add `--draft-reason` naming them, and the
+   PR stays a draft.
    A `note` in the result means GitHub refused the draft switch, as in cloud sessions: tell the
    user to mark it ready. One `Epic PR finished` comment on the epic.
 3. Red after its fix round: push nothing, `finish --gate red --draft-reason "<gate>: <failure in
