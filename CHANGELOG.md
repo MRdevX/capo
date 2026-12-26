@@ -1,6 +1,12 @@
 # Changelog
 
 - - -
+## [v3.13.2](https://github.com/MRdevX/capo/compare/b31ec4a959a022253fecc5bf5e26ad0b6315f976..v3.13.2) - 2026-12-26
+#### Continuous Integration
+- (**project**) mirror the loop's state labels onto the project's Status field (#62) - ([b31ec4a](https://github.com/MRdevX/capo/commit/b31ec4a959a022253fecc5bf5e26ad0b6315f976)) - Mahdi Rashidi
+
+- - -
+
 ## [v3.13.1](https://github.com/MRdevX/capo/compare/48d331092273954126e8f038cb7d83c28af9e2d1..v3.13.1) - 2026-12-26
 
 - - -
