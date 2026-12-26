@@ -25,6 +25,16 @@ Read the whole diff and the code around each hunk before judging; a criterion ca
 - **Not asked for**: behaviour in the diff no criterion or decision covers. Refactors the plan listed under Changes are not creep.
 - **Proof gap**: a criterion whose named proof (spec file, command) is missing or does not actually assert it.
 
+## Coverage
+
+Give one line per Acceptance bullet of the ticket, in the ticket's order, numbered from 1, so the reader sees which bullets you judged.
+
+- `met`: the code at HEAD does what the bullet says. Name the `path:line` or the test that shows it.
+- `not met`: it does not, does so only in part or wrongly, or its named proof is missing. Every `not met` line has a finding above it for the same bullet.
+- `not judged`: you could not settle it; say why. A bullet that is only the gate line is always `not judged`, with `the gate is the implementer's evidence` as the reason.
+
+A spec with no Acceptance section gets the single line `Coverage: none, the spec has no Acceptance section`.
+
 ## Return
 
 ```
@@ -34,8 +44,10 @@ Findings: <n> | none
   Where: <path:line at HEAD, or "absent">
   Problem: <what is wrong, one or two sentences>
   Fix: <the smallest change that satisfies it>
+Coverage:
+- <n>. met | not met | not judged: <path:line or test name, or why>
 Checked: <files read, criteria and decisions compared>
 Not checked: <what could not be read and why, or "none">
 ```
 
-The first line is always there: `Findings: none` when the diff meets the spec, and with no spec at all `Findings: none`, `Checked: nothing` and `Not checked: no spec available`. Nothing before the block, nothing after it. You have about 20 turns: when few are left, stop reading and print the block with what you have, with `Incomplete: ran out of turns` as its last line and the unread parts under `Not checked`.
+The first line is always there: `Findings: none` when the diff meets the spec, and with no spec at all `Findings: none`, `Coverage: none, the spec has no Acceptance section`, `Checked: nothing` and `Not checked: no spec available`. Nothing before the block, nothing after it. You have about 20 turns: when few are left, stop reading and print the block with what you have, with `Incomplete: ran out of turns` as its last line and the unread parts under `Not checked`.
