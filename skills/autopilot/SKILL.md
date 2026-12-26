@@ -177,13 +177,13 @@ exist.
     - Workspace mode with `--auto-merge`: `node $LOOP/agent-merge.mjs merge <pr>`. Exit 4: one
       fix round, merge again; still red, park with the PR. Exit 5 or 6: leave it open.
 11. **Hand back.**
-   - Landed: `inReview`; each `debt` item is a backlog ticket (search the title first); one
-     `Merged` (epic mode) or `Shipped` comment. When `publish` just created the PR: one `Epic PR
-     opened` comment on the epic.
-   - Parked: `blocked`, remove the ready label, clear the assignee, one `Parked` comment, with
-     the comparison for each researched question. Epic PR open: `publish` without `landed`.
-   - Always: `worktree remove <id>` and a ledger line `<id> | outcome | sha or PR | model |
-     attempts | researched, decided`. Back to 1.
+    - Landed: `inReview`; each `debt` item is a backlog ticket (search the title first); one
+      `Merged` (epic mode) or `Shipped` comment. When `publish` just created the PR: one `Epic PR
+      opened` comment on the epic.
+    - Parked: `blocked`, remove the ready label, clear the assignee, one `Parked` comment, with
+      the comparison for each researched question. Epic PR open: `publish` without `landed`.
+    - Always: `worktree remove <id>` and a ledger line `<id> | outcome | sha or PR | model |
+      attempts | researched, decided`. Back to 1.
 
 ## When a commit or push fails mid-run
 
