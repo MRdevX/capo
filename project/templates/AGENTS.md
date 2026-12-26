@@ -39,6 +39,7 @@ Optional facts. Delete the rows the project does not use:
 | Worktrees | `git worktree` |
 | Review evals | none |
 | Code structure | <naming guide and the check that enforces it, or none> |
+| Guarantees | <the guides that carry guarantee tables, e.g. `docs/guides/*.md`; or none> |
 | Security | <how entry points are guarded, which helpers mask data, where secrets come from> |
 | Security scan | none |
 | Data protection | <who signs off new data about people, and how to ask; or none> |

@@ -80,7 +80,7 @@ test('links from skills and shared stay inside what sync copies', () => {
 test('text agents read never cites in prose, uses a skill placeholder, another example id or the word ADR', () => {
   const text = "the `fetch-b` skill's `references/x.md`, <fetch-b>/scripts/run.sh, XYZ-12, an ADR";
   assert.equal(wordingProblems(text).length, 4);
-  assert.deepEqual(wordingProblems('[`x.md`](../../shared/references/x.md), <shared>/scripts/run.sh, ABC-123, HR-0015, DR-0004'), []);
+  assert.deepEqual(wordingProblems('[`x.md`](../../shared/references/x.md), <shared>/scripts/run.sh, ABC-123, AREA-1, HR-0015, DR-0004'), []);
 });
 
 test('a leftover merge-conflict marker fails with its line, a table or a heading underline does not', () => {
