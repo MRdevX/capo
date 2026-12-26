@@ -12,11 +12,12 @@ Write the ticket's description to a scratchpad file, with the ticket's `decision
 
 - the diff command `git diff <base>...HEAD`, and the ticket's worktree to run it in. `<base>` is the epic branch, in workspace mode `origin/main`;
 - the commit list, `git log <base>..HEAD --oneline`;
-- the path of the ticket file, as the spec. There is no plan file.
+- the path of the ticket file, as the spec. There is no plan file;
+- the guides the **Guarantees** Project fact names, when it is set.
 
 ## Her findings
 
-Blocking kinds: `missing`, `partial`, `wrong` and `proof gap`.
+Blocking kinds: `missing`, `partial`, `wrong`, `proof gap` and `guarantee gap`.
 
 1. None blocking: on to Land.
 2. Blocking: the implementer once more in the same worktree and mode, its packet plus `findings` (her blocking findings, word for word). On `shipped`, `melfi` once more. Any other outcome goes the way it does after Implement.
