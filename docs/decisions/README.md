@@ -57,5 +57,6 @@ Template: [`project/templates/decision-record.md`](../../project/templates/decis
 | [HR-0046](0046-loop-spec-check.md) | The loop checks every ticket against its Acceptance with the spec reviewer before it lands | `accepted` | 2026-12-26 |
 | [HR-0047](0047-guarantees-in-guides.md) | A project may keep guarantees in its guides, each with an id and the test that proves it | `accepted` | 2026-12-26 |
 | [HR-0048](0048-this-repo-runs-its-own-loop.md) | This repo runs its own ticket loop through links into project/ | `accepted` | 2026-12-26 |
+| [HR-0049](0049-project-status-follows-labels.md) | This repo's project Status follows the loop's state labels through a workflow | `proposed` | 2026-12-26 |
 
 Cite these as **HR-NNNN** so they never collide with a project's own **DR-NNNN**.
