@@ -1,6 +1,12 @@
 # Changelog
 
 - - -
+## [v3.14.1](https://github.com/MRdevX/capo/compare/d548509900773584640f76ae5b7dd2cd48bd37d1..v3.14.1) - 2026-12-26
+#### Bug Fixes
+- (**autopilot**) keep a spec-check park until a person answers it (#66) - ([d548509](https://github.com/MRdevX/capo/commit/d548509900773584640f76ae5b7dd2cd48bd37d1)) - Mahdi Rashidi
+
+- - -
+
 ## [v3.14.0](https://github.com/MRdevX/capo/compare/b9317367c713d8d7e24a68525cc666f9f4adb4df..v3.14.0) - 2026-12-26
 #### Features
 - (**autopilot**) spec-check each ticket and keep guarantees in guides (#65) - ([b931736](https://github.com/MRdevX/capo/commit/b9317367c713d8d7e24a68525cc666f9f4adb4df)) - Mahdi Rashidi
