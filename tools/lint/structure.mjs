@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Checks this repo against the conventions in docs/conventions.md. Usage: structure.mjs
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join, normalize, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isTestFile, projectFacts, source, sourcePaths } from '../cli/install-map.mjs';
@@ -158,7 +158,7 @@ function factRows(text, heading) {
 function tracked(root, pattern) {
   return execFileSync('git', ['ls-files', '-co', '--exclude-standard', pattern], { cwd: root, encoding: 'utf8' })
     .split('\n')
-    .filter((file) => file && existsSync(join(root, file)));
+    .filter((file) => file && existsSync(join(root, file)) && !lstatSync(join(root, file)).isSymbolicLink());
 }
 
 export function layoutProblems(root) {
