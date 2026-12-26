@@ -1,6 +1,12 @@
 # Changelog
 
 - - -
+## [v3.13.3](https://github.com/MRdevX/capo/compare/617725f284e121e3383979b959d214dad883df38..v3.13.3) - 2026-12-26
+#### Bug Fixes
+- (**coverage**) find coverage.py in child processes when a sitecustomize hook shadows the platform's (#63) - ([617725f](https://github.com/MRdevX/capo/commit/617725f284e121e3383979b959d214dad883df38)) - Mahdi Rashidi
+
+- - -
+
 ## [v3.13.2](https://github.com/MRdevX/capo/compare/b31ec4a959a022253fecc5bf5e26ad0b6315f976..v3.13.2) - 2026-12-26
 #### Continuous Integration
 - (**project**) mirror the loop's state labels onto the project's Status field (#62) - ([b31ec4a](https://github.com/MRdevX/capo/commit/b31ec4a959a022253fecc5bf5e26ad0b6315f976)) - Mahdi Rashidi
