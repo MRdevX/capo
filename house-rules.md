@@ -115,8 +115,9 @@ copy into `.agents/` with `house-rules sync`; edit the source repo, never the co
 - Tests prove behaviour through public interfaces. Name the test after the guarantee.
 - The project gate passes before a PR merges. Where the **Gate** fact says it runs on the PR,
   that run is the proof: check what you touched, open the PR as a draft, and wait for it.
-  Otherwise run the gate before pushing. Never skip hooks or force-push the default branch
-  unless asked.
+  Where it skips drafts, marking the PR ready starts it: do that once the change is finished and
+  reviewed, and never wait for green on a draft. Otherwise run the gate before pushing. Never skip
+  hooks or force-push the default branch unless asked.
 - Never commit secrets, `.env` files, or generated credentials.
 - Pull requests use the house format. Skill: `pr`. Review with `review`.
 

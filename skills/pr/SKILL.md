@@ -94,7 +94,8 @@ Section rules:
   click-path and what should appear; a reviewer follows it without asking you anything. The last
   line is the gate command that ran, not its output. When the **Gate** fact names a check that
   runs on the PR, the last line names that check instead, and the PR stays a draft until it
-  is green. When the diff touched a security surface
+  is green. Where the gate skips drafts, marking the PR ready is what starts it: never wait for
+  green on a draft. When the diff touched a security surface
   ([`security.md`](../../shared/references/security.md)), the scan command that ran goes on the line
   after it, with the tools it skipped.
 - Issue references follow **Issue reference** in Project facts, one per line, in the form for the
@@ -132,7 +133,8 @@ Show the exact message, then run the command; approval works as "Leaving the mac
 
 ## 6. Open
 
-Draft unless the user says otherwise.
+Draft unless the user says otherwise. Where the gate skips drafts, tell the user that it has not
+run and starts when the PR is marked ready.
 
 ```bash
 gh pr create --draft --base <base> --head <branch> --title "<title>" --body-file <scratch>/pr-body.md

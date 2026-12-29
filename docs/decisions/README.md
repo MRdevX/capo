@@ -44,7 +44,7 @@ Template: [`project/templates/decision-record.md`](../../project/templates/decis
 | [HR-0033](0033-loop-proves-it-can-commit-and-push.md) | The loop proves it can sign and push before it claims a ticket, and waits instead of committing unsigned | `accepted` | 2026-12-23 |
 | [HR-0034](0034-lessons-go-into-tests-and-rules.md) | A ticket's lesson goes into a test or a project rule, debugging starts from a repeatable check, and a self review loads only its own steps | `accepted` | 2026-12-23 |
 | [HR-0035](0035-epic-pr-opens-with-the-first-ticket.md) | The epic PR opens as a draft with the first ticket, grows with each one, and has its review comments answered between tickets | `accepted` | 2026-12-23 |
-| [HR-0036](0036-tickets-run-quick-checks.md) | Epic tickets run quick checks when the PR runs the full gate, and the loop fixes a red PR before the next ticket | `accepted` | 2026-12-23 |
+| [HR-0036](0036-tickets-run-quick-checks.md) | Epic tickets run quick checks when the PR runs the full gate, and the loop fixes a red PR before the next ticket | `accepted`; Finish's local gate superseded by HR-0050 | 2026-12-23 |
 | [HR-0037](0037-javascript-line-coverage-floors.md) | Hold each JavaScript area to a line-coverage floor that only rises, up to 95 | `accepted` | 2026-12-24 |
 | [HR-0038](0038-python-statement-coverage-floor.md) | Hold Python to a statement-coverage floor that only rises, up to 95 | `accepted` | 2026-12-24 |
 | [HR-0039](0039-publish-release-on-every-merge.md) | Publish the GitHub release for the version that lands on every merge | `accepted` | 2026-12-24 |
@@ -58,5 +58,6 @@ Template: [`project/templates/decision-record.md`](../../project/templates/decis
 | [HR-0047](0047-guarantees-in-guides.md) | A project may keep guarantees in its guides, each with an id and the test that proves it | `accepted` | 2026-12-26 |
 | [HR-0048](0048-this-repo-runs-its-own-loop.md) | This repo runs its own ticket loop through links into project/ | `accepted` | 2026-12-26 |
 | [HR-0049](0049-project-status-follows-labels.md) | This repo's project Status follows the loop's state labels through a workflow | `proposed` | 2026-12-26 |
+| [HR-0050](0050-full-gate-runs-once-the-pr-is-ready.md) | The full gate runs once, when the PR is marked ready, and nothing before it repeats that work | `accepted` | 2026-12-29 |
 
 Cite these as **HR-NNNN** so they never collide with a project's own **DR-NNNN**.
