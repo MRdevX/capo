@@ -35,8 +35,8 @@ function prRoutes({ repo = REPO, pr = pull(), conclusion = 'success' } = {}) {
   };
 }
 
-function withRepo(routes, check) {
-  const loop = loopRepo({ tracker: 'github' });
+function withRepo(routes, check, config = {}) {
+  const loop = loopRepo({ tracker: 'github', ...config });
   try {
     loop.routes(routes);
     check(loop);
@@ -71,6 +71,36 @@ test('merge reports a draft PR as blocked with exit 6', () => {
     assert.equal(result.status, 6);
     assert.equal(result.json.reason, 'still a draft');
   });
+});
+
+test('with required checks merge marks a draft ready before it waits for them', () => {
+  const draft = pull({ draft: true });
+  withRepo(
+    { ...prRoutes(), [`GET ${REPO}/pulls/5`]: { sequence: [{ body: draft }, { body: pull() }] }, 'pr ready': {} },
+    (loop) => {
+      const result = loop.run('agent-merge.mjs', ['merge', '5']);
+      assert.equal(result.status, 0, result.stdout);
+      assert.equal(result.json.outcome, 'merged');
+      const calls = loop.ghCalls();
+      const ready = calls.findIndex((call) => call.key === 'pr ready');
+      assert.deepEqual(calls[ready].args, ['pr', 'ready', '5']);
+      assert.ok(ready < calls.findIndex((call) => call.path?.includes('/check-runs')));
+    },
+    { requiredChecks: ['verify'] },
+  );
+});
+
+test('with required checks a draft that cannot be marked ready is blocked, and nothing waits', () => {
+  withRepo(
+    { ...prRoutes({ pr: pull({ draft: true }) }), 'pr ready': { status: 1, stderr: 'GraphQL is blocked' } },
+    (loop) => {
+      const result = loop.run('agent-merge.mjs', ['merge', '5']);
+      assert.equal(result.status, 6, result.stdout);
+      assert.match(result.json.reason, /ready for review: GraphQL is blocked/);
+      assert.ok(!loop.ghCalls().some((call) => call.path?.includes('/check-runs')));
+    },
+    { requiredChecks: ['verify'] },
+  );
 });
 
 test('a PR URL of another repository is read and merged there', () => {

@@ -10,7 +10,8 @@
 //   feedback <branch>                 -> review comments that need an answer, from people who may write to the repo
 //   reply    <branch> --data <file>   -> answer them: [{key, body}], with the keys `feedback` gave
 //   finish   <branch> [--title <t>] [--body-file <file>] [--draft-reason <text>] [--gate red]
-//                                     -> close the Progress block and mark the PR ready, or say why it stays a draft
+//                                     -> close the Progress block and mark the PR ready, or say why it stays a draft.
+//                                        `--gate red` also returns a ready PR to draft
 //
 // Every command can be run again: hidden markers in the PR say what was already written.
 //
@@ -24,8 +25,8 @@ import { readFileSync } from 'node:fs';
 import { epicChecks } from './lib/checks.mjs';
 import { fail, failWith, MAX_BUFFER, out, parseArgs } from './lib/cli.mjs';
 import { checkoutRoot, loopConfigOrFail } from './lib/config.mjs';
-import { checkTickets, FINISHED, finishedSha, notFinished, ticketComment, ticketMarker, withFinish, withProgress } from './lib/epic-body.mjs';
-import { CURRENT_REPO, gh, ghApi } from './lib/gh.mjs';
+import { checkTickets, finished, finishedSha, notFinished, ticketComment, ticketMarker, withFinish, withProgress } from './lib/epic-body.mjs';
+import { CURRENT_REPO, gh, ghApi, setDraft } from './lib/gh.mjs';
 import { mergedKeysIn } from './lib/issue-refs.mjs';
 import { readChecks } from './lib/merge-gate.mjs';
 import { answerMarker, feedbackFrom } from './lib/pr-feedback.mjs';
@@ -72,13 +73,6 @@ function openPull() {
   return pull;
 }
 
-// `gh pr ready`, and `--undo` for back to draft.
-function setDraft(pull, draft) {
-  if (Boolean(pull.draft) === draft) return null;
-  const result = gh(['pr', 'ready', String(pull.number), ...(draft ? ['--undo'] : [])]);
-  return result.status === 0 ? null : `Could not mark the PR ${draft ? 'as a draft' : 'ready for review'}: ${result.stderr.trim()}`;
-}
-
 // The ticket's own diff, from the merge commit `<subject> (<id>)` that `epic merge` writes.
 function landings() {
   const log = git(['log', '--merges', '--format=%H %P%x09%s', `origin/${BASE}..${head()}`]) ?? '';
@@ -106,9 +100,9 @@ function status() {
   const pull = findPull();
   if (!pull) return out({ ok: true, pr: null, state: null });
   const open = stateOf(pull) === 'OPEN';
-  const finished = finishedSha(pull.body);
+  const finishedAt = finishedSha(pull.body);
   const checks = open && requiredChecks.length > 0 ? epicChecks(readChecks(CURRENT_REPO, { headRefOid: pull.head.sha }), requiredChecks) : null;
-  out({ ok: true, pr: pull.html_url, state: stateOf(pull), draft: Boolean(pull.draft), needsFinish: open && finished !== head(), checks });
+  out({ ok: true, pr: pull.html_url, state: stateOf(pull), draft: Boolean(pull.draft), needsFinish: open && finishedAt !== head(), checks });
 }
 
 function publish() {
@@ -126,7 +120,7 @@ function publish() {
   const created = !pull || stateOf(pull) !== 'OPEN';
   if (created) {
     if (!data.title) fail('Opening the pull request needs a title.');
-    pull = createPull(data.title, withProgress('', { ...data, diffUrl: () => null }));
+    pull = createPull(data.title, withProgress('', { ...data, requiredChecks, diffUrl: () => null }));
   }
 
   const diffUrl = (id) => {
@@ -135,7 +129,7 @@ function publish() {
   };
   // Back to draft only when the loop itself had finished it; a person who marked it ready early keeps that.
   const note = !created && finishedSha(pull.body) ? setDraft(pull, true) : null;
-  ghApi(pullPath(pull), { method: 'PATCH', body: { body: withProgress(pull.body, { ...data, diffUrl }) } });
+  ghApi(pullPath(pull), { method: 'PATCH', body: { body: withProgress(pull.body, { ...data, requiredChecks, diffUrl }) } });
 
   let comment = null;
   if (landed) {
@@ -196,17 +190,20 @@ function finish() {
   const red = args.one('gate') === 'red';
   if (red && !reason) fail('finish --gate red needs --draft-reason <text>');
   const bodyFile = args.one('body-file');
+  const oneLine = reason?.replace(/\s*\n\s*/g, ' ');
   // A red gate records no commit, so the next run does Finish again.
   const body = withFinish(pull.body, {
     prose: bodyFile ? readFileSync(bodyFile, 'utf8') : null,
-    state: reason ? notFinished(reason.replace(/\s*\n\s*/g, ' ')) : FINISHED,
+    state: reason ? notFinished(oneLine, red ? [] : requiredChecks) : finished(requiredChecks),
     sha: red ? null : head(),
   });
   if (!body) fail('The pull request has no Progress block; run publish first.');
   const title = args.one('title');
   ghApi(pullPath(pull), { method: 'PATCH', body: { body, ...(title && { title }) } });
-  const note = reason ? null : setDraft(pull, false);
-  out({ ok: true, pr: pull.html_url, draft: Boolean(pull.draft) && Boolean(reason || note), note });
+  const wasDraft = Boolean(pull.draft);
+  const draft = red || (Boolean(reason) && wasDraft);
+  const note = setDraft(pull, draft);
+  out({ ok: true, pr: pull.html_url, draft: note ? wasDraft : draft, note });
 }
 
 const COMMANDS = {

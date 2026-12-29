@@ -4,7 +4,8 @@
 // that came out of it may land without a human.
 //
 //   merge  <pr>  -> poll until the checks settle, then merge with the repository's allowed method
-//                   (squash, else a merge commit, else rebase), or exit non-zero
+//                   (squash, else a merge commit, else rebase), or exit non-zero. With `requiredChecks` a draft
+//                   is marked ready first, because the gate may skip drafts
 //   main-health  -> was the last run of `mainWorkflow` (docs/agent/ticket-loop.json, else any
 //                   workflow) on main green (the next pass's precondition)
 //
@@ -30,7 +31,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fail, failWith, out, parseArgs } from './lib/cli.mjs';
 import { CONFIG_FILE, checkoutRoot, loopConfig } from './lib/config.mjs';
-import { CURRENT_REPO, gh, ghApi } from './lib/gh.mjs';
+import { CURRENT_REPO, gh, ghApi, setDraft } from './lib/gh.mjs';
 import { readChecks, readPr, settle } from './lib/merge-gate.mjs';
 import { mergeMethod } from './lib/merge-method.mjs';
 import { prRef } from './lib/pull-request.mjs';
@@ -85,6 +86,12 @@ async function cmdMerge(pr) {
     const names = [...new Set([...pending.map((check) => check.name), ...waitingFor])].join(', ');
     console.error(`waiting: ${state}${names ? ` (${names})` : ' (no workflow run yet)'}`);
   };
+
+  if (requiredChecks().length > 0) {
+    const { number, isDraft, state, url } = readPr(pullPath(pr));
+    const refused = state === 'OPEN' && setDraft({ number, draft: isDraft, repo: prRef(pr).repo }, false);
+    if (refused) out({ ok: false, action: 'merge', pr: url, outcome: 'blocked', reason: refused }, EXIT.blocked);
+  }
 
   const deadline = Date.now() + TIMEOUT_MINS * 60_000;
   let result = await settlePr(pr, deadline, onTick);

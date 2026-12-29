@@ -34,6 +34,23 @@ test('checks that never settle time out at the deadline', async () => {
   assert.equal(now(), 60_000);
 });
 
+test('a required check the draft skipped is waited for until it passes', async () => {
+  const { now, sleep } = clock();
+  const answers = [actions('skipping'), actions('pending'), actions('pass')];
+  const result = await settle({
+    read: () => open,
+    checksOf: () => answers.shift(),
+    required: ['verify'],
+    deadline: 600_000,
+    pollSecs: 20,
+    graceSecs: 0,
+    now,
+    sleep,
+  });
+  assert.equal(result.outcome, 'green');
+  assert.equal(now(), 40_000);
+});
+
 test('a required check that has not reported keeps an otherwise green PR pending', async () => {
   const { now, sleep } = clock();
   const result = await settle({
