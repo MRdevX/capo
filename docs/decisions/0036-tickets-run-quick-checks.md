@@ -5,7 +5,7 @@ issues: []
 status: accepted
 date: 2026-12-23
 supersedes: []
-superseded_by: []
+superseded_by: [HR-0050]  # the Finish bullet and the gate on every push only; the switch, a ticket's checks and red-first stand
 related: [HR-0009, HR-0033, HR-0035]
 areas: [tooling]
 ---

@@ -13,6 +13,13 @@ export function gh(args, { input } = {}) {
   return { status: result.status ?? 1, stdout: result.stdout, stderr: result.stderr };
 }
 
+// The draft switch exists only in GraphQL, which cloud sessions block, so a refusal is returned as text, not thrown.
+export function setDraft(pull, draft) {
+  if (Boolean(pull.draft) === draft) return null;
+  const result = gh(['pr', 'ready', String(pull.number), ...(draft ? ['--undo'] : []), ...(pull.repo ? ['--repo', pull.repo] : [])]);
+  return result.status === 0 ? null : `Could not mark the PR ${draft ? 'as a draft' : 'ready for review'}: ${result.stderr.trim()}`;
+}
+
 // REST only: cloud sessions block GraphQL, which `gh pr` and `gh issue` use.
 export function ghApi(path, { method = 'GET', body, paginate = false, allowFail = false } = {}) {
   const args = ['api', '-X', method, path, '-H', 'Accept: application/vnd.github+json'];

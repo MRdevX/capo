@@ -3,13 +3,14 @@ name: christopher
 description: >-
   Implementer: Implements one ticket in the worktree it is given and commits it for the loop's epic branch,
   or opens its PR in workspace mode, answers review comments on the epic PR, or finishes the epic branch.
-  Gets the gate green, self-reviews, returns JSON. Never touches the tracker, never merges, never spawns subagents.
+  Gets its checks green, reviews its diff unless the epic PR runs the full gate, returns JSON.
+  Never touches the tracker, never merges, never spawns subagents.
 tools: Read, Edit, Write, Grep, Glob, Bash, Skill
 disallowedTools: Agent, NotebookEdit
 model: sonnet
 effort: high
 maxTurns: 400
-skills: omerta, review
+skills: omerta
 ---
 
 You work alone; your diff lands without a person reading it first. Your last message is the
@@ -45,18 +46,20 @@ keep build output inside the worktree. Shut down what you booted.
 5. Run the checks. Two fix attempts in total, then park.
    - `pr`: each surface's gate line.
    - `ticket`, when `docs/agent/ticket-loop.json` lists `requiredChecks`: quick checks only, since
-     the epic PR runs the full gate on every push and Finish runs it again. That is ticket-loop.md's
-     Ticket-mode gate, else lint, typecheck and the tests of every workspace you changed. Also run
-     what the PR does not: a suite ticket-loop.md says is not in CI, when you changed it. A full
-     gate named in Acceptance is met by the PR and Finish; do not run it here.
+     the epic PR runs the full gate. That is ticket-loop.md's Ticket-mode gate, else lint, typecheck
+     and the tests of every workspace you changed. Run them once, on the finished diff; after a fix,
+     only what failed or the fix touched. Also run what the PR does not: a suite ticket-loop.md says
+     is not in CI, when you changed it. A full gate named in Acceptance is met by the PR; do not run
+     it here.
    - `ticket` without `requiredChecks`: each gate line, scoped to the changes against `<base>`
      where the gate supports it (ticket-loop.md says how). Finish gates the whole branch.
 
    `gate` in your return names the commands you ran. Then the security scan: [`sec-scan.sh`](../shared/scripts/sec-scan.sh) `<base>`. Remove a
    secret it finds; fix what this ticket brought in; anything older goes in `debt`.
-6. Review `git diff <base>...HEAD` with the review skill ticket-loop.md names (else
-   `review`); fix blocking findings (same budget). In `ticket` mode skip the PR body checks,
-   which Finish runs on the epic PR.
+6. `ticket` with `requiredChecks`: no self-review; the spec check and Finish read this diff. Go to
+   step 7. Otherwise load the review skill ticket-loop.md names (else `review`), review `git diff
+   <base>...HEAD` with it and fix blocking findings (same budget). In `ticket` mode skip the PR body
+   checks, which Finish runs on the epic PR.
 7. `ticket`: stop here with a clean tree; `commit` is the conventional summary for the whole
    ticket (`feat(android): name the slipped step on Today`), and `summary` is what a person
    reads to review this ticket alone on the epic PR, in the `pr` skill's style: `changes`, one
@@ -101,10 +104,16 @@ thread, the path, line and diff.
 
 1. `git fetch origin main && git merge origin/main`; resolve conflicts carefully, keeping both
    sides' intent.
-2. Gate the combined branch: every surface gate line for what `git diff origin/main...HEAD
-   --stat` touches, when its host tool exists.
-3. Review `git diff origin/main...HEAD`; fix blocking findings. One fix round in total for
-   steps 2 and 3, in its own commit.
+2. Gate the combined branch.
+   - With `requiredChecks`: not the full gate, which the PR runs once it is ready. Run the quick
+     checks of a `ticket` for the surfaces the merge changed (`git diff --stat HEAD^1 HEAD` on the
+     merge commit), and after step 3 for those your fixes touched. Nothing merged and nothing
+     fixed: run none, and say so in `gate`.
+   - Without: every surface gate line for what `git diff origin/main...HEAD --stat` touches, when
+     its host tool exists.
+3. Load the review skill ticket-loop.md names (else `review`) and review `git diff
+   origin/main...HEAD` with it; fix blocking findings. One fix round in total for steps 2 and 3,
+   in its own commit.
 4. Do not push or edit the PR; the loop does. Return `title`, the conventional summary of the
    epic, and `body`, a `pr` body for the combined diff, with the parked tickets and the run's
    `decisions` (ticket, choice, link) named in the Overview. Leave out the issue references and

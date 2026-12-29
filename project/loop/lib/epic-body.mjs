@@ -5,10 +5,18 @@ const START = /<!-- capo:progress(?: finished=([0-9a-f]+))? -->/;
 const END = '<!-- capo:progress:end -->';
 
 const STATUSES = { landed: 'Landed', in_progress: 'In progress', parked: 'Parked', waiting: 'Waiting' };
-const IN_PROGRESS = '**In progress, do not merge yet.** Each landed ticket passed its own checks; the full gate runs at the end.';
 
-export const FINISHED = '**Finished.** The full gate and the review of the combined diff passed.';
-export const notFinished = (reason) => `**Not finished:** ${reason}`;
+// With `requiredChecks` the pull request runs the full gate after this text is written, so the text never says it passed.
+const names = (requiredChecks) => requiredChecks.map((name) => `\`${name}\``).join(', ');
+const inProgress = (requiredChecks) =>
+  `**In progress, do not merge yet.** Each landed ticket passed its own checks; the full gate ${requiredChecks.length > 0 ? `(${names(requiredChecks)}) decides once this pull request is ready for review` : 'runs at the end'}.`;
+
+export const finished = (requiredChecks) =>
+  requiredChecks.length > 0
+    ? `**Finished.** The combined diff was reviewed. The full gate runs on this pull request: merge only when ${names(requiredChecks)} passed.`
+    : '**Finished.** The full gate and the review of the combined diff passed.';
+export const notFinished = (reason, requiredChecks) =>
+  `**Not finished:** ${reason}${requiredChecks.length > 0 ? ` (the full gate, ${names(requiredChecks)}, decides once this pull request is ready for review)` : ''}`;
 
 const cell = (text) => String(text ?? '').replace(/\s*\n\s*/g, ' ').replaceAll('|', '\\|').trim();
 const table = (header, rows) =>
@@ -38,7 +46,7 @@ export function checkTickets(tickets) {
   return wrong ? `ticket ${JSON.stringify(wrong)} needs an id, a title and a status of ${Object.keys(STATUSES).join(', ')}` : null;
 }
 
-function progressBlock(tickets, diffUrl) {
+function progressBlock(tickets, requiredChecks, diffUrl) {
   const count = (status) => tickets.filter((ticket) => ticket.status === status).length;
   const parked = count('parked');
   const rows = tickets.map((ticket) => {
@@ -49,7 +57,7 @@ function progressBlock(tickets, diffUrl) {
   const references = tickets.filter((ticket) => ticket.status === 'landed' && ticket.reference).map((ticket) => ticket.reference);
   return [
     '<!-- capo:progress -->\n## Progress',
-    IN_PROGRESS,
+    inProgress(requiredChecks),
     `${count('landed')} of ${tickets.length} tickets landed${parked ? `, ${parked} parked` : ''}.`,
     table(['Ticket', 'Status', 'Review'], rows),
     references.join('\n'),
@@ -60,9 +68,9 @@ function progressBlock(tickets, diffUrl) {
 }
 
 // Everything outside the block is kept as it is: a person may have edited it.
-export function withProgress(body, { overview, tickets, diffUrl }) {
+export function withProgress(body, { overview, tickets, requiredChecks, diffUrl }) {
   const { before, after } = splitBody(body);
-  return joinBody(before || `## Overview\n\n${overview ?? ''}`.trim(), progressBlock(tickets, diffUrl), after);
+  return joinBody(before || `## Overview\n\n${overview ?? ''}`.trim(), progressBlock(tickets, requiredChecks, diffUrl), after);
 }
 
 export function withFinish(body, { prose, state, sha }) {

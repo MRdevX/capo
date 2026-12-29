@@ -141,7 +141,7 @@ Both local layers miss `bash -c "…"`, `eval`, a script that pushes, a push thr
 | Name | Kind | Job | What it does | Mentioned by | Bundled |
 | --- | --- | --- | --- | --- | --- |
 | [`alerts`](skills/alerts/SKILL.md) | skill | Debug | Triages a repository's open security alerts | maintain, bobby |  |
-| [`autopilot`](skills/autopilot/SKILL.md) | skill | Queue | Drains an epic, a Linear project, or the agent-ready queue unattended | onboard, refine, meadow | 1 references |
+| [`autopilot`](skills/autopilot/SKILL.md) | skill | Queue | Drains an epic, a Linear project, or the agent-ready queue unattended | onboard, refine, meadow | 2 references |
 | [`build`](skills/build/SKILL.md) | skill | Build | Implement a planned ticket from docs/plans/&lt;ticket>.md in a loop | debug, handle, plan, review, furio |  |
 | [`ci`](skills/ci/SKILL.md) | skill | CI | Finds why CI failed on a PR or branch | alerts, handle, bobby |  |
 | [`cleanup`](skills/cleanup/SKILL.md) | skill | Build | Boy-scout refactoring to the house rules | autopilot, christopher |  |
@@ -166,7 +166,7 @@ Both local layers miss `bash -c "…"`, `eval`, a script that pushes, a push thr
 | [`tdd`](skills/tdd/SKILL.md) | skill | Build | Test-driven development | build | 2 references |
 | [`ticket`](skills/ticket/SKILL.md) | skill | Ticket | Context and deploy state of a tracker ticket (Jira, Linear or GitHub issue) | debug, handle, impact, incident, plan, verify, christopher, melfi | 1 references |
 | [`today`](skills/today/SKILL.md) | skill | Day | Morning digest for the user | handle |  |
-| [`verify`](skills/verify/SKILL.md) | skill | Verify | Verify a shipped ticket on its environments | debug, handle, incident, ticket, harris |  |
+| [`verify`](skills/verify/SKILL.md) | skill | Verify | Verify a shipped ticket on its environments | debug, handle, incident, ticket, harris | 1 references |
 | [`artie`](agents/artie.md) | agent | Ticket refiner | Decides whether a parked, under-specified or oversized ticket can be made ready from the code, decision records, epic and siblings, and returns the rewrite as patch operations or a split into pieces that each fit the definition of ready | autopilot, refine |  |
 | [`bobby`](agents/bobby.md) | agent | Maintainer | Makes one maintenance fix in the worktree it is given | alerts, maintain |  |
 | [`christopher`](agents/christopher.md) | agent | Implementer | Implements one ticket in the worktree it is given and commits it for the loop's epic branch, or opens its PR in workspace mode, answers review comments on the epic PR, or finishes the epic branch | autopilot |  |

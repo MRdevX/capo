@@ -359,3 +359,60 @@ withEpic('status reads no checks when the config lists none', ({ land, pr, route
   assert.equal(pr('status').json.checks, null);
   assert.equal(ghCalls().length, 1);
 });
+
+withEpic('finish --gate red returns a ready PR to draft and records no commit', ({ land, pr, routes, sent, ghCalls }) => {
+  land('ABC-1');
+  routes({ [FIND]: { body: [pull({ draft: false, body: progress('abc123') })] }, [PATCH]: { body: pull() }, 'pr ready': {} });
+  const { json } = pr('finish', null, '--gate', 'red', '--draft-reason', 'gate: a test fails');
+  assert.deepEqual([json.draft, json.note], [true, null]);
+  assert.deepEqual(ghCalls().at(-1).args, ['pr', 'ready', '12', '--undo']);
+  const { body } = sent('PATCH', `${REPO}/pulls/12`)[0].body;
+  assert.match(body, /\*\*Not finished:\*\* gate: a test fails$/m);
+  assert.ok(!body.includes('finished='));
+
+  routes({ [FIND]: { body: [pull({ draft: false, body: progress() })] }, [PATCH]: { body: pull() }, 'pr ready': { status: 1, stderr: 'GraphQL is blocked' } });
+  const blocked = pr('finish', null, '--gate', 'red', '--draft-reason', 'gate: a test fails').json;
+  assert.equal(blocked.draft, false);
+  assert.match(blocked.note, /as a draft: GraphQL is blocked/);
+});
+
+withEpic('finish with parked tickets leaves a PR a person marked ready as it is', ({ land, pr, routes, ghCalls }) => {
+  land('ABC-1');
+  routes({ [FIND]: { body: [pull({ draft: false, body: progress() })] }, [PATCH]: { body: pull() } });
+  assert.equal(pr('finish', null, '--draft-reason', 'ABC-3 is parked').json.draft, false);
+  assert.ok(ghCalls().every((call) => call.key !== 'pr ready'));
+});
+
+withEpic(
+  'with required checks no text on the PR says that the full gate passed',
+  ({ land, push, pr, routes, sent }) => {
+    land('ABC-1');
+    push();
+    routes({ [FIND]: { body: [pull({ body: progress() })] }, [PATCH]: { body: pull() }, 'pr ready': {} });
+    pr('publish', { tickets: [ticket('ABC-1', 'landed')] });
+    pr('finish', null);
+    pr('finish', null, '--draft-reason', 'ABC-3 is parked');
+    const [running, done, parked] = sent('PATCH', `${REPO}/pulls/12`).map((call) => call.body.body);
+    assert.match(running, /do not merge yet.*the full gate \(`gate`, `ios`\) decides once this pull request is ready/);
+    assert.match(done, /\*\*Finished\.\*\* The combined diff was reviewed\..*merge only when `gate`, `ios` passed/);
+    assert.match(parked, /ABC-3 is parked \(the full gate, `gate`, `ios`, decides once/);
+    for (const body of [running, done, parked]) assert.doesNotMatch(body, /full gate and the review|full gate passed/);
+  },
+  { requiredChecks: ['gate', 'ios'] },
+);
+
+withEpic(
+  'status keeps a draft pending when its required check was skipped',
+  ({ land, pr, routes }) => {
+    land('ABC-1');
+    const run = { id: 1, name: 'gate', status: 'completed', conclusion: 'skipped', html_url: 'https://ci/gate', check_suite: { id: 1 } };
+    routes({
+      [FIND]: { body: [pull({ head: { sha: 'abc' } })] },
+      [`GET ${REPO}/commits/abc/check-runs?per_page=100`]: { body: [{ check_runs: [run] }] },
+      [`GET ${REPO}/actions/runs?head_sha=abc&per_page=100`]: { body: [{ workflow_runs: [{ check_suite_id: 1, name: 'Gate' }] }] },
+      [`GET ${REPO}/commits/abc/statuses?per_page=100`]: { body: [] },
+    });
+    assert.deepEqual(pr('status').json.checks, { state: 'pending', failing: [] });
+  },
+  { requiredChecks: ['gate'] },
+);
