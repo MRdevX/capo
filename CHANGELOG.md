@@ -1,6 +1,12 @@
 # Changelog
 
 - - -
+## [v3.15.0](https://github.com/MRdevX/capo/compare/b335c73c42948ed50f72f87b6178adaddea4f2dd..v3.15.0) - 2026-12-29
+#### Features
+- (**autopilot**) run the full gate once, when the epic PR is marked ready (#75) - ([b335c73](https://github.com/MRdevX/capo/commit/b335c73c42948ed50f72f87b6178adaddea4f2dd)) - Mahdi Rashidi
+
+- - -
+
 ## [v3.14.3](https://github.com/MRdevX/capo/compare/46e548f60c3e43b5b1052ac67f944f48d0f89e66..v3.14.3) - 2026-12-26
 #### Bug Fixes
 - (**autopilot**) sync the epic PR before each new claim and release stale claims on red checks (#74) - ([46e548f](https://github.com/MRdevX/capo/commit/46e548f60c3e43b5b1052ac67f944f48d0f89e66)) - Mahdi Rashidi
