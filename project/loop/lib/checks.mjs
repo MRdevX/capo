@@ -12,12 +12,24 @@ const BUCKETS = {
 };
 const bucketOf = (state) => BUCKETS[String(state).toLowerCase()] ?? 'pending';
 
+// Marking a PR ready starts its workflow again on the same commit, and GitHub lists the check runs of both. Only the
+// newest per workflow, event and name counts, as in `gh pr checks`: the older one was skipped or cancelled.
+function newestRuns(checkRuns, workflows) {
+  const newest = new Map();
+  for (const run of checkRuns) {
+    const workflow = workflows.get(run.check_suite?.id);
+    const key = workflow ? JSON.stringify([workflow.name, workflow.event, run.name]) : run;
+    if (!newest.has(key) || run.id > newest.get(key).id) newest.set(key, run);
+  }
+  return [...newest.values()];
+}
+
 export function checksFrom(checkRuns, workflowRuns, statuses) {
-  const workflows = new Map(workflowRuns.map((run) => [run.check_suite_id, run.name]));
+  const workflows = new Map(workflowRuns.map((run) => [run.check_suite_id, run]));
   return [
-    ...checkRuns.map((run) => {
+    ...newestRuns(checkRuns, workflows).map((run) => {
       const state = run.status === 'completed' ? run.conclusion : run.status;
-      const workflow = workflows.get(run.check_suite?.id) ?? '';
+      const workflow = workflows.get(run.check_suite?.id)?.name ?? '';
       return { name: run.name, state: String(state).toUpperCase(), bucket: bucketOf(state), link: run.html_url, workflow };
     }),
     ...statuses.map((status) => ({

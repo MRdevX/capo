@@ -59,6 +59,20 @@ test('REST check runs and statuses map to the buckets gh pr checks gives', () =>
   assert.equal(checks[0].link, 'https://ci/gate');
 });
 
+test('a run started again on the same commit replaces the skipped or cancelled one before it', () => {
+  const gate = (id, conclusion, suite) => ({ ...run('gate', 'completed', conclusion, suite), id });
+  const workflows = [
+    { check_suite_id: 1, name: 'Gate', event: 'pull_request' },
+    { check_suite_id: 2, name: 'Gate', event: 'pull_request' },
+    { check_suite_id: 3, name: 'Gate', event: 'push' },
+  ];
+  const state = (...runs) => verdict(checksFrom(runs, workflows, []), ['gate']).state;
+  assert.equal(state(gate(20, 'success', 2), gate(10, 'cancelled', 1)), 'green');
+  assert.equal(state(gate(10, 'skipped', 1), gate(20, 'failure', 2)), 'red');
+  assert.equal(state(gate(10, 'success', 1), gate(20, 'skipped', 2)), 'pending');
+  assert.equal(state(gate(10, 'failure', 3), gate(20, 'success', 2)), 'red');
+});
+
 test('a check run from no workflow has no workflow name, so it never counts as a gate', () => {
   assert.equal(checksFrom([run('codesmith', 'completed', 'success', 5)], [], [])[0].workflow, '');
 });

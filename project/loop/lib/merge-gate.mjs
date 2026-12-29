@@ -24,7 +24,7 @@ export function blockedReason(pr) {
 }
 
 // Path-filtered workflows never report, and neither does a run that has not been queued yet: both are an
-// empty list. Check runs default to the latest run of each name, as `gh pr checks` shows them.
+// empty list. Check runs default to the latest of each check suite; `checksFrom` keeps the newest across suites.
 export function readChecks(repo, detail) {
   const sha = detail.headRefOid;
   const runs = listAll(`${repo}/commits/${sha}/check-runs?per_page=100`).flatMap((page) => page.check_runs);
